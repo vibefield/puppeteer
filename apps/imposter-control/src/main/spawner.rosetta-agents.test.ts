@@ -24,7 +24,7 @@ describe.skipIf(process.platform === 'win32')('Rosetta persona spawners', () => 
     {
       vendor: 'antigravity',
       label: 'Antigravity native surface',
-      version: '1.1.20',
+      version: '1.5.30',
       event: 'USER_INPUT',
       channel: 'transcript',
       bootEvent: undefined,
@@ -32,7 +32,7 @@ describe.skipIf(process.platform === 'win32')('Rosetta persona spawners', () => 
     {
       vendor: 'copilot',
       label: 'GitHub Copilot CLI native surface',
-      version: '1.0.105',
+      version: '1.0.125',
       event: 'user.message',
       channel: 'events',
       bootEvent: 'session.start',
@@ -40,7 +40,7 @@ describe.skipIf(process.platform === 'win32')('Rosetta persona spawners', () => 
     {
       vendor: 'pi',
       label: 'Pi native surface',
-      version: '1.5.0',
+      version: '1.10.0',
       event: 'message',
       channel: 'session',
       bootEvent: 'session',

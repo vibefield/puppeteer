@@ -241,6 +241,8 @@ export interface NativeStoreDocument {
  */
 export interface OpBinding {
   channel: OpChannel;
+  /** Bindings for a matching tool replace the default bindings for that op. */
+  tool?: string;
   /**
    * Send as a SERVER request and suspend the op until the client replies,
    * binding the reply as `$response` for the ops that follow. Only meaningful

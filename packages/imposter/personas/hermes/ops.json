@@ -27,7 +27,7 @@
         "model": "puppeteer-hermes-census",
         "provider": "custom",
         "approval_mode": "manual",
-        "version": "0.21.5",
+        "version": "1.0.3",
         "cwd": "$cwd",
         "stored_session_id": "$storedSessionId",
         "running": false
@@ -58,7 +58,7 @@
     {
       "channel": "jsonrpc",
       "event": "message.start",
-      "with": {}
+      "with": { "turn_id": "$uuid:turn" }
     },
     {
       "channel": "hook",
@@ -82,7 +82,10 @@
       "channel": "jsonrpc",
       "event": "message.delta",
       "with": {
-        "text": "$op.text"
+        "text": "$op.text",
+        "turn_id": "$uuid:turn",
+        "segment": 0,
+        "offset": 0
       }
     }
   ],
@@ -146,9 +149,9 @@
         "session_key": "$storedSessionId",
         "surface": "gateway",
         "command": "rm -rf ./scratch",
-        "description": "delete in root path",
-        "pattern_key": "delete in root path",
-        "pattern_keys": ["delete in root path"]
+        "description": "recursive delete",
+        "pattern_key": "recursive delete",
+        "pattern_keys": ["recursive delete"]
       }
     },
     {
@@ -159,9 +162,9 @@
         "session_id": "$liveSessionId",
         "request_id": "$uuid:approval",
         "command": "rm -rf ./scratch",
-        "description": "delete in root path",
-        "pattern_key": "delete in root path",
-        "pattern_keys": ["delete in root path"],
+        "description": "recursive delete",
+        "pattern_key": "recursive delete",
+        "pattern_keys": ["recursive delete"],
         "allow_permanent": true,
         "allow_session": true,
         "choices": ["once", "session", "always", "deny"]
@@ -169,13 +172,6 @@
     }
   ],
   "turn.end": [
-    {
-      "channel": "jsonrpc",
-      "event": "reasoning.available",
-      "with": {
-        "text": "$reply"
-      }
-    },
     {
       "channel": "jsonrpc",
       "event": "message.complete",
@@ -212,7 +208,7 @@
         "model": "puppeteer-hermes-census",
         "provider": "custom",
         "approval_mode": "manual",
-        "version": "0.21.5",
+        "version": "1.0.3",
         "cwd": "$cwd",
         "stored_session_id": "$storedSessionId",
         "running": false,

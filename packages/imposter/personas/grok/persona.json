@@ -4,7 +4,9 @@
     "package": "@vibefield/puppeteer-surface",
     "path": "vendors/grok"
   },
-  "shimNames": ["grok"],
+  "shimNames": [
+    "grok"
+  ],
   "envelope": {},
   "bindings": {
     "$threadCwd": "$cwd",
@@ -14,19 +16,38 @@
   },
   "nativeStore": {
     "rootEnv": "GROK_HOME",
-    "sessionPath": ["sessions", "$encodeURIComponent:$threadCwd", "$sessionId"],
+    "sessionPath": [
+      "sessions",
+      "$encodeURIComponent:$threadCwd",
+      "$sessionId"
+    ],
     "updatesFile": "updates.jsonl",
-    "recordTimestamp": { "field": "timestamp", "format": "epoch-seconds" },
-    "recordEventId": { "metaField": "eventId" },
-    "replayMeta": { "isReplay": true }
+    "recordTimestamp": {
+      "field": "timestamp",
+      "format": "epoch-seconds"
+    },
+    "recordEventId": {
+      "metaField": "eventId"
+    },
+    "replayMeta": {
+      "isReplay": true
+    }
   },
   "boot": [
-    { "op": "session.initialize" },
-    { "op": "session.start" },
-    { "op": "session.ready" },
+    {
+      "op": "session.initialize"
+    },
+    {
+      "op": "session.start"
+    },
+    {
+      "op": "session.ready"
+    },
     {
       "op": "usage.refresh",
-      "with": { "usedTokens": 0 }
+      "with": {
+        "usedTokens": 0
+      }
     }
   ]
 }

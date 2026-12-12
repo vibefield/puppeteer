@@ -60,9 +60,9 @@ describe('Kimi native persona', () => {
       .trim()
       .split('\n')
       .map((line) => JSON.parse(line) as Record<string, unknown>);
-    expect(records.slice(0, 15).map((record) => record.type)).toEqual([
+    expect(records.slice(0, 14).map((record) => record.type)).toEqual([
       'metadata',
-      'runtime.set_binding',
+      'environment.set_binding',
       'profile.bind',
       'permission.set_mode',
       'turn.prompt',
@@ -70,7 +70,6 @@ describe('Kimi native persona', () => {
       'context.append_message',
       'context.append_loop_event',
       'llm.tools_snapshot',
-      'llm.request',
       'usage.record',
       'context.append_loop_event',
       'context.append_loop_event',
@@ -96,9 +95,9 @@ describe('Kimi native persona', () => {
       .map((record) => (record.event as Record<string, unknown>).turnId);
     expect(contentTurnIds).toEqual(['0', '1']);
     expect(records.filter((record) => record.type === 'turn.ended').map((record) => record.turnId)).toEqual([0, 1]);
-    expect(records.filter((record) => record.type === 'llm.request').map((record) => record.turnStep)).toEqual([
-      '0.1',
-      '1.1',
+    expect(records.filter((record) => record.type === 'turn.ended').map((record) => record.replyModel)).toEqual([
+      { provider: 'imposter', model: 'kimi-imposter' },
+      { provider: 'imposter', model: 'kimi-imposter' },
     ]);
   });
 

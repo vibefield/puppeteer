@@ -523,6 +523,10 @@ function parseOpsDocument(
     ops[op] = rawBindings.map((rawBinding, index): OpBinding => {
       const binding = requireRecord(path, rawBinding, `op "${op}" binding ${index}`);
       const channel = requireString(path, binding, 'channel');
+      const tool = binding.tool === undefined ? undefined : requireString(path, binding, 'tool');
+      if (tool !== undefined && op !== 'tool.start' && op !== 'tool.end') {
+        throw new Error(`imposter: ${path} op "${op}" cannot specialize a tool binding`);
+      }
       if (
         !['hook', 'transcript', 'statusline', 'jsonrpc', 'sse', 'native-log', 'native-state', 'native-index'].includes(
           channel,
@@ -573,6 +577,7 @@ function parseOpsDocument(
       }
       return {
         channel: channel as OpBinding['channel'],
+        ...(tool === undefined ? {} : { tool }),
         ...(binding.await === undefined ? {} : { await: binding.await as boolean }),
         ...(binding.event === undefined ? {} : { event: binding.event as string }),
         ...(binding.with === undefined ? {} : { with: binding.with as Record<string, unknown> }),

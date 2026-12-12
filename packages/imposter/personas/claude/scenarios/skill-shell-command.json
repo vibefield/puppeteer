@@ -1,0 +1,74 @@
+{
+  "name": "skill-shell-command",
+  "notes": "Claude Code 2.1.332 interactive census, sequences 8–12. Loading a project skill emits an inline command with its own id before the reply. It has no matching transcript tool call.",
+  "steps": [
+    {
+      "at": 0,
+      "do": { "emit": { "event": "UserPromptSubmit", "with": { "prompt": "/census", "prompt_id": "$uuid:prompt" } } }
+    },
+    {
+      "at": 20,
+      "do": {
+        "emit": {
+          "event": "UserPromptExpansion",
+          "with": {
+            "prompt_id": "$uuid:prompt",
+            "expansion_type": "slash_command",
+            "command_name": "census",
+            "command_args": "",
+            "command_source": "projectSettings",
+            "prompt": "Run the census skill"
+          }
+        }
+      }
+    },
+    {
+      "at": 40,
+      "do": {
+        "emit": {
+          "event": "PreSkillShellCommand",
+          "with": {
+            "prompt_id": "$uuid:prompt",
+            "command_name": "census",
+            "command_source": "projectSettings",
+            "invoked_by": "user",
+            "tool_name": "Bash",
+            "tool_input": { "command": "echo surface-ok" },
+            "tool_use_id": "$uuid:inline"
+          }
+        }
+      }
+    },
+    {
+      "at": 60,
+      "do": {
+        "emit": {
+          "event": "MessageDisplay",
+          "with": {
+            "prompt_id": "$uuid:prompt",
+            "turn_id": "$uuid:turn",
+            "message_id": "$uuid:message",
+            "delta": "$reply",
+            "index": 0,
+            "final": true
+          }
+        }
+      }
+    },
+    {
+      "at": 80,
+      "do": {
+        "emit": {
+          "event": "Stop",
+          "with": {
+            "prompt_id": "$uuid:prompt",
+            "last_assistant_message": "$reply",
+            "stop_hook_active": false,
+            "background_tasks": [],
+            "session_crons": []
+          }
+        }
+      }
+    }
+  ]
+}

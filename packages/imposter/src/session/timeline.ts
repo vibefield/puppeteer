@@ -112,7 +112,10 @@ export function createOpTimeline(options: OpTimelineOptions): OpTimeline {
       uuids,
     };
 
+    const tool = invocation.with?.tool;
+    const selected = tool !== undefined && bindings.some((entry) => entry.tool === tool) ? tool : undefined;
     for (const binding of bindings) {
+      if (binding.tool !== selected) continue;
       const payload =
         binding.with === undefined ? undefined : (substitute(binding.with, context) as Record<string, unknown>);
       switch (binding.channel) {

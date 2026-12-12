@@ -152,6 +152,18 @@ const MAX_LOG_ENTRIES = 500;
 const MAX_LOG_BYTES = 2 * 1024 * 1024;
 const MAX_ENTRY_BYTES = 64 * 1024;
 
+function selectedAgentMode(persona: Persona, argv: readonly string[]): string {
+  const modes = persona.flagsFor('mode', '--mode');
+  // A combined plan/autopilot launch starts with plan review.
+  if (persona.flagsFor('plan', '--plan').some((flag) => argv.includes(flag))) return 'plan';
+  if (persona.flagsFor('autopilot', '--autopilot').some((flag) => argv.includes(flag))) return 'autopilot';
+  return (
+    flagValue(argv, modes) ??
+    argv.find((arg) => modes.some((flag) => arg.startsWith(`${flag}=`)))?.split('=', 2)[1] ??
+    'interactive'
+  );
+}
+
 export function createImposterSession(options: ImposterSessionOptions): ImposterSession {
   const { persona, argv, env, cwd, behavior } = options;
   const log = options.log ?? (() => {});
@@ -591,6 +603,7 @@ export function createImposterSession(options: ImposterSessionOptions): Imposter
     $sessionId: sessionId,
     $sessionTitle: sessionTitle,
     $permissionMode: permissionMode,
+    $agentMode: selectedAgentMode(persona, argv),
     $transcriptPath: transcriptPath,
     $imposterHome: transcriptRoot,
     $cwd: cwd,

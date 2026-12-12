@@ -219,6 +219,7 @@
       "_meta": {
         "sessionId": "$sessionId",
         "codebaseIndexed": [],
+        "x.ai/session/turnCount": "$turnCount",
         "x.ai/sessionConfig": {
           "options": [
             {

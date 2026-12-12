@@ -18,6 +18,8 @@
  *   "$encodeURIComponent:<template>" URI-encode one resolved string binding
  *   "$workdirKey:<template>" Kimi-v2-compatible opaque workspace key
  *   "$concat:<part>:<part>" concatenate literal parts and resolved bindings
+ *   { "$jsonFields": "$op.input" } JSON-encode each field of an object separately.
+ *     Optional `rename` and `defaults` maps describe the native field names and missing values.
  *
  * An object field whose template resolves to nothing (an `$op.<field>` the op did not supply) is
  * omitted, exactly as the JSON wire omits it: an op can leave a vendor's optional fields out.
@@ -138,6 +140,22 @@ export function substitute(value: unknown, context: TemplateContext): unknown {
   }
   if (Array.isArray(value)) return value.map((entry) => substitute(entry, context));
   if (value !== null && typeof value === 'object') {
+    if ('$jsonFields' in value) {
+      const input = substitute(value.$jsonFields, context);
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        throw new Error('$jsonFields requires an object template');
+      }
+      const { rename = {}, defaults = {} } = value as {
+        rename?: Record<string, string>;
+        defaults?: Record<string, unknown>;
+      };
+      const fields = Object.fromEntries(
+        Object.entries(input).map(([key, field]) => [Object.hasOwn(rename, key) ? rename[key] : key, field]),
+      );
+      return Object.fromEntries(
+        Object.entries({ ...defaults, ...fields }).map(([key, field]) => [key, JSON.stringify(field)]),
+      );
+    }
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>)
         .map(([key, entry]) => [key, substitute(entry, context)] as const)
