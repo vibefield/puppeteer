@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { safeParseAgentEvent, type AdapterEventCandidate } from '@vibefield/puppeteer-core';
 import { projectAgentEvents } from '@vibefield/puppeteer-testing';
 import { PROTOCOL_VERSION, RequestError } from '@agentclientprotocol/sdk';
-import type { Agent, Client, ClientCapabilities, RequestPermissionResponse } from '@agentclientprotocol/sdk';
-import type { AcpConnector } from './transport/connection.js';
+import type { ClientCapabilities, RequestPermissionResponse } from '@agentclientprotocol/sdk';
+import type { AcpAgent as Agent, AcpClient as Client, AcpConnector } from './transport/connection.js';
 import { createAcpSession } from './driver.js';
 import { scriptedAcpConnector } from './test-support/scripted-connector.js';
 

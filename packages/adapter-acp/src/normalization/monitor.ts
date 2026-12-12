@@ -1,4 +1,4 @@
-/** ACP 1.2.1 protocol facts projected onto the evidence-backed monitor SPI. */
+/** ACP protocol v1 facts projected onto the evidence-backed monitor SPI. */
 
 import { createHash, randomUUID } from 'node:crypto';
 import type { MonitorMetricFamily } from '@vibefield/puppeteer-core';

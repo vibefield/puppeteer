@@ -1,6 +1,6 @@
 import type { ObservationCapability } from '@vibefield/puppeteer-core/monitor-spi';
 
-export const ACP_CONTRACT = 'acp@1.2.1';
+export const ACP_CONTRACT = 'acp@2.15.0';
 
 /**
  * Generic ACP claims stop at the standard protocol boundary. Agent-specific
@@ -17,7 +17,7 @@ export const ACP_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     contractVersion: ACP_CONTRACT,
     limitations: [
       'ACP exposes root-session activity and structured permissions.',
-      'Structured form and URL elicitations are experimental and require client capability negotiation.',
+      'Structured form and URL elicitations require client capability negotiation.',
       'A transport close degrades observation; it never proves that the host process exited.',
     ],
   },
@@ -26,11 +26,11 @@ export const ACP_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     support: 'unsupported',
     actorScope: 'root',
     latency: 'response',
-    source: 'none-in-acp-1.2.1',
+    source: 'none',
     contractVersion: ACP_CONTRACT,
     limitations: [
       'usage_update.used is current context occupancy, not cumulative or per-response token consumption.',
-      'ACP 1.2.1 exposes cumulative monetary cost but no token-burn ledger or per-actor usage.',
+      'ACP usage_update exposes optional session cost, without a token-burn ledger.',
     ],
   },
   {
@@ -83,18 +83,18 @@ export const ACP_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     support: 'unsupported',
     actorScope: 'root',
     latency: 'historical',
-    source: 'none-in-acp-1.2.1',
+    source: 'none',
     contractVersion: ACP_CONTRACT,
-    limitations: ['ACP 1.2.1 defines no subagent identity, parentage, or child activity stream.'],
+    limitations: ['The generic adapter does not negotiate the optional subagents capability by default.'],
   },
   {
     family: 'compaction',
     support: 'unsupported',
     actorScope: 'session',
     latency: 'historical',
-    source: 'none-in-acp-1.2.1',
+    source: 'none',
     contractVersion: ACP_CONTRACT,
-    limitations: ['ACP 1.2.1 defines no context-compaction lifecycle notification.'],
+    limitations: ['The generic adapter does not negotiate session.compaction by default.'],
   },
   {
     family: 'environment',
