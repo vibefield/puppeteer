@@ -34,6 +34,34 @@ async function waitFor(predicate: () => boolean, label: string, timeoutMs = 5_00
 // Each case boots real Imposter processes (the release-line `--version` read, then `serve`), whose start alone can
 // pass vitest's 5 s default on a loaded machine; 20 s matches the Imposter suite's own testTimeout.
 describe('OpenCode native-TUI session composition', { timeout: 20_000 }, () => {
+  it.each([
+    { permission: [{ action: '*', resource: '*', effect: 'deny' }] },
+    { permission: [] },
+    { agent: 'plan' },
+    { model: { providerID: 'test', modelID: 'test-model' } },
+  ])('refuses a 2.5.1 resume override before touching a saved session: %j', async (overrides) => {
+    const host: AgentHost = {
+      spawnTerminal: vi.fn(),
+      automateTerminal: vi.fn(),
+      helperEnvironment: vi.fn(),
+    };
+    await expect(
+      createOpenCodeTuiSession({
+        host,
+        cwd: process.cwd(),
+        experimentalV2DataHome: process.cwd(),
+        resume: 'ses_saved',
+        ...overrides,
+      }),
+    ).rejects.toMatchObject({
+      name: 'AgentLaunchRefusedError',
+      code: 'UNSUPPORTED_RESUME_OPTIONS',
+      message: expect.stringContaining('start a new session'),
+    });
+    expect(host.helperEnvironment).not.toHaveBeenCalled();
+    expect(host.spawnTerminal).not.toHaveBeenCalled();
+  });
+
   it('attaches the exact session and confirms REST prompts only from the matching native echo', async () => {
     const fixture = createOpenCodeImposterFixture();
     roots.add(fixture.root);

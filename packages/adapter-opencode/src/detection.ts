@@ -12,6 +12,7 @@ const execFileAsync = promisify(execFile);
 
 export const OPENCODE_EXECUTABLE_ENV = 'PUPPETEER_OPENCODE_BIN';
 export const OPENCODE_DEFAULT_EXECUTABLE = 'opencode';
+export const OPENCODE_V2_CANDIDATE_VERSION = '2.5.1';
 export const OPENCODE_VERSION_FLAG = '--version';
 export const OPENCODE_VERSION_PATTERN = /^(\d+\.\d+\.\d+)$/;
 
@@ -32,7 +33,7 @@ export function resolveOpenCodeExecutable(explicit?: string): string {
 /**
  * The 2.x release line's `--version` output (`opencode v2.2.5`, probe 2026-11-04; the plan's
  * draft/OPENCODE-2-MIGRATION-PLAN.md §2.1). It is a different integration family — routes, envelopes, flags and
- * readiness all differ — so this 1.x projection names it in order to refuse it, never to run it. Both lines install
+ * readiness all differ — so the default 1.x projection refuses it before any database access. Both lines install
  * the same `opencode` command, so the version string is the only evidence that tells them apart.
  */
 export const OPENCODE_UNSUPPORTED_LINE_VERSION_PATTERN = /^opencode v(2\.\d+\.\d+\S*)$/u;
@@ -64,9 +65,15 @@ export function unsupportedOpenCodeLineMessage(version: string): string {
   return `OpenCode ${version} ${OPENCODE_UNSUPPORTED_LINE_MARK}`;
 }
 
-export function readOpenCodeVersion(output: string): OpenCodeVersionReading {
+export function readOpenCodeVersion(
+  output: string,
+  options: { experimentalV2?: boolean } = {},
+): OpenCodeVersionReading {
+  if (options.experimentalV2 && output.trim() === `opencode v${OPENCODE_V2_CANDIDATE_VERSION}`) {
+    return { status: 'supported', version: OPENCODE_V2_CANDIDATE_VERSION };
+  }
   const version = parseOpenCodeVersion(output);
-  if (version) return { status: 'supported', version };
+  if (version && !options.experimentalV2) return { status: 'supported', version };
   const foreign = OPENCODE_UNSUPPORTED_LINE_VERSION_PATTERN.exec(output.trim())?.[1];
   if (foreign) {
     return {
@@ -83,6 +90,10 @@ export function readOpenCodeVersion(output: string): OpenCodeVersionReading {
 }
 
 export interface InspectOpenCodeVersionOptions {
+  /** The working directory the server and terminal will run in. */
+  cwd?: string | undefined;
+  /** Recognize the pinned 2.x candidate when the caller has opted in to that release line. */
+  experimentalV2?: boolean;
   /** The environment the version command runs in; server passwords are removed from it. Default: this process's. */
   env?: Readonly<Record<string, string | undefined>> | undefined;
   timeoutMs?: number | undefined;
@@ -105,6 +116,7 @@ export async function inspectOpenCodeVersion(
       [...(nodeScript ? [executable] : []), OPENCODE_VERSION_FLAG],
       {
         encoding: 'utf8',
+        cwd: options.cwd,
         timeout: options.timeoutMs ?? 10_000,
         ...(options.signal ? { signal: options.signal } : {}),
         env: {
@@ -113,7 +125,7 @@ export async function inspectOpenCodeVersion(
         },
       },
     );
-    return readOpenCodeVersion(stdout);
+    return readOpenCodeVersion(stdout, options);
   } catch (error) {
     return {
       status: 'failed',

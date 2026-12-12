@@ -52,6 +52,17 @@ describe('OpenCode release-line reading', () => {
     expect(readOpenCodeVersion('')).toMatchObject({ status: 'unrecognized' });
   });
 
+  it('recognizes the exact 2.5.1 candidate only on the experimental line', () => {
+    expect(readOpenCodeVersion('opencode v2.5.1').status).toBe('unsupported-release-line');
+    expect(readOpenCodeVersion('opencode v2.5.1\n', { experimentalV2: true })).toEqual({
+      status: 'supported',
+      version: '2.5.1',
+    });
+    expect(readOpenCodeVersion('opencode v2.5.1-beta', { experimentalV2: true }).status).toBe(
+      'unsupported-release-line',
+    );
+  });
+
   it('says a 2.x refusal in one sentence a person reads, holding the mark an install warning is known by', () => {
     const sentence = unsupportedOpenCodeLineMessage('2.2.5');
     expect(sentence).toBe('OpenCode 2.2.5 is a 2.x version, and only OpenCode 1.x is supported');

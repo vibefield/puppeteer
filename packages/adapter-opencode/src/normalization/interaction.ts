@@ -15,6 +15,22 @@ export class OpenCodeInteractionNormalizer {
 
   constructor(private readonly maximum: number) {}
 
+  /** A full pending list can prove a request is gone, but cannot tell us how the TUI answered it. */
+  reconcilePending(permissions: ReadonlySet<string>, questions: ReadonlySet<string>): AgentEvent[] {
+    const events: AgentEvent[] = [];
+    for (const [requestId, status] of this.permissions) {
+      if (status !== 'requested' || permissions.has(requestId)) continue;
+      this.permissions.set(requestId, 'resolved');
+      events.push({ type: 'interaction:permission-resolved', requestId, outcome: 'unknown' });
+    }
+    for (const [requestId, status] of this.questions) {
+      if (status !== 'requested' || questions.has(requestId)) continue;
+      this.questions.set(requestId, 'resolved');
+      events.push({ type: 'interaction:question-resolved', requestId, outcome: 'superseded' });
+    }
+    return events;
+  }
+
   permissionAsked(record: OpenCodeSseRecord): OpenCodeInteractionResult | undefined {
     const requestId = openCodeText(record.properties.id);
     if (!requestId || this.permissions.has(requestId)) return undefined;

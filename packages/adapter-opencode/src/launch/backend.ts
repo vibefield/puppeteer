@@ -168,6 +168,7 @@ export async function startOpenCodeBackend(options: StartOpenCodeBackendOptions 
   });
   if (options.checkReleaseLine ?? launch === OPENCODE_1_BACKEND_LAUNCH) {
     const reading = await inspectOpenCodeVersion(executable, {
+      cwd: options.cwd,
       env: baseEnvironment,
       timeoutMs: RELEASE_LINE_CHECK_TIMEOUT_MS,
       signal: options.signal,

@@ -52,7 +52,7 @@ export interface OpenCodeSseSequenceGap {
 }
 
 export interface OpenCodeEventStreamOptions {
-  client: OpenCodeClient;
+  client: Pick<OpenCodeClient, 'eventUrl' | 'headers'>;
   onOpen?: ((context: { reconnect: boolean }) => void | Promise<void>) | undefined;
   onRecord: (record: OpenCodeSseRecord) => void | Promise<void>;
   onMalformed?: ((data: string, error: Error) => void) | undefined;

@@ -105,7 +105,7 @@ interface TokenUsage {
   cacheCreationTokens?: number;
 }
 
-function tokenUsage(value: unknown): TokenUsage | undefined {
+export function tokenUsage(value: unknown): TokenUsage | undefined {
   const tokens = rec(value);
   if (!tokens) return undefined;
   const cache = rec(tokens.cache);

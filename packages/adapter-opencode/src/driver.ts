@@ -1,8 +1,12 @@
 /** Complete OpenCode native-TUI recipe: private backend + REST/SSE + exact attach. */
 
 import { randomUUID } from 'node:crypto';
+import { openCodeV2Environment, startOpenCodeV2Backend } from './launch/v2.js';
+import { OpenCodeV2Client } from './transport/client-v2.js';
+import { OpenCodeV2Normalizer } from './normalization/pipeline-v2.js';
 import { sameOpenCodeDirectory } from './launch/directory.js';
 import {
+  AgentLaunchRefusedError,
   type AgentEvent,
   type AgentAdapterBinding,
   type AgentTuiSessionOptions,
@@ -41,6 +45,8 @@ export { OpenCodePromptConfirmationGate } from './services/prompt.js';
 export interface CreateOpenCodeTuiSessionOptions extends AgentTuiSessionOptions {
   /** OpenCode executable (default `PUPPETEER_OPENCODE_BIN`, then `opencode`). */
   executable?: string | undefined;
+  /** Opt into OpenCode 2.5.1 with a dedicated absolute data directory. Its separate database never opens the 1.x store. */
+  experimentalV2DataHome?: string | undefined;
   /**
    * Extra environment shared by the private backend and attached native TUI. The backend takes it over
    * the host's helper environment when the host composes one (`AgentHost.helperEnvironment`).
@@ -129,6 +135,7 @@ function sessionModelFromRecord(record: OpenCodeSseRecord): OpenCodeModelSelecti
 export async function prepareOpenCodeTuiSession(
   options: CreateOpenCodeTuiSessionOptions,
 ): Promise<PreparedOpenCodeTuiSession> {
+  if (options.experimentalV2DataHome !== undefined) return prepareV2(options, options.experimentalV2DataHome);
   const executable = resolveOpenCodeExecutable(options.executable);
   let backend: OpenCodeBackend | undefined;
   let stream: OpenCodeEventStream | undefined;
@@ -401,60 +408,26 @@ export async function prepareOpenCodeTuiSession(
       env: launchEnvironment,
     };
 
-    let adoptedRuntimeSessionId: string | undefined;
-    let adoptedSession: OpenCodeTuiSession | undefined;
-
-    const disposeOwned = async (): Promise<void> => {
-      if (disposed) return;
-      disposed = true;
-      prompts.dispose();
-      await stream?.stop();
-      await backend?.dispose();
-      events.close();
-    };
-
-    return {
-      sessionId: sessionID,
+    return prepareBinding({
+      sessionID,
       launch,
-      async adopt(runtimeSessionId): Promise<OpenCodeTuiSession> {
-        if (disposed) throw new Error('prepared OpenCode session is disposed');
-        if (adoptedRuntimeSessionId && adoptedRuntimeSessionId !== runtimeSessionId) {
-          throw new Error(`prepared OpenCode session is already adopted by ${adoptedRuntimeSessionId}`);
-        }
-        if (adoptedSession) return adoptedSession;
-        adoptedRuntimeSessionId = runtimeSessionId;
-        adoptedSession = {
-          sessionId: sessionID,
-          runtimeSessionId,
-          observationLevel: () => 'structured',
-          events: {
-            onCandidate(listener) {
-              if (disposed) return () => undefined;
-              return events.onCandidate(listener);
-            },
-          },
-          services: {
-            prompt: {
-              submit(submission) {
-                return prompts.submit(submission);
-              },
-            },
-          },
-          backendOrigin: () => backend!.origin,
-          backendPid: () => backend!.pid,
-          backendRunning: () => backend!.running(),
-          reconcile: resynchronize,
-          abort: () => client.abort(sessionID),
-          replyPermission: (requestID, reply) => client.replyPermission(requestID, reply),
-          replyQuestion: (requestID, answers) => client.replyQuestion(requestID, answers),
-          rejectQuestion: (requestID) => client.rejectQuestion(requestID),
-          trackedDiff: () => client.getTrackedDiff(),
-          dispose: disposeOwned,
-        };
-        return adoptedSession;
+      backend,
+      events,
+      prompts,
+      stream,
+      isDisposed: () => disposed,
+      markDisposed: () => {
+        disposed = true;
       },
-      dispose: disposeOwned,
-    };
+      controls: {
+        reconcile: resynchronize,
+        abort: () => client.abort(sessionID),
+        replyPermission: (requestID, reply) => client.replyPermission(requestID, reply),
+        replyQuestion: (requestID, answers) => client.replyQuestion(requestID, answers),
+        rejectQuestion: (requestID) => client.rejectQuestion(requestID),
+        trackedDiff: () => client.getTrackedDiff(),
+      },
+    });
   } catch (error) {
     disposed = true;
     await stream?.stop().catch(() => undefined);
@@ -470,6 +443,239 @@ export async function createOpenCodeTuiSession(options: CreateOpenCodeTuiSession
     return await prepared.adopt(runtimeSessionId);
   } catch (error) {
     await prepared.dispose();
+    throw error;
+  }
+}
+
+function prepareBinding({
+  sessionID,
+  launch,
+  backend,
+  events,
+  prompts,
+  stream,
+  isDisposed,
+  markDisposed,
+  controls,
+}: {
+  sessionID: string;
+  launch: TerminalSpec;
+  backend: OpenCodeBackend;
+  events: OpenCodeEventSource;
+  prompts: OpenCodePromptService;
+  stream: OpenCodeEventStream;
+  isDisposed: () => boolean;
+  markDisposed: () => void;
+  controls: Pick<
+    OpenCodeTuiSession,
+    'reconcile' | 'abort' | 'replyPermission' | 'replyQuestion' | 'rejectQuestion' | 'trackedDiff'
+  >;
+}): PreparedOpenCodeTuiSession {
+  let adoptedRuntimeSessionId: string | undefined;
+  let adoptedSession: OpenCodeTuiSession | undefined;
+
+  const disposeOwned = async (): Promise<void> => {
+    if (isDisposed()) return;
+    markDisposed();
+    prompts.dispose();
+    await stream.stop();
+    await backend.dispose();
+    events.close();
+  };
+
+  return {
+    sessionId: sessionID,
+    launch,
+    async adopt(runtimeSessionId): Promise<OpenCodeTuiSession> {
+      if (isDisposed()) throw new Error('prepared OpenCode session is disposed');
+      if (adoptedRuntimeSessionId && adoptedRuntimeSessionId !== runtimeSessionId) {
+        throw new Error(`prepared OpenCode session is already adopted by ${adoptedRuntimeSessionId}`);
+      }
+      if (adoptedSession) return adoptedSession;
+      adoptedRuntimeSessionId = runtimeSessionId;
+      adoptedSession = {
+        sessionId: sessionID,
+        runtimeSessionId,
+        observationLevel: () => 'structured',
+        events: {
+          onCandidate(listener) {
+            if (isDisposed()) return () => undefined;
+            return events.onCandidate(listener);
+          },
+        },
+        services: {
+          prompt: {
+            submit(submission) {
+              return prompts.submit(submission);
+            },
+          },
+        },
+        backendOrigin: () => backend.origin,
+        backendPid: () => backend.pid,
+        backendRunning: () => backend.running(),
+        ...controls,
+        dispose: disposeOwned,
+      };
+      return adoptedSession;
+    },
+    dispose: disposeOwned,
+  };
+}
+
+async function prepareV2(
+  options: CreateOpenCodeTuiSessionOptions,
+  dataHome: string,
+): Promise<PreparedOpenCodeTuiSession> {
+  // A resumed session retains its existing rules. Refuse overrides before opening its database or starting a TUI.
+  if (
+    options.resume !== undefined &&
+    (options.permission !== undefined || options.agent !== undefined || options.model !== undefined)
+  ) {
+    throw new AgentLaunchRefusedError(
+      'UNSUPPORTED_RESUME_OPTIONS',
+      'OpenCode 2 keeps saved permissions, agent and model on resume, so start a new session to choose different settings',
+    );
+  }
+  const environment = { ...withoutOpenCodeServerPasswords(options.env), ...openCodeV2Environment(dataHome) };
+  if (
+    options.env?.PUPPETEER_IMPOSTER_HOME ||
+    (options.env?.XDG_DATA_HOME && !(await sameOpenCodeDirectory(options.env.XDG_DATA_HOME, dataHome)))
+  ) {
+    throw new AgentLaunchRefusedError(
+      'INVALID_DATA_HOME',
+      'The selected OpenCode profile conflicts with the experimental data directory',
+    );
+  }
+  const helper = options.host.helperEnvironment?.(environment);
+  const backend = await startOpenCodeV2Backend(
+    {
+      executable: options.executable,
+      cwd: options.cwd,
+      env: helper ?? environment,
+      inheritEnvironment: !helper,
+      startupTimeoutMs: options.backendStartupTimeoutMs,
+      shutdownTimeoutMs: options.backendShutdownTimeoutMs,
+    },
+    dataHome,
+  );
+  let stream: OpenCodeEventStream | undefined;
+  let disposed = false;
+  try {
+    const client = new OpenCodeV2Client({
+      origin: backend.origin,
+      directory: options.cwd,
+      username: backend.username,
+      password: backend.password,
+    });
+    const session =
+      options.resume !== undefined
+        ? await client.getSession(options.resume)
+        : await client.createSession({
+            ...(options.title ? { title: options.title } : {}),
+            ...(options.agent ? { agent: options.agent } : {}),
+            ...(options.permission ? { permissions: options.permission } : {}),
+            ...(options.model
+              ? {
+                  model: {
+                    providerID: options.model.providerID,
+                    id: options.model.modelID,
+                    ...(options.model.variant ? { variant: options.model.variant } : {}),
+                  },
+                }
+              : {}),
+          });
+    if (!(await sameOpenCodeDirectory(session.location.directory, options.cwd))) {
+      throw new Error('OpenCode 2 session does not belong to the requested workspace');
+    }
+    const sessionID = session.id;
+    const events = new OpenCodeEventSource({ sessionId: () => sessionID, nativeSessionId: () => sessionID });
+    const prompts = new OpenCodePromptService({
+      client,
+      sessionId: () => sessionID,
+      agent: () => options.agent ?? 'build',
+      model: () => options.model,
+      confirmationTimeoutMs: options.promptConfirmationTimeoutMs,
+      isDisposed: () => disposed,
+    });
+    const normalizer = new OpenCodeV2Normalizer(sessionID, options.contextWindowCapacityTokens);
+    const publish = (batch: OpenCodeNormalizedEvent[]) => {
+      if (!disposed) for (const event of batch) events.publish(event);
+    };
+    const reconcile = async () => publish(normalizer.reconcile(await client.snapshot(sessionID)));
+    publish(normalizer.start(session, options.resume !== undefined));
+    stream = new OpenCodeEventStream({
+      client,
+      path: '/api/event',
+      envelope: { payloadKey: 'data', encodedPayload: true, durableKey: 'durable' },
+      reconnectDelayMs: options.reconnectDelayMs,
+      // This volatile feed has no cursor. Read REST while the newly opened stream buffers live records.
+      onOpen: reconcile,
+      onSequenceGap: async (gap) => {
+        if (gap.aggregateID === sessionID && !gap.acrossReconnect) await reconcile();
+      },
+      onRecord(native) {
+        const data = native.properties;
+        if (
+          native.type === 'session.inbox.enqueued' &&
+          data.sessionID === sessionID &&
+          (!native.durable || native.durable.aggregateID === sessionID) &&
+          isRecord(data.item) &&
+          data.item.type === 'user' &&
+          typeof data.inboxID === 'string'
+        )
+          prompts.confirmations.confirm(data.inboxID, null);
+        publish(normalizer.normalize(native));
+      },
+      onMalformed(data, error) {
+        events.publish(
+          runtimeOpenCodeEvent(
+            { type: 'adapter:native-event', adapter: 'opencode', nativeType: 'malformed-sse-record' },
+            { data, error: error.message },
+          ),
+        );
+      },
+      onError(error) {
+        events.publish(
+          runtimeOpenCodeEvent(
+            { type: 'adapter:native-event', adapter: 'opencode', nativeType: 'sse-disconnected' },
+            { message: error.message },
+          ),
+        );
+      },
+    });
+    await stream.start();
+    events.publish(
+      runtimeOpenCodeEvent({ type: 'session:ready' }, { type: 'opencode-adapter-ready', origin: backend.origin }),
+    );
+    return prepareBinding({
+      sessionID,
+      events,
+      prompts,
+      backend,
+      stream,
+      isDisposed: () => disposed,
+      markDisposed: () => {
+        disposed = true;
+      },
+      launch: {
+        command: backend.executable,
+        args: ['--server', backend.origin, '--session', sessionID, options.cwd],
+        cwd: options.cwd,
+        env: { ...environment, OPENCODE_PASSWORD: backend.password, OPENCODE_SERVER_PASSWORD: backend.password },
+      },
+      controls: {
+        reconcile,
+        abort: () => client.abort(sessionID),
+        replyPermission: (id, reply) => client.replyPermission(sessionID, id, reply),
+        replyQuestion: (id, answers) => client.replyQuestion(sessionID, id, answers),
+        rejectQuestion: (id) => client.replyQuestion(sessionID, id),
+        trackedDiff: () => client.trackedDiff(),
+      },
+    });
+  } catch (error) {
+    disposed = true;
+    await stream?.stop().catch(() => undefined);
+    await backend.dispose().catch(() => undefined);
     throw error;
   }
 }

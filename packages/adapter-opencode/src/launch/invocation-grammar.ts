@@ -197,3 +197,48 @@ export const INVOCATION_GRAMMAR = {
 } as const satisfies NativeInvocationGrammar;
 
 export const readInvocation = (argv: readonly string[]) => readNativeInvocationArguments(argv, INVOCATION_GRAMMAR);
+
+/** 2.5.1 uses effect/cli. A short cluster is never safe to interpret as an attached session value. */
+const v2Refusal = 'the private OpenCode 2 launch cannot preserve this option';
+export const INVOCATION_GRAMMAR_V2 = {
+  shortClusters: false,
+  options: [
+    { names: ['--help', '-h'], arity: 'none', passthrough: 'utility' },
+    { names: ['--version', '-v'], arity: 'none', passthrough: 'utility' },
+    { names: ['--completions'], arity: 'one', passthrough: 'utility' },
+    { names: ['--session', '-s'], arity: 'one', mapped: '--session' },
+    { names: ['--server', '--prompt', '-p', '--log-level'], arity: 'one', reason: v2Refusal },
+    {
+      names: ['--standalone', '--auto', '--continue', '-c', '--wizard', '--print-logs'],
+      arity: 'none',
+      reason: v2Refusal,
+    },
+  ],
+  commands: [
+    {
+      names: [
+        'upgrade',
+        'update',
+        'uninstall',
+        'api',
+        'debug',
+        'auth',
+        'mcp',
+        'plugin',
+        'models',
+        'stats',
+        'session',
+        'service',
+        'reload',
+        'machine',
+        'pair',
+      ],
+      passthrough: 'utility',
+    },
+    { names: ['acp', 'serve'], passthrough: 'elsewhere' },
+    { names: ['run'], passthrough: 'one-shot' },
+    { names: ['mini'], reason: 'the mini interface cannot be bound to a managed OpenCode 2 session' },
+  ],
+} as const satisfies NativeInvocationGrammar;
+
+export const readInvocationV2 = (argv: readonly string[]) => readNativeInvocationArguments(argv, INVOCATION_GRAMMAR_V2);
