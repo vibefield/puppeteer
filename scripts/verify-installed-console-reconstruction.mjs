@@ -6,6 +6,7 @@ import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateInstalledConsoleManifest } from './lib/installed-console-contract.mjs';
 import { verifyRuntimeBundleFiles } from './lib/runtime-bundle-contract.mjs';
+import { reviewedInstalledConsole } from './lib/source-acquisition.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -47,7 +48,10 @@ export function verifyInstalledConsoleReconstruction({ repoRoot = root, vendor, 
   const actualBytes = readFileSync(actualPath);
   const expectedManifest = parseManifest(expectedBytes, 'acquired installed-console manifest');
   const actualManifest = parseManifest(actualBytes, 'reconstructed installed-console manifest');
-  const policy = upstream.acquisition.installedConsole;
+  const policy = reviewedInstalledConsole(upstream.acquisition, {
+    version,
+    sourceReference: expectedManifest.source?.reference,
+  });
 
   for (const manifest of [expectedManifest, actualManifest]) {
     validateInstalledConsoleManifest(manifest, { vendor, version, platform, policy });

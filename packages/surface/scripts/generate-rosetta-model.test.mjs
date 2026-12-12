@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { validatePayload } from '@vibefield/puppeteer-surface';
 import {
   mergeRosettaRecordTypes,
   mergeRosettaShapes,
@@ -39,6 +40,24 @@ describe('rosettaShapeToJsonSchema', () => {
 });
 
 describe('version-scoped Rosetta inventory', () => {
+  it('scopes required Antigravity arguments to the tool and preserves each journal encoding', () => {
+    const events = 'vendors/antigravity/model/antigravity@1.5.30/events';
+    const short = readJson(`${events}/PLANNER_RESPONSE.json`);
+    const full = readJson(`${events}/transcript-full%3APLANNER_RESPONSE.json`);
+    for (const key of ['recordSchema', 'payloadSchema']) {
+      const compact = short[key].properties.tool_calls.items;
+      const expanded = full[key].properties.tool_calls.items;
+      const call = {
+        name: 'run_command',
+        args: { CommandLine: 'echo ok', WaitMsBeforeAsync: 5000, toolSummary: 'test' },
+      };
+      expect(validatePayload(expanded, call)).toEqual([]);
+      expect(validatePayload(compact, call)).not.toEqual([]);
+      expect(validatePayload(compact, { name: 'view_file', args: { AbsolutePath: '"/example"' } })).toEqual([]);
+      expect(validatePayload(compact, { name: 'run_command', args: {} })).not.toEqual([]);
+    }
+  });
+
   const field = (kind, required, observed) => ({ shape: { kind }, required, observed });
   const document = (agentVersion, evidence, records) => ({
     agent_version: agentVersion,

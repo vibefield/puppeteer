@@ -4,11 +4,11 @@ import { defaultRules, extendRules } from '@vibefield/puppeteer-surface/sanitize
 const extended = extendRules(
   {
     idKey:
-      /^(?:session_id|sessionId|session_key|stored_session_id|storedSessionId|resumed|live_session_id|tool_id|tool_call_id|toolCallId|request_id|requestId|delivery_id|parent_session_id|child_session_id|x-hermes-delivery)$/,
+      /^(?:session_ids?|sessionId|message_uid|_tool_call_uid|_db_row_snapshot|session_key|stored_session_id|storedSessionId|resumed|live_session_id|tool_id|tool_call_id|toolCallId|request_id|requestId|delivery_id|parent_session_id|child_session_id|x-hermes-delivery)$/,
     pathKey: /^(?:install_directory|installDirectory|hermes_home|cwd|workspace)$/,
     sensitiveTextKey:
       /^(?:prompt|message|response|assistant_response|user_message|command|args|stderr_tail|content|result|summary|args_text|result_text|inline_diff|arguments|context|preview)$/,
-    sensitiveContainer: /^(?:args|extra)$/,
+    sensitiveContainer: /^(?:args|extra|_tool_call_uids)$/,
     unsafeTextPatterns: [
       /\bsk-[A-Za-z0-9_-]{16,}\b/,
       /\b(?:Bearer|Basic)\s+[A-Za-z0-9+/=_-]{12,}\b/i,

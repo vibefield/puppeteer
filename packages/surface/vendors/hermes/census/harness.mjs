@@ -22,11 +22,9 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/**
- * Reviewed release pins. A Hermes GitHub release is a date tag whose
- * annotated-tag subject carries the product version
- * (`Hermes Agent v0.21.5 (2026.9.24)`), matching `pyproject.toml` and
- * `hermes_cli.__version__` at the peeled commit.
+/** Historical releases used date tags. The current version comes from the
+ * semantic version tag and installation stamp. The date printed in parentheses
+ * remains the old 0.21.5 date, even on 1.0.3.
  */
 export const RELEASES = Object.freeze({
   '0.20.0': Object.freeze({
@@ -41,10 +39,16 @@ export const RELEASES = Object.freeze({
     sourceRevision: 'f97608f178d1ffeca59860195ab7da295f7c8e5f',
     tagObject: 'e3dd27ee2d8b011737a4eea8e3eb3d711ab78690',
   }),
+  '1.0.3': Object.freeze({
+    releaseTag: 'v1.0.3',
+    releaseDate: '2026.9.24',
+    sourceRevision: '0d1146454c1f98757ec420f14ab480c29dc8367e',
+    tagObject: 'be3ead9c1f29aa2236dfcc5f46f33122f15cb95a',
+  }),
 });
 
 /** The candidate this census tooling currently authors. */
-export const VERSION = '0.21.5';
+export const VERSION = '1.0.3';
 export const RELEASE_TAG = RELEASES[VERSION].releaseTag;
 export const RELEASE_DATE = RELEASES[VERSION].releaseDate;
 export const SOURCE_REVISION = RELEASES[VERSION].sourceRevision;
@@ -61,7 +65,7 @@ export const REQUIRED_FLAGS = [
   '--safe-mode',
   '--version',
 ];
-export const REQUIRED_SUBCOMMANDS = ['chat', 'acp', 'version', 'sessions', 'dashboard'];
+export const REQUIRED_SUBCOMMANDS = ['chat', 'acp', 'sessions', 'dashboard'];
 
 const vendorRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const defaultOutput = join(vendorRoot, 'probes', `hermes@${VERSION}`);
@@ -111,7 +115,7 @@ export function canonicalizePlatform(platform = process.platform, arch = process
 function run(command, args, env) {
   const result = spawnSync(command, args, {
     encoding: 'utf8',
-    timeout: 20_000,
+    timeout: 90_000,
     env,
     windowsHide: true,
   });
@@ -188,7 +192,7 @@ function main() {
     join(platformRoot, 'version.txt'),
     sanitizedVersion.endsWith('\n') ? sanitizedVersion : `${sanitizedVersion}\n`,
   );
-  writeFileSync(join(platformRoot, 'help.txt'), helpProbe.stdout);
+  writeFileSync(join(platformRoot, 'help.txt'), redactProbeRoots(helpProbe.stdout, probeRoots));
   writeFileSync(join(platformRoot, 'acp-version.txt'), acpVersion.stdout.trimEnd() + '\n');
   writeFileSync(
     join(platformRoot, 'acp-check.txt'),
@@ -201,7 +205,7 @@ function main() {
       args: ['--definitely-not-a-hermes-option'],
       status: rejected.status,
       stdout: rejected.stdout.trim(),
-      stderr: sanitizeVersionOutput(rejected.stderr).trim(),
+      stderr: redactProbeRoots(rejected.stderr, probeRoots).trim(),
     },
   });
   const lockBytes = readFileSync(join(checkout, 'uv.lock'));
@@ -227,7 +231,8 @@ function main() {
     versionOutput: sanitizedVersion.split('\n')[0],
     probeHost: { platform: process.platform, arch: process.arch },
     probeEnvironment: {
-      install: 'survey: uv sync --frozen --no-default-groups of the exact tag checkout',
+      install:
+        'survey: exact tag archive, uv sync --frozen --no-default-groups --no-install-project --no-build, upstream source launcher and external install stamp',
       pythonVersion: versionProbe.stdout.match(/^Python: (\S+)$/m)?.[1] ?? 'unknown',
       attested: false,
       note: 'Not the protected installed-console materialization; its pinned toolchain and digests come from the adaptation workflow.',

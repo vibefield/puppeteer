@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { digestTree } from '../packages/surface/scripts/check-evidence.mjs';
 import { createInstalledConsoleManifest, validatePythonUvLockPolicy } from './lib/installed-console-contract.mjs';
 import { materializeNodeRuntimeBundle } from './lib/materialize-runtime-bundle.mjs';
+import { reviewedInstalledConsole } from './lib/source-acquisition.mjs';
 
 import { dependencyBuildEnvironment } from './lib/reproducible-dependency-build.mjs';
 
@@ -207,8 +208,6 @@ export function materializeInstalledConsole({
   }
   if (!(upstream.platforms ?? []).includes(platform)) throw new Error(`unsupported platform ${platform}`);
   const sourcePolicy = upstream.acquisition.sourceArchive;
-  const policy = upstream.acquisition.installedConsole;
-  validatePythonUvLockPolicy(policy);
   const archivePath = safePath(repoRoot, sourceArchive);
   const sourceMetadataPath = safePath(repoRoot, sourceMetadata);
   const workRoot = safePath(repoRoot, work);
@@ -222,6 +221,11 @@ export function materializeInstalledConsole({
   }
   const downloadMetadata = json(sourceMetadataPath);
   validateDownloadMetadata(downloadMetadata, { vendor, version, platform }, archivePath, repoRoot);
+  const policy = reviewedInstalledConsole(upstream.acquisition, {
+    version,
+    sourceReference: downloadMetadata.sourceReference,
+  });
+  validatePythonUvLockPolicy(policy);
 
   const pythonCommand = command(python);
   const uvCommand = command(uv);

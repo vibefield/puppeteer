@@ -115,6 +115,15 @@ function relocateCensusRoot(record) {
 }
 
 describe('Grok capture privacy', () => {
+  it('pins 1.0.106 durable timestamp_us in microseconds without allowing large integers elsewhere', () => {
+    const raw = { timestamp: 1_797_103_520, timestamp_us: 1_797_103_520_793_499 };
+    const sanitized = sanitizeGrokRecord(raw);
+    expect(sanitized).toEqual({ timestamp: REDACTED_EPOCH_SECONDS, timestamp_us: REDACTED_EPOCH_SECONDS * 1_000_000 });
+    expect(checkGrokRecord(sanitized)).toEqual([]);
+    expect(checkGrokRecord(raw)).toContainEqual(expect.stringContaining('timestamp_us'));
+    expect(checkGrokRecord({ other: sanitized.timestamp_us })).toContainEqual(expect.stringContaining('unpinned'));
+  });
+
   it('treats native prose and signatures as sensitive regardless of nesting', () => {
     const raw = {
       signature: 'provider-authenticated-signature',

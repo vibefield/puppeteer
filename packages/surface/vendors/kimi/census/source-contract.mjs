@@ -1,5 +1,5 @@
 /**
- * Curated ASM-subset projection of the exact Kimi Code 2.4.1 release source.
+ * Curated ASM-subset projection of the exact Kimi Code 2.10.0 release source.
  *
  * `extract-source-reference.mjs` refuses to emit a reference unless the
  * checkout revision, generated wire manifest, durable record inventory,
@@ -9,16 +9,16 @@
  * SHA-256. The model generator consumes that reference instead of carrying a
  * second hand-written copy of these schemas.
  *
- * 2.4.1's manifest is drained from EVENT2_REGISTRY: every listed type is
+ * 2.10.0's manifest is drained from EVENT2_REGISTRY: every listed type is
  * durable, so the 0.34.0 persisted/transient split no longer exists. Nested
  * shapes the manifest leaves as bare type names (ContentPart, ToolCall,
  * TokenUsage, AgentTaskInfo, ...) are projected from the digest-pinned files in
  * `sourceFiles` below.
  */
 
-export const VERSION = '2.4.1';
-export const SOURCE_COMMIT = '2c73f3f50af4fa7f2540ca0d2e33b07a1408e3a7';
-export const SOURCE_TAG = '@moonshot-ai/kimi-code@2.4.1';
+export const VERSION = '2.10.0';
+export const SOURCE_COMMIT = '1597e9c3553f7e1cebbf534717275237f39da741';
+export const SOURCE_TAG = '@moonshot-ai/kimi-code@2.10.0';
 export const WIRE_PROTOCOL_VERSION = '1.5';
 
 export const string = (values) => ({ type: 'string', ...(values ? { enum: values } : {}) });
@@ -84,7 +84,7 @@ const promptOriginFields = {
   commandArgs: string(),
   variant: string(),
   ownerPromptId: string(),
-  // 2.4.1 types InjectionOrigin.disclosure as `unknown`.
+  // 2.10.0 types InjectionOrigin.disclosure as `unknown`.
   disclosure: {},
   phase: string(['input', 'output']),
   isError: boolean,
@@ -145,7 +145,7 @@ export const promptOriginSchema = object(promptOriginFields, ['kind'], {
 
 export const tokenUsageSchema = object(
   { inputOther: number(), output: number(), inputCacheRead: number(), inputCacheCreation: number(), raw: object() },
-  ['inputOther', 'output', 'inputCacheRead', 'inputCacheCreation'],
+  ['inputOther', 'output', 'inputCacheCreation'],
 );
 
 const toolCallSchema = object(
@@ -295,9 +295,19 @@ const profileFields = {
   disallowedTools: array(string()),
 };
 
-// Every record below is durable in 2.4.1 (EVENT2_REGISTRY drains only
-// `static durable = true` classes). Top-level fields and requiredness are
-// checked against the generated manifest by the extractor.
+const toolSelectTool = object(
+  {
+    name: string(),
+    description: string(),
+    parameters: object(),
+    source: string(['builtin', 'user', 'mcp']),
+    disclosure: string(['inline', 'deferred']),
+    origin: string(['initial', 'runtime']),
+  },
+  ['name', 'description', 'parameters', 'source', 'origin'],
+);
+
+// The extractor checks fields and requiredness against the persisted record manifest.
 export const persistedSchemas = {
   'changeNotifier.snapshot': object(
     {
@@ -307,6 +317,8 @@ export const persistedSchemas = {
       skillsHash: { anyOf: [string(), { type: 'null' }] },
       subagentNames: { anyOf: [array(string()), { type: 'null' }] },
       modelPool: { anyOf: [object(), { type: 'null' }] },
+      workspacePrimaryByWorkspace: { anyOf: [object(), { type: 'null' }] },
+      workspaceAdditionalDirs: { anyOf: [array(string()), { type: 'null' }] },
     },
     ['agentId', 'agentsMdHash', 'skillsHash', 'subagentNames'],
   ),
@@ -358,6 +370,16 @@ export const persistedSchemas = {
   ),
   'cron.cursor': object({ id: string(), lastFiredAt: number() }, ['id', 'lastFiredAt']),
   'cron.delete': object({ ids: array(string()) }, ['ids']),
+  'environment.set_binding': object(
+    {
+      agentId,
+      environmentId: string(),
+      cwd: string(),
+      originCwd: { anyOf: [string(), { type: 'null' }] },
+      pendingBaseline: { anyOf: [object(), { type: 'null' }] },
+    },
+    ['agentId', 'environmentId'],
+  ),
   'file_history.checkpoint': object({ agentId, turnId: number(), phase: string(['start', 'end']), entries: object() }, [
     'agentId',
     'turnId',
@@ -387,7 +409,7 @@ export const persistedSchemas = {
     'agentId',
     'source',
   ]),
-  'full_compaction.cancel': object({ agentId }, ['agentId']),
+  'full_compaction.cancel': object({ agentId, error: errorSchema }, ['agentId']),
   'full_compaction.complete': object({ agentId }, ['agentId']),
   'goal.clear': object({ agentId }, ['agentId']),
   'goal.create': object(
@@ -407,6 +429,7 @@ export const persistedSchemas = {
     {
       agentId,
       goalId: string(),
+      objective: string(),
       status: goalStatus,
       reason: string(),
       turnsUsed: number(),
@@ -430,10 +453,14 @@ export const persistedSchemas = {
   ),
   'interaction.resolved': object({ agentId, id: string(), response: {} }, ['agentId', 'id', 'response']),
   'interruptionReminder.recorded': object({ agentId, turnId: integer({ minimum: 0 }) }, ['agentId', 'turnId']),
+  'interruptionReminder.requested': object({ agentId, turnId: number(), ownerPromptId: string() }, [
+    'agentId',
+    'turnId',
+  ]),
   'llm.request': object(
     {
       agentId,
-      kind: string(['loop', 'compaction']),
+      kind: string(['loop', 'compaction', 'prediction']),
       provider: string(),
       model: string(),
       modelAlias: string(),
@@ -553,11 +580,6 @@ export const persistedSchemas = {
     },
     ['agentId', 'activePromptId', 'promptIds', 'content', 'steeredAt'],
   ),
-  'runtime.set_binding': object({ agentId, workspaceId: string(), runtimeId: string() }, [
-    'agentId',
-    'workspaceId',
-    'runtimeId',
-  ]),
   // Subagent mirror records are written into the parent journal and carry the
   // child's id rather than an `agentId` field.
   'subagent.cancelled': object({ subagentId: string() }, ['subagentId']),
@@ -587,12 +609,17 @@ export const persistedSchemas = {
   'swarm_mode.enter': object({ agentId, trigger: string(['manual', 'task', 'tool']) }, ['agentId', 'trigger']),
   'swarm_mode.exit': object({ agentId }, ['agentId']),
   'task.started': object({ agentId, info: taskInfo }, ['agentId', 'info']),
-  'task.terminated': object({ agentId, info: taskInfo, outputTail: string() }, ['agentId', 'info']),
-  'task.waitDelivered': object({ agentId, keys: array(string()) }, ['agentId', 'keys']),
+  'task.terminated': object({ agentId, info: taskInfo }, ['agentId', 'info']),
   'token_counting.measured': tokenCount(),
   'token_counting.rebased': tokenCount({ measured: boolean }, ['measured']),
   'token_counting.truncated': tokenCount(),
   'token_counting.turn_recorded': tokenCount({ turnId: number() }, ['turnId']),
+  'tool_select.initialized': object({ agentId, tools: array(toolSelectTool) }, ['agentId', 'tools']),
+  'tool_select.tools_changed': object({ agentId, added: array(toolSelectTool), removed: array(toolSelectTool) }, [
+    'agentId',
+    'added',
+    'removed',
+  ]),
   'tools.register_user_tool': object(
     {
       agentId,
@@ -605,6 +632,18 @@ export const persistedSchemas = {
   ),
   'tools.reset_active_tools': object({ agentId }, ['agentId']),
   'tools.set_active_tools': object({ agentId, names: array(string()) }, ['agentId', 'names']),
+  'tools.settled': object(
+    {
+      agentId,
+      tools: array(
+        object(
+          { name: string(), description: string(), parameters: object(), deferred: { type: 'boolean', enum: [true] } },
+          ['name', 'description', 'parameters'],
+        ),
+      ),
+    },
+    ['agentId', 'tools'],
+  ),
   'tools.unregister_user_tool': object({ agentId, name: string() }, ['agentId', 'name']),
   'tools.update_store': object({ agentId, key: string(), value: {} }, ['agentId', 'key', 'value']),
   'tower_mode.enter': object({ agentId, sessionId: string() }, ['agentId']),
@@ -626,12 +665,34 @@ export const persistedSchemas = {
       error: errorSchema,
       durationMs: number(),
       stopReason: string(),
-      traceId: string(),
+      requestId: string(),
+      replyModel: object({ provider: string(), model: string() }, ['provider', 'model']),
+      modelSteps: array(
+        object(
+          {
+            provider: string(),
+            model: string(),
+            step: number(),
+            role: string(['step', 'subagent']),
+            isKfc: boolean,
+            requestId: string(),
+          },
+          ['step', 'role', 'model', 'provider', 'isKfc'],
+        ),
+      ),
+      continuation: string(['turn', 'background', 'none']),
     },
     ['agentId', 'turnId', 'reason'],
   ),
   'turn.prompt': object(
-    { agentId, input: array(contentPartSchema), origin: promptOriginSchema, promptId: string(), turnId: number() },
+    {
+      agentId,
+      input: array(contentPartSchema),
+      origin: promptOriginSchema,
+      promptId: string(),
+      turnId: number(),
+      trigger: string(['normal', 'notify', 'continue']),
+    },
     ['agentId', 'input', 'origin'],
   ),
   'turn.steer': object(
@@ -645,61 +706,38 @@ export const persistedSchemas = {
     },
     ['agentId', 'input', 'origin'],
   ),
-  'turn.step.interrupted': object(
-    { agentId, turnId: number(), step: number(), stepId: string(), reason: string(), message: string() },
-    ['agentId', 'turnId', 'step', 'reason'],
-  ),
-  'turn.step.retrying': object(
-    {
-      agentId,
-      turnId: number(),
-      step: number(),
-      stepId: string(),
-      failedAttempt: number(),
-      nextAttempt: number(),
-      maxAttempts: number(),
-      delayMs: number(),
-      errorName: string(),
-      errorMessage: string(),
-      statusCode: number(),
-    },
-    [
-      'agentId',
-      'turnId',
-      'step',
-      'failedAttempt',
-      'nextAttempt',
-      'maxAttempts',
-      'delayMs',
-      'errorName',
-      'errorMessage',
-    ],
-  ),
   'usage.record': object(
-    { agentId, model: string(), usage: tokenUsageSchema, usageScope: string(['session', 'turn']) },
+    { agentId, model: string(), usage: tokenUsageSchema, usageScope: string(['session', 'turn', 'prediction']) },
     ['agentId', 'model', 'usage'],
   ),
 };
 
-// 2.4.1 has no transient manifest entries; these 0.34.0 operations were retired.
 export const transientTypes = [];
-export const retiredTypes = ['permission.rules.add', 'skill.activate'];
+export const retiredTypes = [
+  'permission.rules.add',
+  'skill.activate',
+  'runtime.set_binding',
+  'task.waitDelivered',
+  'turn.step.interrupted',
+  'turn.step.retrying',
+];
 
-/**
- * Durable records outside the generated manifest. The loop engine's journal
- * (`src/agent/loop/machine/storeJournal.ts`) appends `agent.<event>` records
- * from `src/human/agent/events.ts` with a `kind` discriminator, and undo
- * (`src/wire/tree/fork.ts`) appends an `agent.switched` branch edge plus a
- * paired legacy `context.undo` and a `context.undone` marker.
- */
-export const engineJournalTypes = ['agent.message.appended', 'agent.turn.started', 'agent.turn.ended'];
+// The reader still recognizes old engine-journal records. The current writer
+// persists only the two supplemental branch markers outside the manifest.
+export const legacyEngineTypes = [
+  'agent.message.appended',
+  'agent.turn.started',
+  'agent.turn.ended',
+  'agent.input.submitted',
+  'agent.input.notified',
+  'agent.input.reminded',
+  'agent.input.steered',
+  'agent.input.cancelled',
+  'agent.queue.drained',
+  'agent.input.drained',
+  'agent.notifications.drained',
+];
 export const supplementalSchemas = {
-  'agent.message.appended': object({ kind: string(), message: object() }, ['kind', 'message']),
-  'agent.turn.started': object({ kind: string(), turnId: integer(), queueItemId: string() }, ['kind', 'turnId']),
-  'agent.turn.ended': object(
-    { kind: string(), turnId: integer(), outcome: string(['done', 'failed', 'aborted']), errorMessage: string() },
-    ['kind', 'turnId', 'outcome'],
-  ),
   'agent.switched': object(
     {
       agentId,
@@ -884,26 +922,24 @@ export const sourceFiles = [
   'packages/agent-core-v2/src/agent/contextMemory/types.ts',
   'packages/agent-core-v2/src/agent/fullCompaction/types.ts',
   'packages/agent-core-v2/src/agent/loop/loopService.ts',
-  'packages/agent-core-v2/src/agent/loop/machine/storeJournal.ts',
+  'packages/agent-core-v2/src/agent/loop/journal.ts',
+  'packages/agent-core-v2/src/agent/loop/turnProjection.ts',
+  'packages/agent-core-v2/src/tool/toolContract.ts',
+  'packages/core/src/llm/message.ts',
+  'packages/core/src/llm/origin.ts',
+  'packages/core/src/llm/thinking.ts',
+  'packages/core/src/llm/usage.ts',
+  'apps/kimi-code/src/cli/sub/web/index.ts',
   'packages/agent-core-v2/src/agent/permissionRules/permissionRules.ts',
   'packages/agent-core-v2/src/agent/task/task.ts',
   'packages/agent-core-v2/src/agent/task/types.ts',
   'packages/agent-core-v2/src/agent/toolApproval/toolApprovalService.ts',
-  'packages/agent-core-v2/src/agent/tools/agent/subagent-task.ts',
-  'packages/agent-core-v2/src/agent/tools/ask-user-question/question-background-task.ts',
-  'packages/agent-core-v2/src/agent/tools/os/bash/process-task.ts',
   'packages/agent-core-v2/src/agent/undo/undoService.ts',
   'packages/agent-core-v2/src/features/externalHooks/agent/agentExternalHooksService.ts',
   'packages/agent-core-v2/src/features/externalHooks/app/externalHooksRunnerService.ts',
   'packages/agent-core-v2/src/features/externalHooks/internal/runHook.ts',
   'packages/agent-core-v2/src/features/externalHooks/internal/types.ts',
   'packages/agent-core-v2/src/features/externalHooks/session/sessionExternalHooksService.ts',
-  'packages/agent-core-v2/src/human/agent/events.ts',
-  'packages/agent-core-v2/src/human/llm/finish-reason.ts',
-  'packages/agent-core-v2/src/human/llm/message.ts',
-  'packages/agent-core-v2/src/human/llm/thinking.ts',
-  'packages/agent-core-v2/src/human/llm/usage.ts',
-  'packages/agent-core-v2/src/llm-adapter/contract/message.ts',
   'packages/agent-core-v2/src/session/subagent/subagent.ts',
   'packages/agent-core-v2/src/tool/toolInputDisplay.ts',
   'packages/agent-core-v2/src/wire/human.ts',

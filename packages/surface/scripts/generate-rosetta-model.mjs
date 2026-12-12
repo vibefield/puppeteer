@@ -335,9 +335,33 @@ function omitSchemaProperties(schema, names) {
   };
 }
 
-function eventSchemas(item, config) {
+// A census that exercised only one tool makes all its argument names look mandatory on
+// every call. Rosetta's tool-call facet describes the arguments per tool instead.
+function applyToolCallFacet(item, recordSchema, config, sources) {
+  const call = recordSchema.properties?.tool_calls?.items;
+  if (!call?.properties?.args) return;
+  const fixture = sources.find((source) => source.evidence === 'fixture');
+  const stream = fixture?.streams.find((candidate) => candidate.id === item.stream.id);
+  const facet = stream?.facets?.find(
+    (entry) => entry.id === 'tool-call' && entry.path === `${item.recordType}.tool_calls[]`,
+  );
+  if (!facet || !call.properties[facet.discriminator]) return;
+  const conditions = Object.entries(facet.record_types).map(([name, record]) => ({
+    if: { properties: { [facet.discriminator]: { const: name } } },
+    then: { properties: { args: rosettaShapeToJsonSchema(record.shape) } },
+  }));
+  if (!conditions.length) return;
+  call.properties.args = {
+    type: 'object',
+    additionalProperties: config.encodedToolArgumentStreams?.includes(item.stream.id) ? { type: 'string' } : true,
+  };
+  call.allOf = conditions;
+}
+
+function eventSchemas(item, config, sources) {
   if (!item.record?.shape) return {};
   const recordSchema = rosettaShapeToJsonSchema(item.record.shape);
+  applyToolCallFacet(item, recordSchema, config, sources);
   if (item.stream.file_format !== 'jsonl') return { payloadSchema: recordSchema };
   if (item.stream.id === config.primaryStream && config.primaryPayloadPath) {
     return { payloadSchema: recordSchema.properties?.[config.primaryPayloadPath] ?? {}, recordSchema };
@@ -401,11 +425,9 @@ export function generateRosettaSurfaceModel(vendor) {
     throw new Error(`invalid Rosetta reference identity for ${vendor}@${config.version}`);
   }
   const cumulative = rosettaEventInventory(canonical, config.primaryStream);
+  const sources = config.versionScopedSources ? versionSourceDocuments(canonical, referencesRoot, config.version) : [];
   const inventory = config.versionScopedSources
-    ? scopeRosettaInventory(
-        cumulative,
-        mergeRosettaRecordTypes(versionSourceDocuments(canonical, referencesRoot, config.version)),
-      )
+    ? scopeRosettaInventory(cumulative, mergeRosettaRecordTypes(sources))
     : cumulative;
   if (inventory.length > 256)
     throw new Error(`${vendor} has ${inventory.length} events; behavior nodes support at most 256`);
@@ -456,7 +478,7 @@ export function generateRosettaSurfaceModel(vendor) {
   for (const [index, item] of inventory.entries()) {
     const capturedPrimary = item.stream.id === config.primaryStream && captured.fixtures.has(item.nativeName);
     const { eventEvidence, eventConfidence } = evidenceFor(item, capturedPrimary, claims);
-    const { payloadSchema, recordSchema } = eventSchemas(item, config);
+    const { payloadSchema, recordSchema } = eventSchemas(item, config, sources);
     const document = {
       surface: vendor,
       surfaceVersion: config.version,

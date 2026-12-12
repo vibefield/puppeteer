@@ -69,6 +69,16 @@
                     "minItems": 1,
                     "items": { "type": "string", "pattern": "^https://.*\\$\\{version\\}" }
                   },
+                  "urlsByMajor": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "propertyNames": { "pattern": "^(0|[1-9][0-9]*)$" },
+                    "additionalProperties": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": { "type": "string", "pattern": "^https://.*\\$\\{version\\}" }
+                    }
+                  },
                   "format": { "enum": ["binary", "tar.gz", "zip"] },
                   "bundle": {
                     "type": "object",
@@ -121,6 +131,21 @@
                   }
                 },
                 "maxExtractedBytes": { "type": "integer", "minimum": 1, "maximum": 4294967296 }
+              }
+            },
+            "archiveOnlyReleases": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["tag", "sha256", "rootFiles"],
+                "properties": {
+                  "tag": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+                  "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+                  "rootFiles": { "$ref": "#/properties/acquisition/oneOf/1/properties/sourceArchive/properties/rootFiles" }
+                }
               }
             },
             "installedConsole": {

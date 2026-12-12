@@ -56,8 +56,9 @@ export const claudeCaptureRules = extendRules(
       /^(?:name|mcp_server_name|description|ruleContent|reason|command_name|command_args|globs|error_details|custom_instructions|task_subject|task_description|teammate_name|team_name)$|(?:^|_)summary$/,
     // An MCP elicitation's form schema and the person's answers are objects
     // keyed by the server's own field names, so no key rule reaches their
-    // strings: everything inside is redacted unless it is a structural enum.
-    sensitiveContainer: /^(?:requested_schema|content)$/,
+    // strings: everything inside is redacted unless it is a structural enum. The same
+    // rule protects a private MCP skill's URI, approval key and server description.
+    sensitiveContainer: /^(?:requested_schema|content|mcp_skill)$/,
     structuralEnumValue: new RegExp(
       `^(?:${[...CLAUDE_STOP_FAILURE_ERRORS, ...CLAUDE_SESSION_END_REASONS].join('|')})$`,
     ),

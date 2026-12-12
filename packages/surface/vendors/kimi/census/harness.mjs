@@ -34,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 const scriptPath = fileURLToPath(import.meta.url);
 const vendorRoot = dirname(dirname(scriptPath));
 
-export const KIMI_CANDIDATE_VERSION = '2.4.1';
+export const KIMI_CANDIDATE_VERSION = '2.10.0';
 
 export const KIMI_HOOK_EVENTS = [
   'PreToolUse',
@@ -302,9 +302,8 @@ export const SCENARIOS = {
       ],
     ],
   },
-  // 0.34.0 hung on this stream until the harness deadline. 2.4.1 ends the
-  // step with `finishReason: "error"`, persists `turn.step.retrying`, and
-  // retries the request, so the scenario supplies the recovery response.
+  // 2.10.0 retries a malformed stream inside the same step, so the mock
+  // supplies a second response even though only one step is journaled.
   'malformed-stream': {
     prompt: 'Exercise the controlled malformed provider stream.',
     responses: [

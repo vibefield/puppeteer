@@ -16,12 +16,12 @@ const input = resolve(flag('--input'));
 const bundle = resolve(flag('--bundle'));
 const vendorRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const receipt = JSON.parse(readFileSync(join(input, 'release-capture.json'), 'utf8'));
-bindReleaseCapture({ vendor: 'pi', vendorVersion: '1.5.0', artifacts: [], claims: [] }, receipt);
+bindReleaseCapture({ vendor: 'pi', vendorVersion: '1.10.0', artifacts: [], claims: [] }, receipt);
 const upstream = JSON.parse(readFileSync(join(vendorRoot, 'upstream.json'), 'utf8'));
 const spec = upstream.acquisition.artifacts[receipt.platform];
 const { manifest } = verifyReleaseBundle(bundle, {
   vendor: 'pi',
-  version: '1.5.0',
+  version: '1.10.0',
   platform: receipt.platform,
   policy: spec.bundle,
   format: spec.format,
@@ -35,5 +35,5 @@ const output = runRosettaCaptureSanitizer({ vendor: 'pi', vendorRoot, rules: piR
 writeFileSync(join(output, 'release-capture.json'), `${JSON.stringify(receipt, null, 2)}\n`);
 writeFileSync(
   join(output, 'capture.json'),
-  `${JSON.stringify({ schemaVersion: 2, representation: 'type-preserving-redaction', vendor: 'pi', vendorVersion: '1.5.0', mode: 'controlled-release-native-journals', scenarios: receipt.scenarios }, null, 2)}\n`,
+  `${JSON.stringify({ schemaVersion: 2, representation: 'type-preserving-redaction', vendor: 'pi', vendorVersion: '1.10.0', mode: 'controlled-release-native-journals', scenarios: receipt.scenarios }, null, 2)}\n`,
 );

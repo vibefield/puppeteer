@@ -34,7 +34,8 @@ export const kimiRules = extendRules(
     // `resultSummary` (subagent.completed) and `errorMessage` (turn.step.retrying,
     // agent.turn.ended) carry model output and provider error text; the hook
     // copies of the same text are already redacted under `message`/`error`.
-    sensitiveTextKey: /^(?:arguments|description|systemPrompt|think|localDate|timeZone|resultSummary|errorMessage)$/,
+    sensitiveTextKey:
+      /^(?:arguments|description|organizationInstructions|systemPrompt|think|localDate|timeZone|resultSummary|errorMessage)$/,
     sensitiveContainer: /^(?:args|environmentDisclosure|tool_output)$/,
     // Native structural identifiers, not host facts: `main`/`agent-<n>` name the
     // journal directory (`agents/<id>/wire.jsonl`, already disclosed by the
@@ -98,7 +99,9 @@ function pinNativeShapes(value) {
     if (match[2].startsWith('a11a5ed0')) return `wd_workspace_${match[2]}`;
     return `wd_workspace_a11a5ed0${createHash('sha256').update(match[2]).digest('hex').slice(0, 4)}`;
   }
-  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, pinNativeShapes(child)]));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [pinNativeShapes(key), pinNativeShapes(child)]),
+  );
 }
 
 function writeJson(path, value) {

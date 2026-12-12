@@ -56,17 +56,16 @@ import {
 
 const vendorRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
-// The 33 hook events of Claude Code 2.1.308: the binary's own event array and
-// the official hook reference retrieved 2026-10-24 agree on this set (the
-// model generator re-checks the array in the pinned artifact). Unknown names are
-// harmless in Claude settings, but keeping the census list explicit makes an
-// upstream addition a reviewed Surface change rather than a silent wildcard.
+// The stable 2.1.332 inventory. A settings entry for an unknown hook can open a
+// warning dialog at startup. Review additions against the pinned binary before
+// enabling them in the census, and separately decide if they are passive.
 export const CLAUDE_HOOK_EVENTS = [
   'SessionStart',
   'Setup',
   'InstructionsLoaded',
   'UserPromptSubmit',
   'UserPromptExpansion',
+  'PreSkillShellCommand',
   'MessageDisplay',
   'PreToolUse',
   'PermissionRequest',

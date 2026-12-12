@@ -33,7 +33,7 @@ function events() {
 }
 
 describe(`copilot@${version} model is scoped to its own release`, () => {
-  // Rosetta's canonical inventory sums the 1.0.80 and 1.0.105 corpora; only 1.0.105 evidence may back a 1.0.105 claim.
+  // Only this release’s evidence may contribute occurrences in the cumulative inventory.
   const fixtures = readJson(join(vendorRoot, 'references', `copilot@${version}`, `${version}.fixtures.json`));
   const fixtureRecords = new Map(fixtures.streams.map((stream) => [stream.id, stream.record_types ?? {}]));
   const captured = capturedCounts();
@@ -54,7 +54,7 @@ describe(`copilot@${version} model is scoped to its own release`, () => {
     }
   });
 
-  it('counts primary-journal occurrences from the committed 1.0.105 captures', () => {
+  it('counts primary-journal occurrences from the committed 1.0.125 captures', () => {
     for (const event of events().filter((candidate) => candidate.channel === primaryStream)) {
       const count = captured.get(event.event) ?? 0;
       expect(event.notes, event.event).toContain(`; ${count} retained observation(s) in the ${version} sources;`);

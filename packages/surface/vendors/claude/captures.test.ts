@@ -244,7 +244,7 @@ describe('interactive hook fixtures', () => {
   });
 });
 
-describe('2.1.308 hook surface', () => {
+describe('Claude hook surface', () => {
   const probeRoot = join(selected.surfaceRoot, 'vendors', 'claude', 'probes', `claude@${selected.version}`);
 
   it('models exactly the hook-event inventory the pinned executable carries', () => {
@@ -254,6 +254,21 @@ describe('2.1.308 hook surface', () => {
     };
     expect([...inventory.order].sort()).toEqual([...CLAUDE_HOOK_EVENTS].sort());
     expect(surfaceModel.events.map((event) => event.event).sort()).toEqual([...CLAUDE_HOOK_EVENTS].sort());
+  });
+
+  it('connects a skill expansion to its inline command without inventing a transcript tool call', () => {
+    const [command] = loadHookFixtures('PreSkillShellCommand');
+    expect(command).toMatchObject({
+      tool_name: 'Bash',
+      tool_input: { command: '<redacted:command>' },
+      invoked_by: 'user',
+      command_source: 'projectSettings',
+      command_name: '<redacted:command_name>',
+    });
+    expect(loadHookFixtures('UserPromptExpansion')).toContainEqual(
+      expect.objectContaining({ prompt_id: command!.prompt_id, expansion_type: 'slash_command' }),
+    );
+    expect(loadHookFixtures('PreToolUse').some((call) => call.tool_use_id === command!.tool_use_id)).toBe(false);
   });
 
   it('never makes PreModelSwitch a passive observer, because a missed deadline blocks the switch', () => {

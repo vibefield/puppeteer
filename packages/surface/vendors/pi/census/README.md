@@ -10,7 +10,7 @@ Use Python 3.12 or newer. Run only in a disposable Linux Docker container with n
 external network; the harness refuses non-loopback routes before starting Pi.
 
 1. Download the full release with `scripts/download-agent-artifact.mjs --vendor pi
-   --version 1.5.0 --platform linux-x64 --output
+   --version 1.10.0 --platform linux-x64 --output
    .agent-adaptation/pi-release-linux/release-bundle.json --metadata
    .agent-adaptation/pi-release-linux/download.json`.
 2. Mount that bundle, this census directory and the clean Rosetta checkout read-only
@@ -19,9 +19,9 @@ external network; the harness refuses non-loopback routes before starting Pi.
    `python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b`,
    `--platform linux/amd64 --network none --read-only --tmpfs /tmp:rw,exec,size=1g`.
    Run `python3 /census/release.py --rosetta /rosetta --bundle /bundle
-   --output /output/pi@1.5.0-release`. The output path must not exist yet.
+   --output /output/pi@1.10.0-release`. The output path must not exist yet.
 3. Import with `node packages/surface/vendors/pi/census/import-release.mjs --input
-   packages/surface/vendors/pi/captures-raw/pi@1.5.0-release --bundle
+   packages/surface/vendors/pi/captures-raw/pi@1.10.0-release --bundle
    .agent-adaptation/pi-release-linux/release-bundle.json`. This re-verifies the
    archive, all companion files and the captured artifact identity before replacing
    the sanitized journals. Raw records stay gitignored.

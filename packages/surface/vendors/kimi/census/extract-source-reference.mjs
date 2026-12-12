@@ -12,7 +12,7 @@ import {
   VERSION,
   WIRE_PROTOCOL_VERSION,
   cliOptions,
-  engineJournalTypes,
+  legacyEngineTypes,
   hookEvents,
   hookSchemas,
   persistedSchemas,
@@ -56,14 +56,15 @@ function sameInventory(label, actual, expected) {
   }
 }
 
-// 2.4.1 index lines are `//   <type>  <states>  <owner>`; every listed type is
-// durable (EVENT2_REGISTRY drains only `static durable = true` classes).
-const INDEXED_RECORD_TYPES = 67;
+// 2.10.0 index lines are `//   <type>  <states>  <owner>`; every listed type is
+// persisted by the dispatcher or a journal adapter.
+const INDEXED_RECORD_TYPES = 68;
 
 function extractManifestInventory(source) {
   const declared = /^\/\/ Index \((\d+) record types\)$/m.exec(source)?.[1];
   if (Number(declared) !== INDEXED_RECORD_TYPES) fail(`wire manifest declares ${declared} record types`);
-  if (!source.includes('Every listed type is durable by construction')) fail('wire manifest durability rule changed');
+  if (!source.includes('Every listed type is persisted by the dispatcher or a journal adapter'))
+    fail('wire manifest durability rule changed');
   const entries = [];
   for (const line of source.split('\n')) {
     const match = /^\/\/\s{3}(\S+)\s{2,}.*?\s{2,}(src\/\S+\.ts)$/.exec(line);
@@ -159,11 +160,7 @@ function validateSupplementalInventory(sourceRoot) {
   const human = readFileSync(join(core, 'wire/human.ts'), 'utf8');
   if (!/HUMAN_AGENT_DOMAIN = 'agent'/.test(human)) fail('engine journal domain is no longer agent');
   const listed = [...human.matchAll(/'(agent\.[a-z.]+)'/g)].map((match) => match[1]);
-  sameInventory('engine journal record inventory', listed, engineJournalTypes);
-  const events = readFileSync(join(core, 'human/agent/events.ts'), 'utf8');
-  for (const type of engineJournalTypes) {
-    if (!events.includes(`type: '${type.slice('agent.'.length)}'`)) fail(`engine journal event ${type} is undeclared`);
-  }
+  sameInventory('engine journal record inventory', listed, legacyEngineTypes);
   const fork = readFileSync(join(core, 'wire/tree/fork.ts'), 'utf8');
   for (const marker of ["type: 'context.undo'", "type: 'context.undone'", 'type: AGENT_SWITCHED_TYPE']) {
     if (!fork.includes(marker)) fail(`undo switch records no longer write ${marker}`);
@@ -256,7 +253,7 @@ export function buildSourceReference({ sourceRoot, retrievedAt }) {
     projection: {
       format: 'Agent Surface Model recursive schema subset',
       method:
-        'Curated recursive projection with top-level fields and requiredness checked against the release-generated wire manifest; every record owner and expanded declaration source is digest-pinned. Engine-journal and undo records outside the manifest are inventory-checked against their pinned producers.',
+        'Curated recursive projection with top-level fields and requiredness checked against the release-generated wire manifest; every record owner and expanded declaration source is digest-pinned. Undo records outside the manifest are inventory-checked against the pinned producer. The legacy engine inventory comes from the pinned reader.',
       limitations:
         'Unknown/custom TypeScript values remain unconstrained; source-only declarations do not establish runtime behavior.',
     },
@@ -272,7 +269,7 @@ export function buildSourceReference({ sourceRoot, retrievedAt }) {
       retired: retiredTypes,
       payloadSchemas: persistedSchemas,
       supplemental: {
-        engineJournalTypes,
+        legacyEngineTypes,
         payloadSchemas: supplementalSchemas,
       },
     },

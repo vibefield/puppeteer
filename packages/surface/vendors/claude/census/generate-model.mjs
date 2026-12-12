@@ -74,14 +74,14 @@ const CLAIM_CONFIDENCE = { [RUNTIME_CLAIM]: 'verified-headless', [INTERACTIVE_CL
 
 /**
  * The reviewed official-reference snapshot. The page is mutable, so the review
- * records its digest and reconciles every field with the pinned artifact. The
- * 2.1.311 snapshot names no release after 2.1.309 (a Windows-only note).
+ * records its digest and reconciles every field with the pinned artifact. Exclude
+ * later additions such as Interrupt (2.1.335) from the 2.1.332 model.
  */
 const DOCS_SNAPSHOT = {
   url: 'https://code.claude.com/docs/en/hooks',
   format: 'markdown',
-  sha256: '524960c086d43f6e23950bf9d98f513259e2b6fbfd88b38622a5d020698fbc6e',
-  bytes: 284_286,
+  sha256: '3613bb776d16289125699c39a1b14dd82db3195d391432aa186bd0fcebf06928',
+  bytes: 305_055,
 };
 
 /**
@@ -91,25 +91,37 @@ const DOCS_SNAPSHOT = {
  */
 const CONTRADICTIONS = [
   {
+    subject: 'PreSkillShellCommand',
+    reference: 'command_source is listed without an optionality marker. Code Mode may block the command on timeout.',
+    artifact: 'The bundled schema makes command_source optional. The project skill sent projectSettings over HTTP.',
+    model: 'optional command_source, timeout-blocks registration',
+  },
+  {
+    subject: 'PermissionRequest.mcp_skill',
+    reference: 'No MCP skill-specific input fields listed.',
+    artifact: 'The bundled schema includes optional tool_kind and mcp_skill. No runtime capture exercised them.',
+    model: 'optional, schema-only',
+  },
+  {
     subject: 'StopFailure.error',
     reference:
-      'Lists 12 values: rate_limit, overloaded, authentication_failed, oauth_org_not_allowed, account_on_hold, billing_error, invalid_request, model_not_found, server_error, max_output_tokens, cloud_credential_error, unknown.',
+      'Lists 11 values: rate_limit, authentication_failed, oauth_org_not_allowed, account_on_hold, billing_error, invalid_request, model_not_found, server_error, max_output_tokens, cloud_credential_error, unknown.',
     artifact:
-      'The binary enum has 13: the 12 plus verification_required. Census: HTTP 401 -> authentication_failed, 400 -> unknown, 429 -> rate_limit, 500 and 529 -> server_error (529 never produced overloaded).',
+      'The binary enum has 13: the 11 plus verification_required and overloaded. Census: HTTP 401 -> authentication_failed, 400 -> unknown, 429 -> rate_limit, 500 and 529 -> server_error (529 never produced overloaded).',
     model: 'enum is the binary superset',
   },
   {
     subject: 'StopFailure command hooks in print mode',
     reference: 'Silent on delivery timing; says hook output and exit code are ignored.',
     artifact:
-      'The committed captures show StopFailure arriving over HTTP on every API-error print path (and, through 2.1.308, on the credential-less print path, a lane 2.1.311 did not run). Observed during adaptation but not recorded as a probe: a print-mode process exited before a node command forwarder (~100 ms to start) completed its StopFailure hook, while a shell `cat` hook completed and the HTTP hook arrived; the same bisect saw 2.1.226 await even a 1 s command hook and 2.1.283 not. A command-hook census can therefore miss StopFailure.',
+      'The committed captures show StopFailure arriving over HTTP on every API-error print path and on the credential-less print path. Observed during adaptation but not recorded as a probe: a print-mode process exited before a node command forwarder (~100 ms to start) completed its StopFailure hook, while a shell `cat` hook completed and the HTTP hook arrived; the same bisect saw 2.1.226 await even a 1 s command hook and 2.1.283 not. A command-hook census can therefore miss StopFailure.',
     model: 'StopFailure is runtime-verified through HTTP; the default transport stays http',
   },
   {
     subject: 'scratchpad_dir',
     reference: 'Common input field (2.1.257+), absent when the session has no scratchpad.',
     artifact:
-      'The runtime input builder adds it only when a scratchpad exists; the bundled SDK base schema omits it; no 2.1.308 or 2.1.311 census payload carried it.',
+      'The runtime input builder adds it only when a scratchpad exists; the bundled SDK base schema omits it; no 2.1.332 census payload carried it.',
     model: 'optional common string',
   },
   {
@@ -123,7 +135,7 @@ const CONTRADICTIONS = [
     subject: 'Stop.background_tasks, Stop.session_crons and Stop.last_assistant_message',
     reference: 'Shown in the Stop input example.',
     artifact:
-      'Optional in the bundled SDK schema; present in every captured 2.1.308 and 2.1.311 Stop payload (7 interactive, 1 resume each), the two lists as empty arrays. Docs and runtime agree; only the schema marks them optional.',
+      'Optional in the bundled SDK schema; present in all 10 captured 2.1.332 Stop payloads. One reports a running background subagent. Docs and runtime agree; only the schema marks them optional.',
     model: 'optional, following the bundled schema; Stop requires only stop_hook_active',
   },
   {
@@ -134,9 +146,9 @@ const CONTRADICTIONS = [
   },
   {
     subject: 'Notification.notification_type',
-    reference: 'Matcher table lists 13 values including plugin_notification.',
-    artifact: 'The bundled schema types it as a plain string; plugin_notification appears in the binary from 2.1.308.',
-    model: 'enum of the 13 documented values',
+    reference: 'Matcher table lists 14 values including auth_storage_failure.',
+    artifact: 'The bundled schema types it as a plain string; auth_storage_failure appears in the 2.1.332 binary.',
+    model: 'enum of the 14 documented values',
   },
   {
     subject: 'PostModelSwitch source resume',
@@ -149,7 +161,7 @@ const CONTRADICTIONS = [
     subject: 'effort',
     reference: 'Present on tool-context events when the model supports the effort parameter.',
     artifact:
-      'Present only on the credential-less headless StopFailure (model alias haiku) on 2.1.311 and 2.1.308; absent from every payload of the lanes that name the loopback model id.',
+      'Present on the credential-less headless StopFailure and on the resumed session’s Stop in the 2.1.332 census.',
     model: 'optional common object',
   },
   {
@@ -162,7 +174,7 @@ const CONTRADICTIONS = [
     subject: 'PreModelSwitch timeout',
     reference: 'Default timeout 30 s; a hook that does not respond before its timeout blocks the switch.',
     artifact:
-      'Observed over HTTP; an immediate empty reply preserved native behaviour (the warm-cache confirmation still showed).',
+      'Observed over HTTP; an immediate empty reply preserved native behaviour (the command switched the model).',
     model: 'observationMode timeout-blocks, never a default passive registration',
   },
 ];
@@ -263,9 +275,8 @@ const COMMON_RESULT_SCHEMA = {
 
 /**
  * Reviewed against https://code.claude.com/docs/en/hooks retrieved
- * 2026-11-03T19:33:22Z and reconciled with the hook input/output schemas
- * bundled in the pinned 2.1.311 executable (identical to 2.1.308's modulo
- * minified identifiers, as are the runtime input builders).
+ * 2026-12-12T19:25:59Z and reconciled with the hook input/output schemas
+ * bundled in the pinned 2.1.332 executable.
  */
 const EVENT_SPECS = {
   SessionStart: {
@@ -323,6 +334,20 @@ const EVENT_SPECS = {
     },
     notes: 'A user-typed command expanded into its prompt before model processing.',
   },
+  PreSkillShellCommand: {
+    observationMode: 'timeout-blocks',
+    required: ['tool_name', 'tool_input', 'tool_use_id', 'command_name', 'invoked_by'],
+    fields: {
+      tool_name: enumString('Bash', 'PowerShell'),
+      tool_input: { type: 'object', properties: { command: string }, required: ['command'] },
+      tool_use_id: string,
+      command_name: string,
+      command_source: string,
+      invoked_by: enumString('user', 'claude', 'other'),
+    },
+    notes:
+      'An inline shell command while a skill loads. Its id names no transcript tool call. A timeout may block it in Code Mode. Register only on 2.1.332 or later.',
+  },
   MessageDisplay: {
     timeoutSec: 2,
     required: ['turn_id', 'message_id', 'index', 'final', 'delta'],
@@ -336,7 +361,18 @@ const EVENT_SPECS = {
   },
   PermissionRequest: {
     required: ['tool_name', 'tool_input'],
-    fields: { tool_name: string, tool_input: object, permission_suggestions: array, mcp_server: MCP_SERVER },
+    fields: {
+      tool_name: string,
+      tool_input: object,
+      permission_suggestions: array,
+      mcp_server: MCP_SERVER,
+      tool_kind: enumString('mcp_skill'),
+      mcp_skill: {
+        type: 'object',
+        properties: { name: string, version: string, uri: string, server_description: string },
+        required: ['name', 'version'],
+      },
+    },
     notes: 'Carries no tool_use_id; correlate to the preceding PreToolUse by prompt, tool name, and input.',
   },
   PostToolUse: {
@@ -392,6 +428,7 @@ const EVENT_SPECS = {
         'permission_prompt',
         'idle_prompt',
         'auth_success',
+        'auth_storage_failure',
         'elicitation_dialog',
         'elicitation_url_dialog',
         'elicitation_complete',
@@ -602,6 +639,7 @@ const LANES = {
   MessageDisplay: 'turn',
   Stop: 'turn',
   StopFailure: 'turn',
+  PreSkillShellCommand: 'tool',
   PreToolUse: 'tool',
   PermissionRequest: 'tool',
   PermissionDenied: 'tool',
@@ -622,6 +660,7 @@ const RELATIONS = [
   ['session-start', 'instructions-loaded', 'async', 'context discovery'],
   ['session-start', 'user-prompt-submit', 'sequence', 'first turn'],
   ['user-prompt-submit', 'user-prompt-expansion', 'conditional', 'typed command'],
+  ['user-prompt-expansion', 'pre-skill-shell-command', 'conditional', 'skill with an inline shell command'],
   ['user-prompt-submit', 'message-display', 'conditional', 'display stream'],
   ['user-prompt-submit', 'pre-tool-use', 'conditional', 'agentic tool loop'],
   ['pre-tool-use', 'permission-request', 'conditional', 'permission required'],
@@ -700,6 +739,33 @@ export function parseSubagentStatusTiming(source) {
   };
 }
 
+/**
+ * 2.1.332 builds tokenSamples in a separate helper. Follow the task-id map's
+ * call to that helper, and retain the window proving its returned array cap.
+ */
+export function inspectTokenSampleHelper(bytes, source) {
+  const call = /\[([\w$]+)\.id,([\w$]+)\(\1,Date\.now\(\)\)\]/.exec(source);
+  if (!call) return undefined;
+  const needle = Buffer.from(`function ${call[2]}(`);
+  for (let start = 0; ;) {
+    const offset = bytes.indexOf(needle, start);
+    if (offset < 0) return undefined;
+    start = offset + needle.length;
+    const body = bytes.subarray(offset, offset + 512).toString('utf8');
+    const cap =
+      /^function [\w$]+\([\w$]+,[\w$]+\)\{let\{readings:[\w$]+,dueAt:[\w$]+\}=[^;]+;return\[[^;]+?\.progress\?\.tokenCount\?\?0\]\.slice\(-([\w$]+)\)\}/.exec(
+        body,
+      );
+    if (!cap) continue;
+    const windowStart = Math.max(0, offset - 1024);
+    const window = bytes.subarray(windowStart, offset + cap[0].length);
+    return {
+      sampleLimit: resolveNumericConstant(window.toString('utf8'), cap[1]),
+      evidence: { windowStart, windowBytes: window.length, windowSha256: sha256(window) },
+    };
+  }
+}
+
 function inspectStatusChannels(artifact) {
   const bytes = readFileSync(artifact);
   const anchor = Buffer.from('Skipping subagentStatusLine execution');
@@ -729,13 +795,15 @@ function inspectStatusChannels(artifact) {
   if (!window) {
     throw new Error('pinned Claude artifact does not contain the complete subagentStatusLine payload surface');
   }
-  const { sampleLimit, intervalMs } = parseSubagentStatusTiming(sourceWindow);
+  const { sampleLimit: inlineLimit, intervalMs } = parseSubagentStatusTiming(sourceWindow);
+  const helper = inspectTokenSampleHelper(bytes, sourceWindow);
+  const sampleLimit = helper?.sampleLimit ?? inlineLimit;
   if (sampleLimit !== SUBAGENT_TOKEN_SAMPLE_LIMIT || intervalMs !== SUBAGENT_STATUS_INTERVAL_MS) {
     throw new Error(`subagentStatusLine timing probe drifted: sampleLimit=${sampleLimit}, intervalMs=${intervalMs}`);
   }
 
   return {
-    probeVersion: 3,
+    probeVersion: 4,
     source: 'static inspection of the exact digest-pinned executable',
     subagentStatusLine: {
       present: true,
@@ -753,8 +821,10 @@ function inspectStatusChannels(artifact) {
       windowStart: start,
       windowBytes: window.length,
       windowSha256: sha256(window),
-      timing:
-        'history cap from the bound in X.length>CAP)X.splice; interval from the self-rescheduling snapshot timer, not the one-shot 300 ms kick',
+      ...(helper ? { tokenSampleHelper: helper.evidence } : {}),
+      timing: helper
+        ? 'history cap from the task sample helper return value .slice(-CAP), interval from the self-rescheduling snapshot timer'
+        : 'history cap from the bound in X.length>CAP)X.splice, interval from the self-rescheduling snapshot timer',
     },
   };
 }
@@ -855,6 +925,12 @@ function resultSchema(event, spec) {
       updatedInput: object,
       additionalContext: string,
       permissionDisplay: object,
+    },
+    PreSkillShellCommand: {
+      hookEventName: enumString('PreSkillShellCommand', 'PreToolUse'),
+      permissionDecision: enumString('allow', 'deny', 'ask', 'defer'),
+      permissionDecisionReason: string,
+      updatedInput: object,
     },
     PermissionRequest: { decision: object },
     PermissionDenied: { retry: boolean },
@@ -1340,7 +1416,7 @@ export function generateClaudeModel({
     limitations: [
       `Artifact integrity and controlled runtime captures currently cover only ${artifactPlatform}; protected promotion still requires every configured platform.`,
       'No committed lane sends a model anything but the placeholder ANTHROPIC_AUTH_TOKEN: the API-error and interactive lanes talk to a census loopback model, and the init and credential-less print lanes set no token (a credential-less print lane is committed only where it made no model request). Print lanes reach the API-error path through a loopback Messages API; the interactive lane drives the native TUI against a scripted loopback model, so assistant text, tool choices, compaction summaries, and model-switch pricing inputs are synthetic while hook shapes, transports, and order are native.',
-      'Not reached by any lane: Setup outside --init-only, UserPromptExpansion, PermissionDenied (auto mode), TaskCreated, TaskCompleted, TeammateIdle, WorktreeCreate, WorktreeRemove, Elicitation, ElicitationResult, PostModelSwitch outside a /model switch, mcp_server on MCP tool events, scratchpad_dir, and PostToolUse(Bash) tool_response.bashEditDiff.',
+      'Not reached by any lane: Setup outside --init-only, PermissionDenied (auto mode), TaskCreated, TaskCompleted, TeammateIdle, WorktreeCreate, WorktreeRemove, Elicitation, ElicitationResult, PostModelSwitch outside a /model switch, mcp_server on MCP tool events, scratchpad_dir, and PostToolUse(Bash) tool_response.bashEditDiff.',
       'The official hook reference is mutable. Its reviewed summary is digest-pinned here, and a future candidate must repeat the review and census rather than inheriting this claim.',
       ...(modes.includes('headless')
         ? []

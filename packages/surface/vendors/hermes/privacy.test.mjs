@@ -37,6 +37,14 @@ describe('Hermes capture privacy', () => {
     expect(result.resumed).toBe(result.stored_session_id);
   });
 
+  it('aliases the 1.0 session change lists and stamped reply stream', () => {
+    const raw = { session_id: '20261212_123456_abcdef', turn_id: 'deadbeef' };
+    const clean = sanitizeRecord({ ...raw, changes: [{ session_ids: [raw.session_id] }] }, hermesRules);
+    expect(clean.changes[0].session_ids).toEqual([clean.session_id]);
+    expect(clean.turn_id).toMatch(/^anon-[0-9a-f]{16}$/);
+    expect(checkRecord(clean, hermesRules)).toEqual([]);
+  });
+
   it('rejects a stored session id under an unclassified key', () => {
     expect(checkRecord({ future: '20261103_193504_98164d' }, hermesRules)).toEqual([
       '<record>.future: unsafe text at future',

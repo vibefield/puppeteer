@@ -94,6 +94,50 @@ test('source members are literal while executable selectors cannot contain glob 
   }
 });
 
+test('Hermes 1.0.3 requires the exact pnpm source release and preserves the 0.21.5 npm archive', () => {
+  const hermes = JSON.parse(readFileSync(new URL('../packages/surface/vendors/hermes/upstream.json', import.meta.url)));
+  const resolve = (version, tag) => resolveArtifactDownload(hermes, 'linux-x64', version, { tag });
+  const release = resolve('1.0.3', 'v1.0.3');
+  assert.equal(release.artifactKind, 'source-archive');
+  assert.equal(release.sha256, 'sha256:96c6c3eabdbde66f184b2af241ad77816d19cb2d634b9c90f99af95a0162986b');
+  assert.ok(release.urls.includes('https://codeload.github.com/NousResearch/hermes-agent/tar.gz/refs/tags/v1.0.3'));
+  assert.ok(release.rootFiles.includes('pnpm-lock.yaml'));
+  assert.ok(release.rootFiles.includes('scripts/build/tui.mjs'));
+  assert.ok(release.rootFiles.includes('scripts/write_install_stamp.py'));
+  assert.ok(!release.rootFiles.includes('package-lock.json'));
+  assert.ok(!release.rootFiles.includes('ui-tui/scripts/build.mjs'));
+  const legacy = resolve('0.21.5', 'v2026.9.24');
+  assert.deepEqual(legacy.rootFiles, hermes.acquisition.sourceArchive.rootFiles);
+  assert.ok(legacy.rootFiles.includes('package-lock.json'));
+  assert.ok(legacy.rootFiles.includes('ui-tui/scripts/build.mjs'));
+  assert.equal(legacy.sha256, undefined);
+  assert.throws(() => resolve('1.0.3', 'v2026.9.24'), /source reference differs/);
+  assert.throws(() => resolve('0.21.5', 'v1.0.3'), /source reference differs/);
+});
+
+test('a republished Hermes archive fails its digest check before archive inspection', async () => {
+  const repoRoot = mkdtempSync(join(tmpdir(), 'puppeteer-hermes-source-'));
+  const upstream = 'packages/surface/vendors/hermes';
+  mkdirSync(join(repoRoot, upstream), { recursive: true });
+  writeFileSync(
+    join(repoRoot, upstream, 'upstream.json'),
+    readFileSync(new URL(`../${upstream}/upstream.json`, import.meta.url)),
+  );
+  await assert.rejects(
+    downloadAgentArtifact({
+      repoRoot,
+      vendor: 'hermes',
+      platform: 'linux-x64',
+      version: '1.0.3',
+      tag: 'v1.0.3',
+      output: 'source.tar.gz',
+      fetchImpl: async () => new Response('changed archive'),
+    }),
+    /source archive SHA-256 differs/,
+  );
+  assert.equal(existsSync(join(repoRoot, 'source.tar.gz')), false);
+});
+
 test('downloader writes bounded bytes but never runs them', async () => {
   const repoRoot = mkdtempSync(join(tmpdir(), 'puppeteer-download-'));
   const upstream = join(repoRoot, 'packages', 'surface', 'vendors', 'fake');
@@ -427,4 +471,20 @@ test('downloader validates every redirect before contacting the next origin', as
     /redirected to non-allowlisted origin/,
   );
   assert.equal(calls, 1);
+});
+
+test('OpenCode downloads scoped packages only for the 2.x release line', () => {
+  const upstream = JSON.parse(
+    readFileSync(new URL('../packages/surface/vendors/opencode/upstream.json', import.meta.url)),
+  );
+  for (const platform of upstream.platforms) {
+    assert.deepEqual(resolveArtifactDownload(upstream, platform, '1.19.6').urls, [
+      `https://registry.npmjs.org/opencode-${platform}/-/opencode-${platform}-1.19.6.tgz`,
+    ]);
+    assert.deepEqual(resolveArtifactDownload(upstream, platform, '2.5.1').urls, [
+      `https://registry.npmjs.org/@opencode/cli-${platform}/-/cli-${platform}-2.5.1.tgz`,
+    ]);
+  }
+  upstream.acquisition.artifacts['linux-x64'].urlsByMajor['2'] = ['https://invalid.test/${version}'];
+  assert.throws(() => resolveArtifactDownload(upstream, 'linux-x64', '2.5.1'), /not allowlisted/);
 });

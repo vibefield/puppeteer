@@ -60,6 +60,10 @@ describe('Kimi capture privacy', () => {
         },
         { type: 'subagent.completed', subagentId: 'agent-0', resultSummary: 'private child answer' },
         { type: 'turn.step.retrying', agentId: 'main', errorName: 'APIError', errorMessage: 'private provider text' },
+        {
+          type: 'changeNotifier.snapshot',
+          workspacePrimaryByWorkspace: { 'wd_acme-project_f9c0591d22a8': '/tmp/a/workspace' },
+        },
       ];
       writeFileSync(join(session, 'agents', 'main', 'wire.jsonl'), wire.map((r) => JSON.stringify(r)).join('\n'));
       writeFileSync(join(session, 'state.json'), JSON.stringify({ id: 'session_x', cwd: '/tmp/a/workspace' }));
@@ -86,6 +90,7 @@ describe('Kimi capture privacy', () => {
       expect(records[4].workspaceId).toMatch(/^wd_workspace_a11a5ed0[0-9a-f]{4}$/);
       expect(records[5].resultSummary).toBe('<redacted:resultSummary>');
       expect(records[6]).toMatchObject({ errorName: 'APIError', errorMessage: '<redacted:errorMessage>' });
+      expect(Object.keys(records[7].workspacePrimaryByWorkspace)).toEqual([records[4].workspaceId]);
       for (const record of records) {
         expect(checkRecord(record, kimiRules)).toEqual([]);
         expect(checkRecord(record, kimiRepositoryGateRules)).toEqual([]);

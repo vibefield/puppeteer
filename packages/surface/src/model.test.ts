@@ -577,6 +577,18 @@ describe('loadModel', () => {
     expect(() => loadModel(dir)).toThrow(/fixture, firstSeen, and lastVerified/);
   });
 
+  it('allows a lane per native stream for larger inventories and still bounds the graph', () => {
+    writeModel(dir, [eventFile({ event: 'Stop' })]);
+    const path = join(dir, 'behavior.json');
+    const behavior = JSON.parse(readFileSync(path, 'utf8')) as { lanes: Array<{ id: string; label: string }> };
+    for (let i = 1; i < 64; i++) behavior.lanes.push({ id: `stream-${i}`, label: `Stream ${i}` });
+    writeFileSync(path, JSON.stringify(behavior));
+    expect(loadModel(dir).behavior.lanes).toHaveLength(64);
+    behavior.lanes.push({ id: 'overflow', label: 'Overflow' });
+    writeFileSync(path, JSON.stringify(behavior));
+    expect(() => loadModel(dir)).toThrow(/lanes must be an array of 1\.\.64/);
+  });
+
   it('rejects behavior nodes and relations that invent native topology', () => {
     writeModel(dir, [eventFile({ event: 'Stop' })]);
     const behaviorPath = join(dir, 'behavior.json');

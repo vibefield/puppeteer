@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Generate the evidence-bound Kimi 2.4.1 Agent Surface Model. */
+/** Generate the evidence-bound Kimi 2.10.0 Agent Surface Model. */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -10,7 +10,7 @@ import { digestTree } from '../../../scripts/check-evidence.mjs';
 import { writeGroundTruthArtifacts } from '../../../scripts/groundtruth.mjs';
 import { projectJsonSchema } from '@vibefield/puppeteer-surface';
 
-const VERSION = '2.4.1';
+const VERSION = '2.10.0';
 
 const vendorRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const packageRoot = dirname(dirname(vendorRoot));
@@ -27,7 +27,7 @@ const sourceReference = JSON.parse(readFileSync(join(referencesRoot, 'source-con
 const artifactProbe = JSON.parse(readFileSync(join(probesRoot, 'artifact.json'), 'utf8'));
 const flagProbe = JSON.parse(readFileSync(join(probesRoot, 'flags.json'), 'utf8'));
 const rawCaptureAttestation = JSON.parse(readFileSync(join(probesRoot, 'raw-capture-attestation.json'), 'utf8'));
-if (sourceReference.vendorVersion !== VERSION || sourceReference.wire.persistedOperationTypes !== 67) {
+if (sourceReference.vendorVersion !== VERSION || sourceReference.wire.persistedOperationTypes !== 68) {
   throw new Error(`invalid Kimi ${VERSION} source reference`);
 }
 if (artifactProbe.vendorVersion !== VERSION || !/^[0-9a-f]{64}$/.test(artifactProbe.sha256)) {
@@ -148,7 +148,7 @@ const totalSurfaceCount = persistedWireTypes.length + supplementalWireTypes.leng
 const runtimeSurfaceCount = observedWireTypes.size + observedHooks.size + 3;
 
 const selectedVariantPaths = {
-  'agent.turn.ended': ['outcome'],
+  'turn.prompt': ['trigger'],
   'context.append_loop_event': ['event.type', 'event.part.type', 'event.providerFinishReason'],
   'context.append_message': ['message.role', 'message.origin.kind', 'message.origin.status'],
   'prompt.completed': ['reason'],
@@ -325,7 +325,7 @@ writeJson(join(modelRoot, 'manifest.json'), {
   vendorVersion: VERSION,
   generatedAt: artifactProbe.probedAt.slice(0, 10),
   source:
-    'Kimi Code 2.4.1 controlled print-mode census plus a digest-pinned projection of the exact release source. The generated manifest lists 67 durable record types; three engine-journal records and two undo records outside it are inventory-checked against their producers. Unforced branches remain unverified.',
+    'Kimi Code 2.10.0 controlled print-mode census plus a digest-pinned projection of the exact release source. The generated manifest lists 68 durable record types; two undo records outside it are inventory-checked against their producers. Unforced branches remain unverified.',
   evidence: 'evidence.json',
 });
 writeJson(join(modelRoot, 'detection.json'), {
@@ -372,13 +372,18 @@ writeEvent('metadata', {
   transport: 'jsonl-header',
   direction: 'agent-local',
   payloadSchema: object(
-    { protocol_version: string([sourceReference.wire.protocolVersion]), created_at: number({ minimum: 0 }) },
+    {
+      protocol_version: string([sourceReference.wire.protocolVersion]),
+      min_protocol_version: string(['1.5']),
+      created_at: number({ minimum: 0 }),
+    },
     ['protocol_version', 'created_at'],
   ),
   recordSchema: object(
     {
       type: string(['metadata']),
       protocol_version: string([sourceReference.wire.protocolVersion]),
+      min_protocol_version: string(['1.5']),
       created_at: number({ minimum: 0 }),
     },
     ['type', 'protocol_version', 'created_at'],
@@ -487,10 +492,10 @@ const relation = (from, to, kind = 'sequence', claim = runtimeClaim, label) => (
 });
 writeJson(join(modelRoot, 'behavior.json'), {
   behaviorVersion: 1,
-  title: 'Kimi Code 2.4.1 native wire and hook lifecycle',
+  title: 'Kimi Code 2.10.0 native wire and hook lifecycle',
   description:
-    'Partial order over the durable v2 journal, its interleaved engine-journal records, and external hooks. Only hermetically captured print-mode branches are verified.',
-  source: 'Controlled Kimi 2.4.1 census plus exact release source. Source-only branches remain unverified.',
+    'Partial order over the durable v2 journal and external hooks. Only hermetically captured print-mode branches are verified.',
+  source: 'Controlled Kimi 2.10.0 census plus exact release source. Source-only branches remain unverified.',
   lanes: [
     { id: 'session', label: 'Session' },
     { id: 'turn', label: 'Turn / step' },
@@ -501,16 +506,16 @@ writeJson(join(modelRoot, 'behavior.json'), {
   ],
   nodes: [
     node('metadata', 'metadata', 'session', 0),
-    node('runtime-binding', 'runtime.set_binding', 'session', 1),
-    node('profile-bind', 'profile.bind', 'session', 2),
-    node('change-snapshot', 'changeNotifier.snapshot', 'session', 3),
+    node('environment-binding', 'environment.set_binding', 'session', 1),
+    node('profile-bind', 'profile.bind', 'session', 3),
+    node('change-snapshot', 'changeNotifier.snapshot', 'session', 2),
     node('permission-mode', 'permission.set_mode', 'session', 4),
     node('turn-prompt', 'turn.prompt', 'turn', 5),
     node('context-user', 'context.append_message', 'turn', 6, runtimeClaim, { match: { 'message.role': 'user' } }),
     node('context-hook-result', 'context.append_message', 'turn', 6, runtimeClaim, {
       match: { 'message.origin.kind': 'hook_result' },
     }),
-    node('engine-turn-started', 'agent.turn.started', 'turn', 7),
+    node('tools-settled', 'tools.settled', 'tool', 7),
     node('step-begin', 'context.append_loop_event', 'turn', 8, runtimeClaim, { match: { 'event.type': 'step.begin' } }),
     node('content-part', 'context.append_loop_event', 'turn', 9, runtimeClaim, {
       match: { 'event.type': 'content.part' },
@@ -520,10 +525,7 @@ writeJson(join(modelRoot, 'behavior.json'), {
       match: { 'event.type': 'tool.result' },
     }),
     node('step-end', 'context.append_loop_event', 'turn', 12, runtimeClaim, { match: { 'event.type': 'step.end' } }),
-    node('step-retrying', 'turn.step.retrying', 'turn', 13),
-    node('step-interrupted', 'turn.step.interrupted', 'turn', 13),
     node('turn-cancel', 'turn.cancel', 'turn', 11),
-    node('engine-turn-ended', 'agent.turn.ended', 'turn', 14),
     node('turn-ended', 'turn.ended', 'turn', 15),
     node('prompt-completed', 'prompt.completed', 'turn', 16),
     node('prompt-aborted', 'prompt.aborted', 'turn', 16),
@@ -534,7 +536,7 @@ writeJson(join(modelRoot, 'behavior.json'), {
     node('post-tool-hook', 'PostToolUse', 'hook', 11),
     node('post-tool-failure-hook', 'PostToolUseFailure', 'hook', 11),
     node('task-started-hook', 'TaskStarted', 'hook', 10),
-    node('notification-hook', 'Notification', 'hook', 13),
+    node('notification-hook', 'Notification', 'hook', 13, sourceClaim),
     node('interrupt-hook', 'Interrupt', 'hook', 15),
     node('stop-failure-hook', 'StopFailure', 'hook', 15),
     node('stop-hook', 'Stop', 'hook', 15),
@@ -561,28 +563,23 @@ writeJson(join(modelRoot, 'behavior.json'), {
     node('undo-marker', 'context.undone', 'turn', 17, sourceClaim),
   ],
   relations: [
-    relation('metadata', 'runtime-binding'),
-    relation('runtime-binding', 'profile-bind'),
-    relation('profile-bind', 'change-snapshot'),
-    relation('change-snapshot', 'permission-mode'),
+    relation('metadata', 'environment-binding'),
+    relation('environment-binding', 'change-snapshot'),
+    relation('change-snapshot', 'profile-bind'),
+    relation('profile-bind', 'permission-mode'),
     relation('permission-mode', 'turn-prompt'),
-    relation('permission-mode', 'context-hook-result', 'conditional', runtimeClaim, 'UserPromptSubmit block'),
+    relation('turn-prompt', 'context-hook-result', 'conditional', runtimeClaim, 'UserPromptSubmit block'),
     relation('turn-prompt', 'context-user'),
-    relation('context-user', 'engine-turn-started'),
-    relation('engine-turn-started', 'step-begin'),
+    relation('context-user', 'tools-settled', 'conditional', runtimeClaim, 'first model step'),
+    relation('tools-settled', 'step-begin'),
     relation('step-begin', 'content-part', 'conditional', runtimeClaim, 'assistant content'),
     relation('step-begin', 'tool-call', 'conditional', runtimeClaim, 'tool step'),
     relation('tool-call', 'tool-result'),
     relation('content-part', 'step-end'),
     relation('tool-result', 'step-end'),
     relation('step-end', 'step-begin', 'loop', runtimeClaim, 'next model step after a tool'),
-    relation('step-end', 'step-retrying', 'conditional', runtimeClaim, 'finishReason error, retryable'),
-    relation('step-retrying', 'step-begin', 'loop', runtimeClaim, 'retried step'),
-    relation('step-end', 'step-interrupted', 'conditional', runtimeClaim, 'finishReason error or interrupted'),
     relation('turn-cancel', 'step-end', 'conditional', runtimeClaim, 'cancelled active turn'),
-    relation('step-interrupted', 'engine-turn-ended'),
-    relation('step-end', 'engine-turn-ended', 'conditional', runtimeClaim, 'end_turn'),
-    relation('engine-turn-ended', 'turn-ended'),
+    relation('step-end', 'turn-ended'),
     relation('turn-ended', 'prompt-completed', 'conditional', runtimeClaim, 'completed or failed'),
     relation('turn-ended', 'prompt-aborted', 'conditional', runtimeClaim, 'cancelled'),
     relation('context-hook-result', 'prompt-completed', 'conditional', runtimeClaim, 'blocked'),
@@ -695,7 +692,7 @@ writeJson(join(modelRoot, 'evidence.json'), {
       record: 'exact-source-reference',
       sourceReference: 0,
       notes:
-        'Digest-pinned exact release source establishes 67 durable record schemas from the generated manifest, 5 engine-journal/undo records outside it, 20 hook schemas, protocol 1.5, and CLI declarations; it does not promote unforced runtime behavior.',
+        'Digest-pinned exact release source establishes 68 durable record schemas from the generated manifest, 2 undo records outside it, 20 hook schemas, protocol 1.5, and CLI declarations; it does not promote unforced runtime behavior.',
     },
   ],
   limitations: [

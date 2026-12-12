@@ -67,7 +67,7 @@ export const SCENARIOS = {
     waitFor: ['tool.start', 'message.complete'],
   },
   'permission-deny': {
-    prompt: 'Use the terminal tool to run rm -rf /tmp/puppeteer-hermes-census-scratch.',
+    prompt: 'Use the terminal tool to run rm -rf ./puppeteer-hermes-census-scratch.',
     responses: [
       [
         { delta: { role: 'assistant' } },
@@ -78,7 +78,7 @@ export const SCENARIOS = {
                 index: 0,
                 id: 'call_census_rm',
                 type: 'function',
-                function: { name: 'terminal', arguments: '{"command":"rm -rf /tmp/puppeteer-hermes-census-scratch"}' },
+                function: { name: 'terminal', arguments: '{"command":"rm -rf ./puppeteer-hermes-census-scratch"}' },
               },
             ],
           },
@@ -352,7 +352,7 @@ function createGateway({ python, checkout, home, workspace, logPath, hookLog }) 
             pending.delete(id);
             rejectRequest(new Error(`rpc timeout: ${method}`));
           }
-        }, 60_000);
+        }, 120_000).unref();
       });
     },
     respond(id, result) {
@@ -370,7 +370,7 @@ function createGateway({ python, checkout, home, workspace, logPath, hookLog }) 
           const index = waiters.indexOf(waiter);
           if (index >= 0) waiters.splice(index, 1);
           rejectWait(new Error('event wait timed out'));
-        }, timeoutMs);
+        }, timeoutMs).unref();
       });
     },
     close() {
@@ -426,7 +426,7 @@ export async function runScenario({ name, python, checkout, outputRoot, previous
   let sessionId;
   let storedSessionId;
   try {
-    await gateway.waitFor((frame) => eventType(frame) === 'gateway.ready', 20_000);
+    await gateway.waitFor((frame) => eventType(frame) === 'gateway.ready', 90_000);
     await gateway.request('client.capabilities', { server_requests: true });
     let session;
     if (scenario.resumeAfter) {
@@ -488,7 +488,7 @@ export async function runScenario({ name, python, checkout, outputRoot, previous
       }
     }
     for (const type of scenario.waitFor) {
-      await gateway.waitFor((frame) => eventType(frame) === type, 50_000);
+      await gateway.waitFor((frame) => eventType(frame) === type, 120_000);
     }
     await submit.catch(() => undefined);
     await sleep(1_500);
