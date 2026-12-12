@@ -3,9 +3,9 @@
   "manifest": {
     "asmVersion": 3,
     "vendor": "claude",
-    "vendorVersion": "2.1.311",
-    "generatedAt": "2026-11-03T19:12:57Z",
-    "source": "Pinned linux-x64 Claude Code 2.1.311 census plus a reviewed snapshot of Anthropic's official hook reference.",
+    "vendorVersion": "2.1.332",
+    "generatedAt": "2026-12-12T19:26:12Z",
+    "source": "Pinned linux-x64 Claude Code 2.1.332 census plus a reviewed snapshot of Anthropic's official hook reference.",
     "evidence": "evidence.json"
   },
   "detection": {
@@ -14,7 +14,7 @@
     ],
     "envVar": "PUPPETEER_CLAUDE_BIN",
     "versionFlag": "--version",
-    "versionOutput": "2.1.311 (Claude Code)",
+    "versionOutput": "2.1.332 (Claude Code)",
     "versionPattern": "(\\d+\\.\\d+\\.\\d+(?:[-.][0-9A-Za-z]+)*)",
     "helpFlag": "--help",
     "probedFlags": {
@@ -33,7 +33,7 @@
       "model": "--model",
       "effort": "--effort"
     },
-    "notes": "Pinned binary probes are digest-bound under packages/surface/vendors/claude/probes/claude@2.1.311; missing flags still degrade observation with warnings."
+    "notes": "Pinned binary probes are digest-bound under packages/surface/vendors/claude/probes/claude@2.1.332; missing flags still degrade observation with warnings."
   },
   "channels": {
     "channels": {
@@ -44,7 +44,7 @@
       "hook": {
         "kind": "hook-http",
         "fallback": "hook-command",
-        "notes": "Loopback HTTP bridge with bearer interpolation; SessionStart and Setup use the command forwarder because Claude 2.1.311 does not support HTTP for them. A print-mode process was seen during adaptation to exit before a StopFailure command hook completed (not a recorded probe), so StopFailure stays on HTTP."
+        "notes": "Loopback HTTP bridge with bearer interpolation; SessionStart and Setup use the command forwarder because Claude 2.1.332 does not support HTTP for them. A print-mode process was seen during adaptation to exit before a StopFailure command hook completed (not a recorded probe), so StopFailure stays on HTTP."
       },
       "transcript": {
         "kind": "transcript",
@@ -98,69 +98,24 @@
   "evidenceIndex": {
     "evidenceVersion": 2,
     "vendor": "claude",
-    "vendorVersion": "2.1.311",
+    "vendorVersion": "2.1.332",
     "artifacts": [
       {
-        "id": "claude-2.1.311-darwin-arm64",
-        "platform": "darwin-arm64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T06:04:37.284Z",
-        "versionOutput": "2.1.311 (Claude Code)",
-        "sourceUrl": "https://downloads.claude.ai/claude-code-releases/2.1.311/darwin-arm64/claude",
-        "acquisitionKey": "claude@2.1.311@darwin-arm64@sha256:85d8c08707fcfd1e78ffa0204eefbc6ec9e4fe22f375fb2767ef85d957ed3161",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:85d8c08707fcfd1e78ffa0204eefbc6ec9e4fe22f375fb2767ef85d957ed3161"
-        }
-      },
-      {
-        "id": "claude-2.1.311-darwin-x64",
-        "platform": "darwin-x64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T06:04:37.708Z",
-        "versionOutput": "2.1.311 (Claude Code)",
-        "sourceUrl": "https://downloads.claude.ai/claude-code-releases/2.1.311/darwin-x64/claude",
-        "acquisitionKey": "claude@2.1.311@darwin-x64@sha256:d34e1cb82015b050471a97574aa6ea6f698ecf3a97a61c980961f43ad9f838f5",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:d34e1cb82015b050471a97574aa6ea6f698ecf3a97a61c980961f43ad9f838f5"
-        }
-      },
-      {
-        "id": "installed-claude-2.1.311-linux-x64",
+        "id": "installed-claude-2.1.332-linux-x64",
         "platform": "linux-x64",
         "channel": "stable",
-        "acquiredAt": "2026-11-03T19:12:57Z",
-        "versionOutput": "2.1.311 (Claude Code)",
+        "acquiredAt": "2026-12-12T19:26:12Z",
+        "versionOutput": "2.1.332 (Claude Code)",
         "integrity": {
           "status": "verified",
-          "sha256": "sha256:86dc1fcc69498159eaf15f446613e847010f9036bfbbdffd4c49350be8489ada"
-        },
-        "artifactKind": "standalone-executable",
-        "sourceUrl": "https://downloads.claude.ai/claude-code-releases/2.1.311/linux-x64/claude",
-        "acquisitionKey": "claude@2.1.311@linux-x64@sha256:86dc1fcc69498159eaf15f446613e847010f9036bfbbdffd4c49350be8489ada"
-      },
-      {
-        "id": "claude-2.1.311-windows-x64",
-        "platform": "windows-x64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T06:04:38.611Z",
-        "versionOutput": "2.1.311 (Claude Code)",
-        "sourceUrl": "https://downloads.claude.ai/claude-code-releases/2.1.311/win32-x64/claude.exe",
-        "acquisitionKey": "claude@2.1.311@windows-x64@sha256:966f4b2ce962298f5dee6a942e8c47c8f97392e69e728e622319a98b259c0680",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:966f4b2ce962298f5dee6a942e8c47c8f97392e69e728e622319a98b259c0680"
+          "sha256": "sha256:a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026"
         }
       }
     ],
     "sourceReferences": [
       {
         "repository": "https://github.com/anthropics/claude-code",
-        "revision": "v2.1.311",
+        "revision": "v2.1.332",
         "relation": "release-tag"
       }
     ],
@@ -170,21 +125,21 @@
         "kind": "runtime-capture",
         "confidence": "verified-headless",
         "record": "sanitized-captures",
-        "artifact": "installed-claude-2.1.311-linux-x64",
+        "artifact": "installed-claude-2.1.332-linux-x64",
         "platform": "linux-x64",
-        "harness": "Isolated --init-only, credential-less print, and loopback API-error print lanes (init, headless, api-error-<status>) recorded by an HTTP hook sink in the adapter hook shape, in packages/surface/vendors/claude/census/harness.mjs",
-        "capturedAt": "2026-11-04T06:05:43Z",
-        "notes": "api-error-400, api-error-401, api-error-429, api-error-500, api-error-529, headless, init ran in the census network-deny sandbox (packages/surface/vendors/claude/census/sandbox.mjs; captures sandbox.json): a fresh user, network and mount namespace whose only interface was loopback, every public and caller-proxy destination refused and the artifact's well-known credential directory empty before the artifact ran, and no non-loopback attempt recorded."
+        "harness": "Isolated --init-only, credential-less print, loopback API-error print, and scripted turn-failure print lanes (init, headless, api-error-<status>, turn-failure) recorded by an HTTP hook sink in the adapter hook shape, in packages/surface/vendors/claude/census/harness.mjs",
+        "capturedAt": "2026-12-12T19:28:00Z",
+        "notes": "api-error-400, api-error-401, api-error-429, api-error-500, api-error-529, headless, init, turn-failure ran in the census network-deny sandbox (packages/surface/vendors/claude/census/sandbox.mjs; captures sandbox.json): a fresh user, network and mount namespace whose only interface was loopback, every public and caller-proxy destination refused and the artifact's well-known credential directory empty before the artifact ran, and no non-loopback attempt recorded."
       },
       {
         "id": "claude-runtime-interactive",
         "kind": "runtime-capture",
         "confidence": "verified-interactive",
         "record": "sanitized-captures",
-        "artifact": "installed-claude-2.1.311-linux-x64",
+        "artifact": "installed-claude-2.1.332-linux-x64",
         "platform": "linux-x64",
         "harness": "Native TUI in a harness-owned PTY against a scripted loopback Messages API, then --resume by id (interactive, resume), in packages/surface/vendors/claude/census/interactive-lane.mjs",
-        "capturedAt": "2026-11-04T06:05:43Z",
+        "capturedAt": "2026-12-12T19:28:00Z",
         "notes": "interactive, resume ran in the census network-deny sandbox (packages/surface/vendors/claude/census/sandbox.mjs; captures sandbox.json): a fresh user, network and mount namespace whose only interface was loopback, every public and caller-proxy destination refused and the artifact's well-known credential directory empty before the artifact ran, and no non-loopback attempt recorded."
       },
       {
@@ -192,10 +147,10 @@
         "kind": "binary-probe",
         "confidence": "verified-headless",
         "record": "binary-probes",
-        "artifact": "installed-claude-2.1.311-linux-x64",
+        "artifact": "installed-claude-2.1.332-linux-x64",
         "platform": "linux-x64",
         "harness": "Exact artifact --version and --help in a disposable environment, SHA-256, and bounded static probes of the subagent status channel and hook-event inventory in packages/surface/vendors/claude/census/generate-model.mjs; reviewed invocation-grammar and hook-switch probe records beside them",
-        "capturedAt": "2026-11-03T19:12:57Z"
+        "capturedAt": "2026-12-12T19:26:12Z"
       },
       {
         "id": "claude-official-hooks",
@@ -203,53 +158,53 @@
         "confidence": "unverified",
         "record": "official-hook-reference",
         "sourceReference": 0,
-        "notes": "Digest-pinned review of https://code.claude.com/docs/en/hooks retrieved for the v2.1.311 adaptation and reconciled with the executable's bundled hook schemas. Documentation proves declared support, not execution on the pinned artifact."
+        "notes": "Digest-pinned review of https://code.claude.com/docs/en/hooks retrieved for the v2.1.332 adaptation and reconciled with the executable's bundled hook schemas. Documentation proves declared support, not execution on the pinned artifact."
       }
     ],
     "records": [
       {
         "id": "sanitized-captures",
         "kind": "capture-set",
-        "path": "packages/surface/vendors/claude/captures/claude@2.1.311",
+        "path": "packages/surface/vendors/claude/captures/claude@2.1.332",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "bdf8cd52619e5f38a8db995eef267df9fd447cbebe5155bee28945325d373a57"
+        "sha256": "5fa1f9976566810c384b5c41224e322a7f3382e4020b481a3a046efe4a9fb62e"
       },
       {
         "id": "binary-probes",
         "kind": "probe-set",
-        "path": "packages/surface/vendors/claude/probes/claude@2.1.311",
+        "path": "packages/surface/vendors/claude/probes/claude@2.1.332",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "529e0044f3509a2a502657d8661845f18539074a63efed61c05cc84db39dea9c"
+        "sha256": "89b8859319d8772c47e8c140fee3925457273584d9ef6f1f218f0dee0ccef273"
       },
       {
         "id": "official-hook-reference",
         "kind": "reference-snapshot",
-        "path": "packages/surface/vendors/claude/references/claude@2.1.311",
+        "path": "packages/surface/vendors/claude/references/claude@2.1.332",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "a685e1a55d95c7ea19bd336a9f85a8f04cb9fa65138d87090e29f61c7f7fe167"
+        "sha256": "25b661193414f41d31070a92270c369458ccb255147265e2e4f0551ff5713433"
       },
       {
         "id": "agent-surface-model",
         "kind": "model-tree",
-        "path": "packages/surface/vendors/claude/model/claude@2.1.311",
+        "path": "packages/surface/vendors/claude/model/claude@2.1.332",
         "exclude": [
           "evidence.json"
         ],
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "ebea0235d8fed36cbcafd22e87bc427afa32909f4f72f2c863ce09488dbbd81e"
+        "sha256": "7c14c05e873f9130c401a0fa4ee5fe93fae9714474bbcdae1dc45203d8c14bbf"
       }
     ],
     "limitations": [
       "Artifact integrity and controlled runtime captures currently cover only linux-x64; protected promotion still requires every configured platform.",
       "No committed lane sends a model anything but the placeholder ANTHROPIC_AUTH_TOKEN: the API-error and interactive lanes talk to a census loopback model, and the init and credential-less print lanes set no token (a credential-less print lane is committed only where it made no model request). Print lanes reach the API-error path through a loopback Messages API; the interactive lane drives the native TUI against a scripted loopback model, so assistant text, tool choices, compaction summaries, and model-switch pricing inputs are synthetic while hook shapes, transports, and order are native.",
-      "Not reached by any lane: Setup outside --init-only, UserPromptExpansion, PermissionDenied (auto mode), TaskCreated, TaskCompleted, TeammateIdle, WorktreeCreate, WorktreeRemove, Elicitation, ElicitationResult, PostModelSwitch outside a /model switch, mcp_server on MCP tool events, scratchpad_dir, and PostToolUse(Bash) tool_response.bashEditDiff.",
+      "Not reached by any lane: Setup outside --init-only, PermissionDenied (auto mode), TaskCreated, TaskCompleted, TeammateIdle, WorktreeCreate, WorktreeRemove, Elicitation, ElicitationResult, PostModelSwitch outside a /model switch, mcp_server on MCP tool events, scratchpad_dir, and PostToolUse(Bash) tool_response.bashEditDiff.",
       "The official hook reference is mutable. Its reviewed summary is digest-pinned here, and a future candidate must repeat the review and census rather than inheriting this claim."
     ]
   },
   "events": [
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "ConfigChange",
       "channel": "hook",
       "channels": [
@@ -482,14 +437,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "A settings, policy, or skill configuration source changed."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "CwdChanged",
       "channel": "hook",
       "channels": [
@@ -724,14 +679,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "The active working directory changed."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "DirectoryAdded",
       "channel": "hook",
       "channels": [
@@ -960,14 +915,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "An additional working directory was registered; the hook runs asynchronously."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "Elicitation",
       "channel": "hook",
       "channels": [
@@ -1240,7 +1195,7 @@
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "ElicitationResult",
       "channel": "hook",
       "channels": [
@@ -1517,7 +1472,7 @@
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "FileChanged",
       "channel": "hook",
       "channels": [
@@ -1762,14 +1717,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "A configured matcher watch filename in the current working directory changed on disk; registration without a matcher observes nothing."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "InstructionsLoaded",
       "channel": "hook",
       "channels": [
@@ -2051,14 +2006,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "A CLAUDE.md or .claude/rules file entered context."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "MessageDisplay",
       "channel": "hook",
       "channels": [
@@ -2317,14 +2272,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 2,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "Streaming display delta; display-only and distinct from durable transcript content."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "Notification",
       "channel": "hook",
       "channels": [
@@ -2404,6 +2359,7 @@
               "permission_prompt",
               "idle_prompt",
               "auth_success",
+              "auth_storage_failure",
               "elicitation_dialog",
               "elicitation_url_dialog",
               "elicitation_complete",
@@ -2540,6 +2496,7 @@
               "permission_prompt",
               "idle_prompt",
               "auth_success",
+              "auth_storage_failure",
               "elicitation_dialog",
               "elicitation_url_dialog",
               "elicitation_complete",
@@ -2592,14 +2549,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "Native Claude Code notification; permission_prompt follows a permission dialog after about six idle seconds."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "PermissionDenied",
       "channel": "hook",
       "channels": [
@@ -3310,7 +3267,7 @@
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "PermissionRequest",
       "channel": "hook",
       "channels": [
@@ -3400,6 +3357,33 @@
             "required": [
               "name",
               "source"
+            ]
+          },
+          "tool_kind": {
+            "type": "string",
+            "enum": [
+              "mcp_skill"
+            ]
+          },
+          "mcp_skill": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "uri": {
+                "type": "string"
+              },
+              "server_description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "version"
             ]
           }
         },
@@ -3753,6 +3737,33 @@
               "name",
               "source"
             ]
+          },
+          "tool_kind": {
+            "type": "string",
+            "enum": [
+              "mcp_skill"
+            ]
+          },
+          "mcp_skill": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "uri": {
+                "type": "string"
+              },
+              "server_description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ]
           }
         },
         "required": [
@@ -4010,14 +4021,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "Carries no tool_use_id; correlate to the preceding PreToolUse by prompt, tool name, and input."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "PostCompact",
       "channel": "hook",
       "channels": [
@@ -4246,14 +4257,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "Context compaction completed, after the compact SessionStart."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "PostModelSwitch",
       "channel": "hook",
       "channels": [
@@ -4579,14 +4590,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "The session's model changed: a requested switch, an automatic fallback, an opusplan transition, or the model restored on resume. Asynchronous; requested_model is null for auto."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "PostToolBatch",
       "channel": "hook",
       "channels": [
@@ -4834,10 +4845,12 @@
       "evidence": {
         "existence": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ],
         "shape": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ],
         "result": [
@@ -4845,19 +4858,20 @@
         ],
         "carrier": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ]
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "Runs once after every call in a parallel tool batch resolves."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "PostToolUse",
       "channel": "hook",
       "channels": [
@@ -5558,10 +5572,12 @@
       "evidence": {
         "existence": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ],
         "shape": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ],
         "result": [
@@ -5569,19 +5585,20 @@
         ],
         "carrier": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ]
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "One completion event per successful tool call."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "PostToolUseFailure",
       "channel": "hook",
       "channels": [
@@ -6303,14 +6320,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "One failure event per approved tool call that fails."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "PreCompact",
       "channel": "hook",
       "channels": [
@@ -6545,14 +6562,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "Context compaction is about to run and can still be blocked."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "PreModelSwitch",
       "channel": "hook",
       "channels": [
@@ -6882,14 +6899,330 @@
       },
       "confidence": "unverified",
       "timeoutSec": 30,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "Runs before a requested model switch (/model, a picker, /config, fast mode, SDK set_model) and can cancel it. A hook still running at its timeout (native default 30 s) blocks the switch, so registration is never a passive default."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
+      "event": "PreSkillShellCommand",
+      "channel": "hook",
+      "channels": [
+        "hook"
+      ],
+      "transport": "http",
+      "direction": "agent-to-client",
+      "trigger": "An inline shell command while a skill loads. Its id names no transcript tool call. A timeout may block it in Code Mode. Register only on 2.1.332 or later.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "transcript_path": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "scratchpad_dir": {
+            "type": "string"
+          },
+          "prompt_id": {
+            "type": "string"
+          },
+          "permission_mode": {
+            "type": "string",
+            "enum": [
+              "default",
+              "plan",
+              "acceptEdits",
+              "auto",
+              "dontAsk",
+              "bypassPermissions"
+            ]
+          },
+          "effort": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              }
+            },
+            "required": [
+              "level"
+            ]
+          },
+          "hook_event_name": {
+            "type": "string",
+            "enum": [
+              "PreSkillShellCommand"
+            ]
+          },
+          "agent_id": {
+            "type": "string"
+          },
+          "agent_type": {
+            "type": "string"
+          },
+          "tool_name": {
+            "type": "string",
+            "enum": [
+              "Bash",
+              "PowerShell"
+            ]
+          },
+          "tool_input": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
+          "tool_use_id": {
+            "type": "string"
+          },
+          "command_name": {
+            "type": "string"
+          },
+          "command_source": {
+            "type": "string"
+          },
+          "invoked_by": {
+            "type": "string",
+            "enum": [
+              "user",
+              "claude",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "command_name",
+          "cwd",
+          "hook_event_name",
+          "invoked_by",
+          "session_id",
+          "tool_input",
+          "tool_name",
+          "tool_use_id",
+          "transcript_path"
+        ]
+      },
+      "resultSchema": {
+        "type": "object",
+        "properties": {
+          "continue": {
+            "type": "boolean"
+          },
+          "stopReason": {
+            "type": "string"
+          },
+          "suppressOutput": {
+            "type": "boolean"
+          },
+          "systemMessage": {
+            "type": "string"
+          },
+          "terminalSequence": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "block"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "hookSpecificOutput": {
+            "type": "object",
+            "properties": {
+              "hookEventName": {
+                "type": "string",
+                "enum": [
+                  "PreSkillShellCommand",
+                  "PreToolUse"
+                ]
+              },
+              "permissionDecision": {
+                "type": "string",
+                "enum": [
+                  "allow",
+                  "deny",
+                  "ask",
+                  "defer"
+                ]
+              },
+              "permissionDecisionReason": {
+                "type": "string"
+              },
+              "updatedInput": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "recordSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "transcript_path": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "scratchpad_dir": {
+            "type": "string"
+          },
+          "prompt_id": {
+            "type": "string"
+          },
+          "permission_mode": {
+            "type": "string",
+            "enum": [
+              "default",
+              "plan",
+              "acceptEdits",
+              "auto",
+              "dontAsk",
+              "bypassPermissions"
+            ]
+          },
+          "effort": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              }
+            },
+            "required": [
+              "level"
+            ]
+          },
+          "hook_event_name": {
+            "type": "string",
+            "enum": [
+              "PreSkillShellCommand"
+            ]
+          },
+          "agent_id": {
+            "type": "string"
+          },
+          "agent_type": {
+            "type": "string"
+          },
+          "tool_name": {
+            "type": "string",
+            "enum": [
+              "Bash",
+              "PowerShell"
+            ]
+          },
+          "tool_input": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
+          "tool_use_id": {
+            "type": "string"
+          },
+          "command_name": {
+            "type": "string"
+          },
+          "command_source": {
+            "type": "string"
+          },
+          "invoked_by": {
+            "type": "string",
+            "enum": [
+              "user",
+              "claude",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "command_name",
+          "cwd",
+          "hook_event_name",
+          "invoked_by",
+          "session_id",
+          "tool_input",
+          "tool_name",
+          "tool_use_id",
+          "transcript_path"
+        ]
+      },
+      "schemaFidelity": {
+        "payload": "structural",
+        "result": "structural",
+        "carrier": "structural",
+        "limitations": [
+          "Claude publishes prose, examples, and bundled zod schemas rather than a generated JSON Schema; undocumented optional fields may exist.",
+          "Tool-specific input constraints cover Bash, PowerShell, Write, Edit, and Read; other built-in and MCP tool inputs and every tool_response remain open.",
+          "Callback schemas retain documented control fields but do not claim every event-specific invalid-field interaction."
+        ]
+      },
+      "observationMode": "timeout-blocks",
+      "evidence": {
+        "existence": [
+          "claude-official-hooks",
+          "claude-runtime-interactive"
+        ],
+        "shape": [
+          "claude-official-hooks",
+          "claude-runtime-interactive"
+        ],
+        "result": [
+          "claude-official-hooks"
+        ],
+        "carrier": [
+          "claude-official-hooks",
+          "claude-runtime-interactive"
+        ]
+      },
+      "confidence": "unverified",
+      "timeoutSec": 5,
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
+      "notes": "An inline shell command while a skill loads. Its id names no transcript tool call. A timeout may block it in Code Mode. Register only on 2.1.332 or later."
+    },
+    {
+      "surface": "claude",
+      "surfaceVersion": "2.1.332",
       "event": "PreToolUse",
       "channel": "hook",
       "channels": [
@@ -7593,10 +7926,12 @@
       "evidence": {
         "existence": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ],
         "shape": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ],
         "result": [
@@ -7604,19 +7939,20 @@
         ],
         "carrier": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ]
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "Runs before every tool call, before PermissionRequest when a decision is needed."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "SessionEnd",
       "channel": "hook",
       "channels": [
@@ -7846,14 +8182,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "The native session terminated; prompt_id is absent before the first prompt."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "SessionStart",
       "channel": "hook",
       "channels": [
@@ -8145,14 +8481,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "Starts or resumes a session; source may be startup, resume, clear, compact, or fork. Resume and fork carry four optional prompt-cache staleness fields when the transcript has a response."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "Setup",
       "channel": "hook",
       "channels": [
@@ -8384,14 +8720,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "One-time initialization hook for --init-only, -p --init, and maintenance mode."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "Stop",
       "channel": "hook",
       "channels": [
@@ -8617,10 +8953,12 @@
       "evidence": {
         "existence": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ],
         "shape": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ],
         "result": [
@@ -8628,19 +8966,20 @@
         ],
         "carrier": [
           "claude-official-hooks",
+          "claude-runtime-headless",
           "claude-runtime-interactive"
         ]
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "The assistant finished its turn."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "StopFailure",
       "channel": "hook",
       "channels": [
@@ -8895,14 +9234,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "The turn ended because of an API error, or before any request when no credential exists; hook output is observational only. Recorded over HTTP: during adaptation a print-mode process was seen to exit before a StopFailure command hook completed."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "SubagentStart",
       "channel": "hook",
       "channels": [
@@ -9122,14 +9461,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "A subagent was spawned."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "SubagentStop",
       "channel": "hook",
       "channels": [
@@ -9383,14 +9722,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "A subagent finished; stop-hook re-entry must be deduplicated by agent_id. Compaction runs an internal agent that emits SubagentStop with an empty agent_type and no SubagentStart."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "TaskCompleted",
       "channel": "hook",
       "channels": [
@@ -9630,7 +9969,7 @@
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "TaskCreated",
       "channel": "hook",
       "channels": [
@@ -9870,7 +10209,7 @@
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "TeammateIdle",
       "channel": "hook",
       "channels": [
@@ -10092,7 +10431,7 @@
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "UserPromptExpansion",
       "channel": "hook",
       "channels": [
@@ -10340,25 +10679,31 @@
       "observationMode": "passive",
       "evidence": {
         "existence": [
-          "claude-official-hooks"
+          "claude-official-hooks",
+          "claude-runtime-interactive"
         ],
         "shape": [
-          "claude-official-hooks"
+          "claude-official-hooks",
+          "claude-runtime-interactive"
         ],
         "result": [
           "claude-official-hooks"
         ],
         "carrier": [
-          "claude-official-hooks"
+          "claude-official-hooks",
+          "claude-runtime-interactive"
         ]
       },
       "confidence": "unverified",
       "timeoutSec": 5,
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "A user-typed command expanded into its prompt before model processing."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "UserPromptSubmit",
       "channel": "hook",
       "channels": [
@@ -10619,14 +10964,14 @@
       },
       "confidence": "unverified",
       "timeoutSec": 5,
-      "firstSeen": "2.1.311",
-      "lastVerified": "2.1.311",
-      "fixture": "captures/claude@2.1.311",
+      "firstSeen": "2.1.332",
+      "lastVerified": "2.1.332",
+      "fixture": "captures/claude@2.1.332",
       "notes": "The submitted prompt as typed, before any skill or command expansion; also fires for turns Claude starts itself, such as a background-agent task notification. prompt_id is the native user-turn correlation when present; the bundled source field is compiled out of the runtime payload."
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "WorktreeCreate",
       "channel": "hook",
       "channels": [
@@ -10834,7 +11179,7 @@
     },
     {
       "surface": "claude",
-      "surfaceVersion": "2.1.311",
+      "surfaceVersion": "2.1.332",
       "event": "WorktreeRemove",
       "channel": "hook",
       "channels": [
@@ -11049,9 +11394,9 @@
   ],
   "behavior": {
     "behaviorVersion": 1,
-    "title": "Claude Code native hook lifecycle (2.1.311)",
+    "title": "Claude Code native hook lifecycle (2.1.332)",
     "description": "A partial order of native hook observations. Runtime-captured nodes are distinguished from official-document-only nodes and all ordering claims remain explicitly unverified; the capture set keeps a value-free arrival-order projection for review.",
-    "source": "Census packages/surface/vendors/claude/captures/claude@2.1.311 and reviewed official reference packages/surface/vendors/claude/references/claude@2.1.311.",
+    "source": "Census packages/surface/vendors/claude/captures/claude@2.1.332 and reviewed official reference packages/surface/vendors/claude/references/claude@2.1.332.",
     "lanes": [
       {
         "id": "session",
@@ -11152,18 +11497,34 @@
       {
         "id": "user-prompt-expansion",
         "event": "UserPromptExpansion",
-        "confidence": "unverified",
+        "confidence": "verified-interactive",
         "evidence": {
           "existence": [
-            "claude-official-hooks"
+            "claude-runtime-interactive"
           ],
           "shape": [
-            "claude-official-hooks"
+            "claude-runtime-interactive"
           ]
         },
         "lane": "turn",
         "order": 4,
         "description": "A user-typed command expanded into its prompt before model processing."
+      },
+      {
+        "id": "pre-skill-shell-command",
+        "event": "PreSkillShellCommand",
+        "confidence": "verified-interactive",
+        "evidence": {
+          "existence": [
+            "claude-runtime-interactive"
+          ],
+          "shape": [
+            "claude-runtime-interactive"
+          ]
+        },
+        "lane": "tool",
+        "order": 5,
+        "description": "An inline shell command while a skill loads. Its id names no transcript tool call. A timeout may block it in Code Mode. Register only on 2.1.332 or later."
       },
       {
         "id": "message-display",
@@ -11180,23 +11541,25 @@
           ]
         },
         "lane": "turn",
-        "order": 5,
+        "order": 6,
         "description": "Streaming display delta; display-only and distinct from durable transcript content."
       },
       {
         "id": "pre-tool-use",
         "event": "PreToolUse",
-        "confidence": "verified-interactive",
+        "confidence": "verified-headless",
         "evidence": {
           "existence": [
+            "claude-runtime-headless",
             "claude-runtime-interactive"
           ],
           "shape": [
+            "claude-runtime-headless",
             "claude-runtime-interactive"
           ]
         },
         "lane": "tool",
-        "order": 6,
+        "order": 7,
         "description": "Runs before every tool call, before PermissionRequest when a decision is needed."
       },
       {
@@ -11212,23 +11575,25 @@
           ]
         },
         "lane": "tool",
-        "order": 7,
+        "order": 8,
         "description": "Carries no tool_use_id; correlate to the preceding PreToolUse by prompt, tool name, and input."
       },
       {
         "id": "post-tool-use",
         "event": "PostToolUse",
-        "confidence": "verified-interactive",
+        "confidence": "verified-headless",
         "evidence": {
           "existence": [
+            "claude-runtime-headless",
             "claude-runtime-interactive"
           ],
           "shape": [
+            "claude-runtime-headless",
             "claude-runtime-interactive"
           ]
         },
         "lane": "tool",
-        "order": 8,
+        "order": 9,
         "description": "One completion event per successful tool call."
       },
       {
@@ -11244,23 +11609,25 @@
           ]
         },
         "lane": "tool",
-        "order": 9,
+        "order": 10,
         "description": "One failure event per approved tool call that fails."
       },
       {
         "id": "post-tool-batch",
         "event": "PostToolBatch",
-        "confidence": "verified-interactive",
+        "confidence": "verified-headless",
         "evidence": {
           "existence": [
+            "claude-runtime-headless",
             "claude-runtime-interactive"
           ],
           "shape": [
+            "claude-runtime-headless",
             "claude-runtime-interactive"
           ]
         },
         "lane": "tool",
-        "order": 10,
+        "order": 11,
         "description": "Runs once after every call in a parallel tool batch resolves."
       },
       {
@@ -11276,7 +11643,7 @@
           ]
         },
         "lane": "tool",
-        "order": 11,
+        "order": 12,
         "description": "Auto-mode classifier denial; manual dialog denials do not emit this hook."
       },
       {
@@ -11292,7 +11659,7 @@
           ]
         },
         "lane": "async",
-        "order": 12,
+        "order": 13,
         "description": "Native Claude Code notification; permission_prompt follows a permission dialog after about six idle seconds."
       },
       {
@@ -11308,7 +11675,7 @@
           ]
         },
         "lane": "delegation",
-        "order": 13,
+        "order": 14,
         "description": "A subagent was spawned."
       },
       {
@@ -11324,7 +11691,7 @@
           ]
         },
         "lane": "delegation",
-        "order": 14,
+        "order": 15,
         "description": "A subagent finished; stop-hook re-entry must be deduplicated by agent_id. Compaction runs an internal agent that emits SubagentStop with an empty agent_type and no SubagentStart."
       },
       {
@@ -11340,7 +11707,7 @@
           ]
         },
         "lane": "delegation",
-        "order": 15,
+        "order": 16,
         "description": "TaskCreate is about to create a task."
       },
       {
@@ -11356,23 +11723,25 @@
           ]
         },
         "lane": "delegation",
-        "order": 16,
+        "order": 17,
         "description": "A task is about to be marked complete."
       },
       {
         "id": "stop",
         "event": "Stop",
-        "confidence": "verified-interactive",
+        "confidence": "verified-headless",
         "evidence": {
           "existence": [
+            "claude-runtime-headless",
             "claude-runtime-interactive"
           ],
           "shape": [
+            "claude-runtime-headless",
             "claude-runtime-interactive"
           ]
         },
         "lane": "turn",
-        "order": 17,
+        "order": 18,
         "description": "The assistant finished its turn."
       },
       {
@@ -11388,7 +11757,7 @@
           ]
         },
         "lane": "turn",
-        "order": 18,
+        "order": 19,
         "description": "The turn ended because of an API error, or before any request when no credential exists; hook output is observational only. Recorded over HTTP: during adaptation a print-mode process was seen to exit before a StopFailure command hook completed."
       },
       {
@@ -11404,7 +11773,7 @@
           ]
         },
         "lane": "delegation",
-        "order": 19,
+        "order": 20,
         "description": "An agent-team teammate is about to become idle."
       },
       {
@@ -11420,7 +11789,7 @@
           ]
         },
         "lane": "async",
-        "order": 20,
+        "order": 21,
         "description": "A settings, policy, or skill configuration source changed."
       },
       {
@@ -11436,7 +11805,7 @@
           ]
         },
         "lane": "async",
-        "order": 21,
+        "order": 22,
         "description": "The active working directory changed."
       },
       {
@@ -11452,7 +11821,7 @@
           ]
         },
         "lane": "async",
-        "order": 22,
+        "order": 23,
         "description": "An additional working directory was registered; the hook runs asynchronously."
       },
       {
@@ -11468,7 +11837,7 @@
           ]
         },
         "lane": "async",
-        "order": 23,
+        "order": 24,
         "description": "A configured matcher watch filename in the current working directory changed on disk; registration without a matcher observes nothing."
       },
       {
@@ -11484,7 +11853,7 @@
           ]
         },
         "lane": "async",
-        "order": 24,
+        "order": 25,
         "description": "Registration replaces Claude Code's default Git worktree creation and must return the created path."
       },
       {
@@ -11500,7 +11869,7 @@
           ]
         },
         "lane": "async",
-        "order": 25,
+        "order": 26,
         "description": "Claude Code is removing a worktree."
       },
       {
@@ -11516,7 +11885,7 @@
           ]
         },
         "lane": "maintenance",
-        "order": 26,
+        "order": 27,
         "description": "Context compaction is about to run and can still be blocked."
       },
       {
@@ -11532,7 +11901,7 @@
           ]
         },
         "lane": "maintenance",
-        "order": 27,
+        "order": 28,
         "description": "Context compaction completed, after the compact SessionStart."
       },
       {
@@ -11548,7 +11917,7 @@
           ]
         },
         "lane": "session",
-        "order": 28,
+        "order": 29,
         "description": "Runs before a requested model switch (/model, a picker, /config, fast mode, SDK set_model) and can cancel it. A hook still running at its timeout (native default 30 s) blocks the switch, so registration is never a passive default."
       },
       {
@@ -11564,7 +11933,7 @@
           ]
         },
         "lane": "session",
-        "order": 29,
+        "order": 30,
         "description": "The session's model changed: a requested switch, an automatic fallback, an opusplan transition, or the model restored on resume. Asynchronous; requested_model is null for auto."
       },
       {
@@ -11582,7 +11951,7 @@
           ]
         },
         "lane": "session",
-        "order": 30,
+        "order": 31,
         "description": "The native session terminated; prompt_id is absent before the first prompt."
       },
       {
@@ -11598,7 +11967,7 @@
           ]
         },
         "lane": "async",
-        "order": 31,
+        "order": 32,
         "description": "An MCP server requested structured user input."
       },
       {
@@ -11614,7 +11983,7 @@
           ]
         },
         "lane": "async",
-        "order": 32,
+        "order": 33,
         "description": "The user response to an MCP elicitation before it is returned to the server."
       }
     ],
@@ -11678,6 +12047,24 @@
         "to": "user-prompt-expansion",
         "kind": "conditional",
         "label": "typed command",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "claude-official-hooks"
+          ],
+          "shape": [
+            "claude-official-hooks"
+          ],
+          "ordering": [
+            "claude-official-hooks"
+          ]
+        }
+      },
+      {
+        "from": "user-prompt-expansion",
+        "to": "pre-skill-shell-command",
+        "kind": "conditional",
+        "label": "skill with an inline shell command",
         "confidence": "unverified",
         "evidence": {
           "existence": [

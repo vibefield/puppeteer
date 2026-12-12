@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "representation": "semantic-projection",
+  "vendor": "kimi",
+  "version": "2.10.0",
+  "scenario": "hook-block-prompt",
+  "mode": "native-print-hermetic",
+  "wireProtocolVersion": "1.5"
+}

@@ -1,4 +1,32 @@
-# Pi 1.5.0 surface findings
+# Pi 1.10.0 candidate
+
+On 2026-12-12, the official Linux x64 release bundle reported `1.10.0`.
+The manifest SHA-256 is
+`a23d297234e5c096c6d740b5e5288838ffef1edcd140ae750516037fd43fc390`.
+The [receipt](captures/pi@1.10.0/release-capture.json) binds the binary,
+bundle and seven loopback scenarios to the pinned Rosetta revision. The
+read-only Docker container had no non-loopback routes. All 62 journal
+records across eight files passed the privacy, schema and replay checks.
+
+The writer reference applies the reviewed `v1.5.0..v1.10.0` persistence diff
+at `23b38e60d3506a7fefc2b31db65e680f4d7a8350` to the prior writer
+document. Version 3 and entry types are unchanged. Optional
+`Usage.imageOutput` is part of `output`. Bash execution may include a
+`fullOutputError` string, which the sanitizer now redacts. Rosetta generated
+the fixture source locally from the seven release scenarios' primary
+journals. Older observations from other streams remain unverified for this
+candidate.
+
+Pi now consumes `--agent-dir <dir>` before command dispatch. It overrides
+`PI_CODING_AGENT_DIR` and the last occurrence wins. The adapter maps that
+choice into the launch environment and continuation state, while Imposter
+keeps its isolated root. The adapter tests replay both journal revisions.
+
+The native TUI submitted a turn and resumed the same durable journal using
+the Linux x64 executable and a loopback provider. Protected cross-platform
+promotion remains pending.
+
+## Historical findings for Pi 1.5.0
 
 Status: canonical ground truth, adapter, Imposter persona, built-in provider,
 and local conformance are implemented. Protected promotion

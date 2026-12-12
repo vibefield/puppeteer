@@ -1,0 +1,3131 @@
+{
+  "behaviorVersion": 1,
+  "title": "copilot native persisted-state topology",
+  "description": "Every Rosetta stream is retained as a lane. Arrows are only asserted where committed events journals prove ordering.",
+  "source": "Rosetta canonical inventory and controlled fixtures",
+  "lanes": [
+    {
+      "id": "events",
+      "label": "events",
+      "description": "append_only jsonl: session-state/*/events.jsonl"
+    },
+    {
+      "id": "session-plans",
+      "label": "session-plans",
+      "description": "rewrite_in_place markdown: session-state/*/plan.md"
+    },
+    {
+      "id": "session-checkpoints",
+      "label": "session-checkpoints",
+      "description": "rewrite_in_place markdown: session-state/*/checkpoints/**"
+    },
+    {
+      "id": "session-files",
+      "label": "session-files",
+      "description": "rewrite_in_place text: session-state/*/files/**"
+    },
+    {
+      "id": "session-research",
+      "label": "session-research",
+      "description": "rewrite_in_place text: session-state/*/research/**"
+    },
+    {
+      "id": "session-workspace",
+      "label": "session-workspace",
+      "description": "rewrite_in_place text: session-state/*/workspace.yaml"
+    },
+    {
+      "id": "session-db",
+      "label": "session-db",
+      "description": "database sqlite: session-state/*/session.db*"
+    },
+    {
+      "id": "rewind-snapshots",
+      "label": "rewind-snapshots",
+      "description": "rewrite_in_place json: session-state/*/rewind-file-snapshots/**"
+    },
+    {
+      "id": "session-locks",
+      "label": "session-locks",
+      "description": "rewrite_in_place text: session-state/*/inuse.*.lock"
+    },
+    {
+      "id": "session-store",
+      "label": "session-store",
+      "description": "database sqlite: session-store.db*"
+    },
+    {
+      "id": "settings",
+      "label": "settings",
+      "description": "rewrite_in_place json: settings.json"
+    },
+    {
+      "id": "config",
+      "label": "config",
+      "description": "rewrite_in_place json: config.json"
+    },
+    {
+      "id": "permissions",
+      "label": "permissions",
+      "description": "rewrite_in_place json: permissions-config.json"
+    },
+    {
+      "id": "mcp-config",
+      "label": "mcp-config",
+      "description": "rewrite_in_place json: mcp-config.json"
+    },
+    {
+      "id": "lsp-config",
+      "label": "lsp-config",
+      "description": "rewrite_in_place json: lsp-config.json"
+    },
+    {
+      "id": "logs",
+      "label": "logs",
+      "description": "append_only text: logs/**/*"
+    },
+    {
+      "id": "command-history",
+      "label": "command-history",
+      "description": "rewrite_in_place text: command-history-state/**/*"
+    },
+    {
+      "id": "agents",
+      "label": "agents",
+      "description": "rewrite_in_place markdown: agents/**/*"
+    },
+    {
+      "id": "skills",
+      "label": "skills",
+      "description": "rewrite_in_place markdown: skills/**/*"
+    },
+    {
+      "id": "hooks",
+      "label": "hooks",
+      "description": "rewrite_in_place text: hooks/**/*"
+    },
+    {
+      "id": "instructions",
+      "label": "instructions",
+      "description": "rewrite_in_place markdown: instructions/**/*"
+    },
+    {
+      "id": "copilot-instructions",
+      "label": "copilot-instructions",
+      "description": "rewrite_in_place markdown: copilot-instructions.md"
+    },
+    {
+      "id": "extensions",
+      "label": "extensions",
+      "description": "rewrite_in_place text: extensions/**/*"
+    },
+    {
+      "id": "installed-plugins",
+      "label": "installed-plugins",
+      "description": "rewrite_in_place text: installed-plugins/**/*"
+    },
+    {
+      "id": "plugin-data",
+      "label": "plugin-data",
+      "description": "rewrite_in_place text: plugin-data/**/*"
+    },
+    {
+      "id": "ide",
+      "label": "ide",
+      "description": "rewrite_in_place text: ide/**/*"
+    },
+    {
+      "id": "mcp-oauth",
+      "label": "mcp-oauth",
+      "description": "rewrite_in_place json: mcp-oauth-config/**/*"
+    },
+    {
+      "id": "mcp-secrets",
+      "label": "mcp-secrets",
+      "description": "rewrite_in_place text: mcp-secrets/**/*"
+    },
+    {
+      "id": "farm:headless-stdout",
+      "label": "farm:headless-stdout",
+      "description": "append_only jsonl: <farm>/stdout*.jsonl"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "event-001",
+      "event": "abort",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 0,
+      "label": "abort"
+    },
+    {
+      "id": "event-002",
+      "event": "assistant.fusion_phase_completed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 1,
+      "label": "assistant.fusion_phase_completed"
+    },
+    {
+      "id": "event-003",
+      "event": "assistant.fusion_phase_failed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 2,
+      "label": "assistant.fusion_phase_failed"
+    },
+    {
+      "id": "event-004",
+      "event": "assistant.message",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 3,
+      "label": "assistant.message"
+    },
+    {
+      "id": "event-005",
+      "event": "assistant.reasoning",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 4,
+      "label": "assistant.reasoning"
+    },
+    {
+      "id": "event-006",
+      "event": "assistant.turn_end",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 5,
+      "label": "assistant.turn_end"
+    },
+    {
+      "id": "event-007",
+      "event": "assistant.turn_start",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 6,
+      "label": "assistant.turn_start"
+    },
+    {
+      "id": "event-008",
+      "event": "external_tool.completed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 7,
+      "label": "external_tool.completed"
+    },
+    {
+      "id": "event-009",
+      "event": "external_tool.requested",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 8,
+      "label": "external_tool.requested"
+    },
+    {
+      "id": "event-010",
+      "event": "hook.end",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 9,
+      "label": "hook.end"
+    },
+    {
+      "id": "event-011",
+      "event": "hook.start",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 10,
+      "label": "hook.start"
+    },
+    {
+      "id": "event-012",
+      "event": "human_response.recorded",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 11,
+      "label": "human_response.recorded"
+    },
+    {
+      "id": "event-013",
+      "event": "instruction.update",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 12,
+      "label": "instruction.update"
+    },
+    {
+      "id": "event-014",
+      "event": "instruction.update_delivery",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 13,
+      "label": "instruction.update_delivery"
+    },
+    {
+      "id": "event-015",
+      "event": "mcp.oauth_recovery_completed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 14,
+      "label": "mcp.oauth_recovery_completed"
+    },
+    {
+      "id": "event-016",
+      "event": "permission.assentDetected",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 15,
+      "label": "permission.assentDetected"
+    },
+    {
+      "id": "event-017",
+      "event": "permission.carriedForward",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 16,
+      "label": "permission.carriedForward"
+    },
+    {
+      "id": "event-018",
+      "event": "permission.completed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 17,
+      "label": "permission.completed"
+    },
+    {
+      "id": "event-019",
+      "event": "permission.contextualAuthorization",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 18,
+      "label": "permission.contextualAuthorization"
+    },
+    {
+      "id": "event-020",
+      "event": "permission.messageAuthorization",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 19,
+      "label": "permission.messageAuthorization"
+    },
+    {
+      "id": "event-021",
+      "event": "permission.messageAuthorizationDegraded",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 20,
+      "label": "permission.messageAuthorizationDegraded"
+    },
+    {
+      "id": "event-022",
+      "event": "permission.messageAuthorizationRead",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 21,
+      "label": "permission.messageAuthorizationRead"
+    },
+    {
+      "id": "event-023",
+      "event": "permission.requested",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 22,
+      "label": "permission.requested"
+    },
+    {
+      "id": "event-024",
+      "event": "program.execution",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 23,
+      "label": "program.execution"
+    },
+    {
+      "id": "event-025",
+      "event": "program.permission_requested",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 24,
+      "label": "program.permission_requested"
+    },
+    {
+      "id": "event-026",
+      "event": "program.tool_execution_complete",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 25,
+      "label": "program.tool_execution_complete"
+    },
+    {
+      "id": "event-027",
+      "event": "program.tool_execution_start",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 26,
+      "label": "program.tool_execution_start"
+    },
+    {
+      "id": "event-028",
+      "event": "session.auto_mode_resolved",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 27,
+      "label": "session.auto_mode_resolved"
+    },
+    {
+      "id": "event-029",
+      "event": "session.autopilot_objective_changed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 28,
+      "label": "session.autopilot_objective_changed"
+    },
+    {
+      "id": "event-030",
+      "event": "session.binary_asset",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 29,
+      "label": "session.binary_asset"
+    },
+    {
+      "id": "event-031",
+      "event": "session.canvas.recorded",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 30,
+      "label": "session.canvas.recorded"
+    },
+    {
+      "id": "event-032",
+      "event": "session.canvas.removed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 31,
+      "label": "session.canvas.removed"
+    },
+    {
+      "id": "event-033",
+      "event": "session.compaction_complete",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 32,
+      "label": "session.compaction_complete"
+    },
+    {
+      "id": "event-034",
+      "event": "session.compaction_start",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 33,
+      "label": "session.compaction_start"
+    },
+    {
+      "id": "event-035",
+      "event": "session.completion_receipt",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 34,
+      "label": "session.completion_receipt"
+    },
+    {
+      "id": "event-036",
+      "event": "session.context_changed",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 35,
+      "label": "session.context_changed"
+    },
+    {
+      "id": "event-037",
+      "event": "session.context_cleared",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 36,
+      "label": "session.context_cleared"
+    },
+    {
+      "id": "event-038",
+      "event": "session.error",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 37,
+      "label": "session.error"
+    },
+    {
+      "id": "event-039",
+      "event": "session.fusion_change_checkpoint",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 38,
+      "label": "session.fusion_change_checkpoint"
+    },
+    {
+      "id": "event-040",
+      "event": "session.fusion_commit_started",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 39,
+      "label": "session.fusion_commit_started"
+    },
+    {
+      "id": "event-041",
+      "event": "session.fusion_completed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 40,
+      "label": "session.fusion_completed"
+    },
+    {
+      "id": "event-042",
+      "event": "session.fusion_handoff",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 41,
+      "label": "session.fusion_handoff"
+    },
+    {
+      "id": "event-043",
+      "event": "session.fusion_resolved",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 42,
+      "label": "session.fusion_resolved"
+    },
+    {
+      "id": "event-044",
+      "event": "session.fusion_route_failed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 43,
+      "label": "session.fusion_route_failed"
+    },
+    {
+      "id": "event-045",
+      "event": "session.handoff",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 44,
+      "label": "session.handoff"
+    },
+    {
+      "id": "event-046",
+      "event": "session.info",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 45,
+      "label": "session.info"
+    },
+    {
+      "id": "event-047",
+      "event": "session.journal_link",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 46,
+      "label": "session.journal_link"
+    },
+    {
+      "id": "event-048",
+      "event": "session.mode_changed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 47,
+      "label": "session.mode_changed"
+    },
+    {
+      "id": "event-049",
+      "event": "session.mode_notice_delivered",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 48,
+      "label": "session.mode_notice_delivered"
+    },
+    {
+      "id": "event-050",
+      "event": "session.model_change",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 49,
+      "label": "session.model_change"
+    },
+    {
+      "id": "event-051",
+      "event": "session.model_deselected",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 50,
+      "label": "session.model_deselected"
+    },
+    {
+      "id": "event-052",
+      "event": "session.permission_grants_recorded",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 51,
+      "label": "session.permission_grants_recorded"
+    },
+    {
+      "id": "event-053",
+      "event": "session.permission_recovery",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 52,
+      "label": "session.permission_recovery"
+    },
+    {
+      "id": "event-054",
+      "event": "session.permissions_changed",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 53,
+      "label": "session.permissions_changed"
+    },
+    {
+      "id": "event-055",
+      "event": "session.plan_changed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 54,
+      "label": "session.plan_changed"
+    },
+    {
+      "id": "event-056",
+      "event": "session.remote_steerable_changed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 55,
+      "label": "session.remote_steerable_changed"
+    },
+    {
+      "id": "event-057",
+      "event": "session.request_body_compression_disabled",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 56,
+      "label": "session.request_body_compression_disabled"
+    },
+    {
+      "id": "event-058",
+      "event": "session.resume",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 57,
+      "label": "session.resume"
+    },
+    {
+      "id": "event-059",
+      "event": "session.schedule_cancelled",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 58,
+      "label": "session.schedule_cancelled"
+    },
+    {
+      "id": "event-060",
+      "event": "session.schedule_created",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 59,
+      "label": "session.schedule_created"
+    },
+    {
+      "id": "event-061",
+      "event": "session.schedule_rearmed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 60,
+      "label": "session.schedule_rearmed"
+    },
+    {
+      "id": "event-062",
+      "event": "session.service_tier_changed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 61,
+      "label": "session.service_tier_changed"
+    },
+    {
+      "id": "event-063",
+      "event": "session.session_limits_changed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 62,
+      "label": "session.session_limits_changed"
+    },
+    {
+      "id": "event-064",
+      "event": "session.shutdown",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 63,
+      "label": "session.shutdown"
+    },
+    {
+      "id": "event-065",
+      "event": "session.start",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 64,
+      "label": "session.start"
+    },
+    {
+      "id": "event-066",
+      "event": "session.task_complete",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 65,
+      "label": "session.task_complete"
+    },
+    {
+      "id": "event-067",
+      "event": "session.tool_baseline",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 66,
+      "label": "session.tool_baseline"
+    },
+    {
+      "id": "event-068",
+      "event": "session.tool_outcomes_recorded",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 67,
+      "label": "session.tool_outcomes_recorded"
+    },
+    {
+      "id": "event-069",
+      "event": "session.tool_update",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 68,
+      "label": "session.tool_update"
+    },
+    {
+      "id": "event-070",
+      "event": "session.truncation",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 69,
+      "label": "session.truncation"
+    },
+    {
+      "id": "event-071",
+      "event": "session.usage_checkpoint",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 70,
+      "label": "session.usage_checkpoint"
+    },
+    {
+      "id": "event-072",
+      "event": "session.usage_record",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 71,
+      "label": "session.usage_record"
+    },
+    {
+      "id": "event-073",
+      "event": "session.warning",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 72,
+      "label": "session.warning"
+    },
+    {
+      "id": "event-074",
+      "event": "session.workspace_file_changed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 73,
+      "label": "session.workspace_file_changed"
+    },
+    {
+      "id": "event-075",
+      "event": "skill.context_delivered",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 74,
+      "label": "skill.context_delivered"
+    },
+    {
+      "id": "event-076",
+      "event": "skill.context_delivered_ref",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 75,
+      "label": "skill.context_delivered_ref"
+    },
+    {
+      "id": "event-077",
+      "event": "skill.invoked",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 76,
+      "label": "skill.invoked"
+    },
+    {
+      "id": "event-078",
+      "event": "skill.invoked_ref",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 77,
+      "label": "skill.invoked_ref"
+    },
+    {
+      "id": "event-079",
+      "event": "subagent.completed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 78,
+      "label": "subagent.completed"
+    },
+    {
+      "id": "event-080",
+      "event": "subagent.configured",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 79,
+      "label": "subagent.configured"
+    },
+    {
+      "id": "event-081",
+      "event": "subagent.deselected",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 80,
+      "label": "subagent.deselected"
+    },
+    {
+      "id": "event-082",
+      "event": "subagent.failed",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 81,
+      "label": "subagent.failed"
+    },
+    {
+      "id": "event-083",
+      "event": "subagent.selected",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 82,
+      "label": "subagent.selected"
+    },
+    {
+      "id": "event-084",
+      "event": "subagent.started",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 83,
+      "label": "subagent.started"
+    },
+    {
+      "id": "event-085",
+      "event": "system.message",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 84,
+      "label": "system.message"
+    },
+    {
+      "id": "event-086",
+      "event": "system.notification",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 85,
+      "label": "system.notification"
+    },
+    {
+      "id": "event-087",
+      "event": "tool_search.activated",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 86,
+      "label": "tool_search.activated"
+    },
+    {
+      "id": "event-088",
+      "event": "tool.execution_complete",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 87,
+      "label": "tool.execution_complete"
+    },
+    {
+      "id": "event-089",
+      "event": "tool.execution_start",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 88,
+      "label": "tool.execution_start"
+    },
+    {
+      "id": "event-090",
+      "event": "tool.user_requested",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "events",
+      "order": 89,
+      "label": "tool.user_requested"
+    },
+    {
+      "id": "event-091",
+      "event": "user.message",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "lane": "events",
+      "order": 90,
+      "label": "user.message"
+    },
+    {
+      "id": "event-092",
+      "event": "session-plans:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-plans",
+      "order": 0,
+      "label": "session-state/*/plan.md"
+    },
+    {
+      "id": "event-093",
+      "event": "session-checkpoints:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-checkpoints",
+      "order": 0,
+      "label": "session-state/*/checkpoints/**"
+    },
+    {
+      "id": "event-094",
+      "event": "session-files:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-files",
+      "order": 0,
+      "label": "session-state/*/files/**"
+    },
+    {
+      "id": "event-095",
+      "event": "session-research:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-research",
+      "order": 0,
+      "label": "session-state/*/research/**"
+    },
+    {
+      "id": "event-096",
+      "event": "session-workspace:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-workspace",
+      "order": 0,
+      "label": "session-state/*/workspace.yaml"
+    },
+    {
+      "id": "event-097",
+      "event": "session-db:session.db:inbox_entries",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-db",
+      "order": 0,
+      "label": "session.db:inbox_entries"
+    },
+    {
+      "id": "event-098",
+      "event": "session-db:session.db:todo_deps",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-db",
+      "order": 1,
+      "label": "session.db:todo_deps"
+    },
+    {
+      "id": "event-099",
+      "event": "session-db:session.db:todos",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-db",
+      "order": 2,
+      "label": "session.db:todos"
+    },
+    {
+      "id": "event-100",
+      "event": "rewind-snapshots:document",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "rewind-snapshots",
+      "order": 0,
+      "label": "session-state/*/rewind-file-snapshots/**"
+    },
+    {
+      "id": "event-101",
+      "event": "session-locks:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-locks",
+      "order": 0,
+      "label": "session-state/*/inuse.*.lock"
+    },
+    {
+      "id": "event-102",
+      "event": "session-store:session-store.db:assistant_usage_events",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "session-store",
+      "order": 0,
+      "label": "session-store.db:assistant_usage_events"
+    },
+    {
+      "id": "event-103",
+      "event": "session-store:session-store.db:checkpoints",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 1,
+      "label": "session-store.db:checkpoints"
+    },
+    {
+      "id": "event-104",
+      "event": "session-store:session-store.db:dynamic_context_items",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 2,
+      "label": "session-store.db:dynamic_context_items"
+    },
+    {
+      "id": "event-105",
+      "event": "session-store:session-store.db:forge_skill_proposals",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 3,
+      "label": "session-store.db:forge_skill_proposals"
+    },
+    {
+      "id": "event-106",
+      "event": "session-store:session-store.db:forge_trajectory_events",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 4,
+      "label": "session-store.db:forge_trajectory_events"
+    },
+    {
+      "id": "event-107",
+      "event": "session-store:session-store.db:schema_version",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "session-store",
+      "order": 5,
+      "label": "session-store.db:schema_version"
+    },
+    {
+      "id": "event-108",
+      "event": "session-store:session-store.db:search_index",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 6,
+      "label": "session-store.db:search_index"
+    },
+    {
+      "id": "event-109",
+      "event": "session-store:session-store.db:search_index_config",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "session-store",
+      "order": 7,
+      "label": "session-store.db:search_index_config"
+    },
+    {
+      "id": "event-110",
+      "event": "session-store:session-store.db:search_index_content",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 8,
+      "label": "session-store.db:search_index_content"
+    },
+    {
+      "id": "event-111",
+      "event": "session-store:session-store.db:search_index_data",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "session-store",
+      "order": 9,
+      "label": "session-store.db:search_index_data"
+    },
+    {
+      "id": "event-112",
+      "event": "session-store:session-store.db:search_index_docsize",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 10,
+      "label": "session-store.db:search_index_docsize"
+    },
+    {
+      "id": "event-113",
+      "event": "session-store:session-store.db:search_index_idx",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 11,
+      "label": "session-store.db:search_index_idx"
+    },
+    {
+      "id": "event-114",
+      "event": "session-store:session-store.db:session_files",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 12,
+      "label": "session-store.db:session_files"
+    },
+    {
+      "id": "event-115",
+      "event": "session-store:session-store.db:session_refs",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 13,
+      "label": "session-store.db:session_refs"
+    },
+    {
+      "id": "event-116",
+      "event": "session-store:session-store.db:sessions",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "session-store",
+      "order": 14,
+      "label": "session-store.db:sessions"
+    },
+    {
+      "id": "event-117",
+      "event": "session-store:session-store.db:turns",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "session-store",
+      "order": 15,
+      "label": "session-store.db:turns"
+    },
+    {
+      "id": "event-118",
+      "event": "settings:document",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "settings",
+      "order": 0,
+      "label": "settings.json"
+    },
+    {
+      "id": "event-119",
+      "event": "config:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "config",
+      "order": 0,
+      "label": "config.json"
+    },
+    {
+      "id": "event-120",
+      "event": "permissions:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "permissions",
+      "order": 0,
+      "label": "permissions-config.json"
+    },
+    {
+      "id": "event-121",
+      "event": "mcp-config:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "mcp-config",
+      "order": 0,
+      "label": "mcp-config.json"
+    },
+    {
+      "id": "event-122",
+      "event": "lsp-config:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "lsp-config",
+      "order": 0,
+      "label": "lsp-config.json"
+    },
+    {
+      "id": "event-123",
+      "event": "logs:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "logs",
+      "order": 0,
+      "label": "logs/**/*"
+    },
+    {
+      "id": "event-124",
+      "event": "command-history:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "command-history",
+      "order": 0,
+      "label": "command-history-state/**/*"
+    },
+    {
+      "id": "event-125",
+      "event": "agents:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "agents",
+      "order": 0,
+      "label": "agents/**/*"
+    },
+    {
+      "id": "event-126",
+      "event": "skills:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "skills",
+      "order": 0,
+      "label": "skills/**/*"
+    },
+    {
+      "id": "event-127",
+      "event": "hooks:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "hooks",
+      "order": 0,
+      "label": "hooks/**/*"
+    },
+    {
+      "id": "event-128",
+      "event": "instructions:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "instructions",
+      "order": 0,
+      "label": "instructions/**/*"
+    },
+    {
+      "id": "event-129",
+      "event": "copilot-instructions:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "copilot-instructions",
+      "order": 0,
+      "label": "copilot-instructions.md"
+    },
+    {
+      "id": "event-130",
+      "event": "extensions:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "extensions",
+      "order": 0,
+      "label": "extensions/**/*"
+    },
+    {
+      "id": "event-131",
+      "event": "installed-plugins:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "installed-plugins",
+      "order": 0,
+      "label": "installed-plugins/**/*"
+    },
+    {
+      "id": "event-132",
+      "event": "plugin-data:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "plugin-data",
+      "order": 0,
+      "label": "plugin-data/**/*"
+    },
+    {
+      "id": "event-133",
+      "event": "ide:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "ide",
+      "order": 0,
+      "label": "ide/**/*"
+    },
+    {
+      "id": "event-134",
+      "event": "mcp-oauth:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "mcp-oauth",
+      "order": 0,
+      "label": "mcp-oauth-config/**/*"
+    },
+    {
+      "id": "event-135",
+      "event": "mcp-secrets:artifact",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "mcp-secrets",
+      "order": 0,
+      "label": "mcp-secrets/**/*"
+    },
+    {
+      "id": "event-136",
+      "event": "farm:headless-stdout:assistant.idle",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 0,
+      "label": "assistant.idle"
+    },
+    {
+      "id": "event-137",
+      "event": "farm:headless-stdout:assistant.message",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 1,
+      "label": "assistant.message"
+    },
+    {
+      "id": "event-138",
+      "event": "farm:headless-stdout:assistant.message_delta",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 2,
+      "label": "assistant.message_delta"
+    },
+    {
+      "id": "event-139",
+      "event": "farm:headless-stdout:assistant.message_start",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 3,
+      "label": "assistant.message_start"
+    },
+    {
+      "id": "event-140",
+      "event": "farm:headless-stdout:assistant.tool_call_delta",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 4,
+      "label": "assistant.tool_call_delta"
+    },
+    {
+      "id": "event-141",
+      "event": "farm:headless-stdout:assistant.turn_end",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 5,
+      "label": "assistant.turn_end"
+    },
+    {
+      "id": "event-142",
+      "event": "farm:headless-stdout:assistant.turn_start",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 6,
+      "label": "assistant.turn_start"
+    },
+    {
+      "id": "event-143",
+      "event": "farm:headless-stdout:instruction.update",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 7,
+      "label": "instruction.update"
+    },
+    {
+      "id": "event-144",
+      "event": "farm:headless-stdout:model.call_final_result",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 8,
+      "label": "model.call_final_result"
+    },
+    {
+      "id": "event-145",
+      "event": "farm:headless-stdout:model.call_finished",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 9,
+      "label": "model.call_finished"
+    },
+    {
+      "id": "event-146",
+      "event": "farm:headless-stdout:model.call_start",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 10,
+      "label": "model.call_start"
+    },
+    {
+      "id": "event-147",
+      "event": "farm:headless-stdout:result",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 11,
+      "label": "result"
+    },
+    {
+      "id": "event-148",
+      "event": "farm:headless-stdout:session.background_tasks_changed",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 12,
+      "label": "session.background_tasks_changed"
+    },
+    {
+      "id": "event-149",
+      "event": "farm:headless-stdout:session.custom_agents_updated",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 13,
+      "label": "session.custom_agents_updated"
+    },
+    {
+      "id": "event-150",
+      "event": "farm:headless-stdout:session.mcp_servers_loaded",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 14,
+      "label": "session.mcp_servers_loaded"
+    },
+    {
+      "id": "event-151",
+      "event": "farm:headless-stdout:session.resume",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 15,
+      "label": "session.resume"
+    },
+    {
+      "id": "event-152",
+      "event": "farm:headless-stdout:session.skills_loaded",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 16,
+      "label": "session.skills_loaded"
+    },
+    {
+      "id": "event-153",
+      "event": "farm:headless-stdout:session.start",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 17,
+      "label": "session.start"
+    },
+    {
+      "id": "event-154",
+      "event": "farm:headless-stdout:session.tools_updated",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 18,
+      "label": "session.tools_updated"
+    },
+    {
+      "id": "event-155",
+      "event": "farm:headless-stdout:session.usage_checkpoint",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 19,
+      "label": "session.usage_checkpoint"
+    },
+    {
+      "id": "event-156",
+      "event": "farm:headless-stdout:tool.execution_complete",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 20,
+      "label": "tool.execution_complete"
+    },
+    {
+      "id": "event-157",
+      "event": "farm:headless-stdout:tool.execution_partial_result",
+      "confidence": "unverified",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-contract"
+        ],
+        "shape": [
+          "copilot-rosetta-contract"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 21,
+      "label": "tool.execution_partial_result"
+    },
+    {
+      "id": "event-158",
+      "event": "farm:headless-stdout:tool.execution_start",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 22,
+      "label": "tool.execution_start"
+    },
+    {
+      "id": "event-159",
+      "event": "farm:headless-stdout:tool.shell_output",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 23,
+      "label": "tool.shell_output"
+    },
+    {
+      "id": "event-160",
+      "event": "farm:headless-stdout:user.message",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-observed"
+        ],
+        "shape": [
+          "copilot-rosetta-observed"
+        ]
+      },
+      "lane": "farm:headless-stdout",
+      "order": 24,
+      "label": "user.message"
+    }
+  ],
+  "relations": [
+    {
+      "from": "event-065",
+      "to": "event-036",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-036",
+      "to": "event-054",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-054",
+      "to": "event-052",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-052",
+      "to": "event-013",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-013",
+      "to": "event-091",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-091",
+      "to": "event-085",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-085",
+      "to": "event-007",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-007",
+      "to": "event-067",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-067",
+      "to": "event-072",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-072",
+      "to": "event-004",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-004",
+      "to": "event-006",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-006",
+      "to": "event-071",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-071",
+      "to": "event-064",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-064",
+      "to": "event-058",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-058",
+      "to": "event-052",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-052",
+      "to": "event-091",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-091",
+      "to": "event-007",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-007",
+      "to": "event-072",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-006",
+      "to": "event-064",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-004",
+      "to": "event-089",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-089",
+      "to": "event-088",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-088",
+      "to": "event-006",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    },
+    {
+      "from": "event-006",
+      "to": "event-007",
+      "kind": "sequence",
+      "confidence": "verified-headless",
+      "evidence": {
+        "existence": [
+          "copilot-rosetta-runtime"
+        ],
+        "shape": [
+          "copilot-rosetta-runtime"
+        ],
+        "ordering": [
+          "copilot-rosetta-runtime"
+        ]
+      },
+      "source": "sanitized Rosetta native journal order"
+    }
+  ]
+}

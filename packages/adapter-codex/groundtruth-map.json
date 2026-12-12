@@ -3,7 +3,7 @@
   "provider": "codex",
   "adapterPackage": "@vibefield/puppeteer-adapter-codex",
   "groundTruth": "packages/surface/vendors/codex/groundtruth.json",
-  "groundTruthSha256": "5a81302cc968d9670be6f589a6128cbdfbd1af227015ac0e3f640943da913c0b",
+  "groundTruthSha256": "82e9b9e9e386c9e4f163898f4004a8c6831a3f7a35cba7c6261c7c319312f2b6",
   "semanticEvents": [
     "account/login/completed",
     "account/rateLimits/updated",
@@ -41,7 +41,6 @@
     "attestation/generate",
     "config/read",
     "config/value/write",
-    "currentTime/read",
     "execCommandApproval",
     "initialize",
     "initialized",
@@ -66,13 +65,13 @@
     "turn/start"
   ],
   "unmapped": {
-    "count": 219,
-    "sha256": "13a4a9fef050e207c295db9bbc795cba6618fcc1e3c589b4b00be570ce8ed2b9",
+    "count": 237,
+    "sha256": "40a43caaf93bd379e047863e9a497d459abb862acf8ffa82e188b292b5964991",
     "policy": "Not consumed by this adapter version. They remain provider-native ground truth and require explicit review when this lock changes."
   },
   "totals": {
-    "groundTruth": 276,
+    "groundTruth": 293,
     "semantic": 27,
-    "observedOrControlled": 30
+    "observedOrControlled": 29
   }
 }

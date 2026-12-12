@@ -1,0 +1,33 @@
+{
+  "id": "session_a11a5ed0abc20981cb623b831ab52b8c9d5d",
+  "version": 2,
+  "cwd": "/workspace",
+  "archived": false,
+  "agents": {
+    "main": {
+      "homedir": "/workspace/redacted-file",
+      "type": "main"
+    },
+    "agent-0": {
+      "homedir": "/workspace/redacted-file",
+      "type": "sub",
+      "parentAgentId": "main",
+      "labels": {
+        "parentAgentId": "main",
+        "profileName": "coder"
+      }
+    }
+  },
+  "custom": {},
+  "clientKind": "cli",
+  "visibility": [
+    "cli"
+  ],
+  "createdAt": 1767225600000,
+  "updatedAt": 1767225600000,
+  "snapshot": {
+    "organizationInstructions": null
+  },
+  "lastTurnReason": "completed",
+  "isCustomTitle": false
+}

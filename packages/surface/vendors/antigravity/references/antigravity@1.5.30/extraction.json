@@ -1,0 +1,23 @@
+{
+  "binarySha256": "54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78",
+  "files": [
+    {
+      "name": "third_party/jetski/cortex_pb/cortex.proto",
+      "offset": 150985787,
+      "length": 231053,
+      "sha256": "dfcfef4c72c35b8dbeef36a30bc5b439d718c52505d7a9c064f3b70c8cd5064f"
+    },
+    {
+      "name": "third_party/jetski/codeium_common_pb/codeium_common.proto",
+      "offset": 150595369,
+      "length": 191281,
+      "sha256": "bb8aa1e1a5a6f0e351aab254a9711fe9e77961660e50513858446590176ac359"
+    },
+    {
+      "name": "google/protobuf/timestamp.proto",
+      "offset": 143112394,
+      "length": 258,
+      "sha256": "677ffd2bf8f2b78cd407039ddf76d8033df80f0a885e23a793c99298b926895f"
+    }
+  ]
+}

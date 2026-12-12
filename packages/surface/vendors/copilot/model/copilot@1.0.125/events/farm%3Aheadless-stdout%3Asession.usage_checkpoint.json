@@ -1,0 +1,891 @@
+{
+  "surface": "copilot",
+  "surfaceVersion": "1.0.125",
+  "event": "farm:headless-stdout:session.usage_checkpoint",
+  "nativeName": "session.usage_checkpoint",
+  "channel": "farm:headless-stdout",
+  "channels": [
+    "farm:headless-stdout"
+  ],
+  "transport": "jsonl-record",
+  "direction": "agent-local",
+  "payloadSchema": {
+    "type": "object",
+    "properties": {
+      "data": {
+        "type": "object",
+        "properties": {
+          "modelCacheState": {
+            "type": "array"
+          },
+          "promptCacheBreakState": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "conversation": {
+                  "type": "string"
+                },
+                "lastActiveModel": {
+                  "type": "string",
+                  "enum": [
+                    "mock-model"
+                  ]
+                },
+                "models": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "pendingRewriteSources": {
+                  "type": "array"
+                },
+                "prefixes": {
+                  "type": "object",
+                  "properties": {
+                    "byok:chat_completions:mock-model": {
+                      "type": "object",
+                      "properties": {
+                        "contributions": {
+                          "type": "object",
+                          "properties": {
+                            "system:code_change_instructions": {
+                              "type": "string"
+                            },
+                            "system:customized_identity_preamble": {
+                              "type": "string"
+                            },
+                            "system:dynamic_guidelines": {
+                              "type": "string"
+                            },
+                            "system:environment_context": {
+                              "type": "string"
+                            },
+                            "system:environment_limitations": {
+                              "type": "string"
+                            },
+                            "system:final_instructions": {
+                              "type": "string"
+                            },
+                            "system:git_commit_trailer": {
+                              "type": "string"
+                            },
+                            "system:identity_task_instructions": {
+                              "type": "string"
+                            },
+                            "system:interaction_mode": {
+                              "type": "string"
+                            },
+                            "system:model_information": {
+                              "type": "string"
+                            },
+                            "system:search_and_delegation": {
+                              "type": "string"
+                            },
+                            "system:system_notifications": {
+                              "type": "string"
+                            },
+                            "system:tone_and_style": {
+                              "type": "string"
+                            },
+                            "system:tool_efficiency": {
+                              "type": "string"
+                            },
+                            "system:tool_instructions": {
+                              "type": "string"
+                            },
+                            "system:tool_intro": {
+                              "type": "string"
+                            },
+                            "system:version_information": {
+                              "type": "string"
+                            },
+                            "system:workspace_context": {
+                              "type": "string"
+                            },
+                            "system.layout": {
+                              "type": "string"
+                            },
+                            "system.wire": {
+                              "type": "string"
+                            },
+                            "tool:00e48db34ccb": {
+                              "type": "string"
+                            },
+                            "tool:0ebb429fa86d": {
+                              "type": "string"
+                            },
+                            "tool:262121c5372b": {
+                              "type": "string"
+                            },
+                            "tool:28c2dec15a9b": {
+                              "type": "string"
+                            },
+                            "tool:2bcb43cbc8f6": {
+                              "type": "string"
+                            },
+                            "tool:30a772f30a18": {
+                              "type": "string"
+                            },
+                            "tool:37d2b12d5d9a": {
+                              "type": "string"
+                            },
+                            "tool:4ec7c53222c8": {
+                              "type": "string"
+                            },
+                            "tool:502832c127c9": {
+                              "type": "string"
+                            },
+                            "tool:5040218d7365": {
+                              "type": "string"
+                            },
+                            "tool:6775ed68b464": {
+                              "type": "string"
+                            },
+                            "tool:6d723e9b3718": {
+                              "type": "string"
+                            },
+                            "tool:6f1d832dc49f": {
+                              "type": "string"
+                            },
+                            "tool:774f08219297": {
+                              "type": "string"
+                            },
+                            "tool:96d4abcf0f2a": {
+                              "type": "string"
+                            },
+                            "tool:9c53c074d7ac": {
+                              "type": "string"
+                            },
+                            "tool:f9aaca61f315": {
+                              "type": "string"
+                            },
+                            "tool:fa8847b0c331": {
+                              "type": "string"
+                            },
+                            "tool:faefbbbf05cb": {
+                              "type": "string"
+                            },
+                            "tools.order": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "system.layout",
+                            "system.wire",
+                            "system:code_change_instructions",
+                            "system:customized_identity_preamble",
+                            "system:dynamic_guidelines",
+                            "system:environment_context",
+                            "system:environment_limitations",
+                            "system:final_instructions",
+                            "system:git_commit_trailer",
+                            "system:identity_task_instructions",
+                            "system:interaction_mode",
+                            "system:model_information",
+                            "system:search_and_delegation",
+                            "system:system_notifications",
+                            "system:tone_and_style",
+                            "system:tool_efficiency",
+                            "system:tool_instructions",
+                            "system:tool_intro",
+                            "system:version_information",
+                            "system:workspace_context",
+                            "tool:00e48db34ccb",
+                            "tool:0ebb429fa86d",
+                            "tool:262121c5372b",
+                            "tool:28c2dec15a9b",
+                            "tool:2bcb43cbc8f6",
+                            "tool:30a772f30a18",
+                            "tool:37d2b12d5d9a",
+                            "tool:4ec7c53222c8",
+                            "tool:502832c127c9",
+                            "tool:5040218d7365",
+                            "tool:6775ed68b464",
+                            "tool:6d723e9b3718",
+                            "tool:6f1d832dc49f",
+                            "tool:774f08219297",
+                            "tool:96d4abcf0f2a",
+                            "tool:9c53c074d7ac",
+                            "tool:f9aaca61f315",
+                            "tool:fa8847b0c331",
+                            "tool:faefbbbf05cb",
+                            "tools.order"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "labels": {
+                          "type": "object",
+                          "properties": {
+                            "tool:00e48db34ccb": {
+                              "type": "string"
+                            },
+                            "tool:0ebb429fa86d": {
+                              "type": "string"
+                            },
+                            "tool:262121c5372b": {
+                              "type": "string"
+                            },
+                            "tool:28c2dec15a9b": {
+                              "type": "string"
+                            },
+                            "tool:2bcb43cbc8f6": {
+                              "type": "string"
+                            },
+                            "tool:30a772f30a18": {
+                              "type": "string"
+                            },
+                            "tool:37d2b12d5d9a": {
+                              "type": "string"
+                            },
+                            "tool:4ec7c53222c8": {
+                              "type": "string"
+                            },
+                            "tool:502832c127c9": {
+                              "type": "string"
+                            },
+                            "tool:5040218d7365": {
+                              "type": "string"
+                            },
+                            "tool:6775ed68b464": {
+                              "type": "string"
+                            },
+                            "tool:6d723e9b3718": {
+                              "type": "string"
+                            },
+                            "tool:774f08219297": {
+                              "type": "string"
+                            },
+                            "tool:96d4abcf0f2a": {
+                              "type": "string"
+                            },
+                            "tool:9c53c074d7ac": {
+                              "type": "string"
+                            },
+                            "tool:f9aaca61f315": {
+                              "type": "string"
+                            },
+                            "tool:fa8847b0c331": {
+                              "type": "string"
+                            },
+                            "tool:faefbbbf05cb": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "tool:00e48db34ccb",
+                            "tool:0ebb429fa86d",
+                            "tool:262121c5372b",
+                            "tool:28c2dec15a9b",
+                            "tool:2bcb43cbc8f6",
+                            "tool:30a772f30a18",
+                            "tool:37d2b12d5d9a",
+                            "tool:4ec7c53222c8",
+                            "tool:502832c127c9",
+                            "tool:5040218d7365",
+                            "tool:6775ed68b464",
+                            "tool:6d723e9b3718",
+                            "tool:774f08219297",
+                            "tool:96d4abcf0f2a",
+                            "tool:9c53c074d7ac",
+                            "tool:f9aaca61f315",
+                            "tool:fa8847b0c331",
+                            "tool:faefbbbf05cb"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "semantic_inputs": {
+                          "type": "object",
+                          "properties": {
+                            "additionalInstructions": {
+                              "type": "string"
+                            },
+                            "coauthorEnabled": {
+                              "type": "string"
+                            },
+                            "customInstructions": {
+                              "type": "string"
+                            },
+                            "gitCommitTrailerInstructions": {
+                              "type": "string"
+                            },
+                            "githubMcpUserOverride": {
+                              "type": "string"
+                            },
+                            "hasCanvasRenderer": {
+                              "type": "string"
+                            },
+                            "hasContentExclusion": {
+                              "type": "string"
+                            },
+                            "hasInteractiveMode": {
+                              "type": "string"
+                            },
+                            "hasSystemNotifications": {
+                              "type": "string"
+                            },
+                            "hfmaxQuestionGuidance": {
+                              "type": "string"
+                            },
+                            "organizationCustomInstructions": {
+                              "type": "string"
+                            },
+                            "selectedAgentInstructions": {
+                              "type": "string"
+                            },
+                            "stablePromptPrefixArm": {
+                              "type": "string"
+                            },
+                            "subagentModelPreferences": {
+                              "type": "string"
+                            },
+                            "systemMessageContent": {
+                              "type": "string"
+                            },
+                            "systemMessageContentBlocks": {
+                              "type": "string"
+                            },
+                            "toolInstructions": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "additionalInstructions",
+                            "coauthorEnabled",
+                            "customInstructions",
+                            "gitCommitTrailerInstructions",
+                            "githubMcpUserOverride",
+                            "hasCanvasRenderer",
+                            "hasContentExclusion",
+                            "hasInteractiveMode",
+                            "hasSystemNotifications",
+                            "hfmaxQuestionGuidance",
+                            "organizationCustomInstructions",
+                            "selectedAgentInstructions",
+                            "stablePromptPrefixArm",
+                            "subagentModelPreferences",
+                            "systemMessageContent",
+                            "systemMessageContentBlocks",
+                            "toolInstructions",
+                            "version"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "system_text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "contributions",
+                        "labels",
+                        "semantic_inputs",
+                        "system_text"
+                      ],
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "byok:chat_completions:mock-model"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "conversation",
+                "lastActiveModel",
+                "models",
+                "pendingRewriteSources",
+                "prefixes"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "totalNanoAiu": {
+            "type": "number"
+          },
+          "totalPremiumRequests": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "modelCacheState",
+          "promptCacheBreakState",
+          "totalNanoAiu",
+          "totalPremiumRequests"
+        ],
+        "additionalProperties": true
+      },
+      "id": {
+        "type": "string"
+      },
+      "parentId": {
+        "type": "string"
+      },
+      "timestamp": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "data",
+      "id",
+      "parentId",
+      "timestamp"
+    ],
+    "additionalProperties": true
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "data": {
+        "type": "object",
+        "properties": {
+          "modelCacheState": {
+            "type": "array"
+          },
+          "promptCacheBreakState": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "conversation": {
+                  "type": "string"
+                },
+                "lastActiveModel": {
+                  "type": "string",
+                  "enum": [
+                    "mock-model"
+                  ]
+                },
+                "models": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "pendingRewriteSources": {
+                  "type": "array"
+                },
+                "prefixes": {
+                  "type": "object",
+                  "properties": {
+                    "byok:chat_completions:mock-model": {
+                      "type": "object",
+                      "properties": {
+                        "contributions": {
+                          "type": "object",
+                          "properties": {
+                            "system:code_change_instructions": {
+                              "type": "string"
+                            },
+                            "system:customized_identity_preamble": {
+                              "type": "string"
+                            },
+                            "system:dynamic_guidelines": {
+                              "type": "string"
+                            },
+                            "system:environment_context": {
+                              "type": "string"
+                            },
+                            "system:environment_limitations": {
+                              "type": "string"
+                            },
+                            "system:final_instructions": {
+                              "type": "string"
+                            },
+                            "system:git_commit_trailer": {
+                              "type": "string"
+                            },
+                            "system:identity_task_instructions": {
+                              "type": "string"
+                            },
+                            "system:interaction_mode": {
+                              "type": "string"
+                            },
+                            "system:model_information": {
+                              "type": "string"
+                            },
+                            "system:search_and_delegation": {
+                              "type": "string"
+                            },
+                            "system:system_notifications": {
+                              "type": "string"
+                            },
+                            "system:tone_and_style": {
+                              "type": "string"
+                            },
+                            "system:tool_efficiency": {
+                              "type": "string"
+                            },
+                            "system:tool_instructions": {
+                              "type": "string"
+                            },
+                            "system:tool_intro": {
+                              "type": "string"
+                            },
+                            "system:version_information": {
+                              "type": "string"
+                            },
+                            "system:workspace_context": {
+                              "type": "string"
+                            },
+                            "system.layout": {
+                              "type": "string"
+                            },
+                            "system.wire": {
+                              "type": "string"
+                            },
+                            "tool:00e48db34ccb": {
+                              "type": "string"
+                            },
+                            "tool:0ebb429fa86d": {
+                              "type": "string"
+                            },
+                            "tool:262121c5372b": {
+                              "type": "string"
+                            },
+                            "tool:28c2dec15a9b": {
+                              "type": "string"
+                            },
+                            "tool:2bcb43cbc8f6": {
+                              "type": "string"
+                            },
+                            "tool:30a772f30a18": {
+                              "type": "string"
+                            },
+                            "tool:37d2b12d5d9a": {
+                              "type": "string"
+                            },
+                            "tool:4ec7c53222c8": {
+                              "type": "string"
+                            },
+                            "tool:502832c127c9": {
+                              "type": "string"
+                            },
+                            "tool:5040218d7365": {
+                              "type": "string"
+                            },
+                            "tool:6775ed68b464": {
+                              "type": "string"
+                            },
+                            "tool:6d723e9b3718": {
+                              "type": "string"
+                            },
+                            "tool:6f1d832dc49f": {
+                              "type": "string"
+                            },
+                            "tool:774f08219297": {
+                              "type": "string"
+                            },
+                            "tool:96d4abcf0f2a": {
+                              "type": "string"
+                            },
+                            "tool:9c53c074d7ac": {
+                              "type": "string"
+                            },
+                            "tool:f9aaca61f315": {
+                              "type": "string"
+                            },
+                            "tool:fa8847b0c331": {
+                              "type": "string"
+                            },
+                            "tool:faefbbbf05cb": {
+                              "type": "string"
+                            },
+                            "tools.order": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "system.layout",
+                            "system.wire",
+                            "system:code_change_instructions",
+                            "system:customized_identity_preamble",
+                            "system:dynamic_guidelines",
+                            "system:environment_context",
+                            "system:environment_limitations",
+                            "system:final_instructions",
+                            "system:git_commit_trailer",
+                            "system:identity_task_instructions",
+                            "system:interaction_mode",
+                            "system:model_information",
+                            "system:search_and_delegation",
+                            "system:system_notifications",
+                            "system:tone_and_style",
+                            "system:tool_efficiency",
+                            "system:tool_instructions",
+                            "system:tool_intro",
+                            "system:version_information",
+                            "system:workspace_context",
+                            "tool:00e48db34ccb",
+                            "tool:0ebb429fa86d",
+                            "tool:262121c5372b",
+                            "tool:28c2dec15a9b",
+                            "tool:2bcb43cbc8f6",
+                            "tool:30a772f30a18",
+                            "tool:37d2b12d5d9a",
+                            "tool:4ec7c53222c8",
+                            "tool:502832c127c9",
+                            "tool:5040218d7365",
+                            "tool:6775ed68b464",
+                            "tool:6d723e9b3718",
+                            "tool:6f1d832dc49f",
+                            "tool:774f08219297",
+                            "tool:96d4abcf0f2a",
+                            "tool:9c53c074d7ac",
+                            "tool:f9aaca61f315",
+                            "tool:fa8847b0c331",
+                            "tool:faefbbbf05cb",
+                            "tools.order"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "labels": {
+                          "type": "object",
+                          "properties": {
+                            "tool:00e48db34ccb": {
+                              "type": "string"
+                            },
+                            "tool:0ebb429fa86d": {
+                              "type": "string"
+                            },
+                            "tool:262121c5372b": {
+                              "type": "string"
+                            },
+                            "tool:28c2dec15a9b": {
+                              "type": "string"
+                            },
+                            "tool:2bcb43cbc8f6": {
+                              "type": "string"
+                            },
+                            "tool:30a772f30a18": {
+                              "type": "string"
+                            },
+                            "tool:37d2b12d5d9a": {
+                              "type": "string"
+                            },
+                            "tool:4ec7c53222c8": {
+                              "type": "string"
+                            },
+                            "tool:502832c127c9": {
+                              "type": "string"
+                            },
+                            "tool:5040218d7365": {
+                              "type": "string"
+                            },
+                            "tool:6775ed68b464": {
+                              "type": "string"
+                            },
+                            "tool:6d723e9b3718": {
+                              "type": "string"
+                            },
+                            "tool:774f08219297": {
+                              "type": "string"
+                            },
+                            "tool:96d4abcf0f2a": {
+                              "type": "string"
+                            },
+                            "tool:9c53c074d7ac": {
+                              "type": "string"
+                            },
+                            "tool:f9aaca61f315": {
+                              "type": "string"
+                            },
+                            "tool:fa8847b0c331": {
+                              "type": "string"
+                            },
+                            "tool:faefbbbf05cb": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "tool:00e48db34ccb",
+                            "tool:0ebb429fa86d",
+                            "tool:262121c5372b",
+                            "tool:28c2dec15a9b",
+                            "tool:2bcb43cbc8f6",
+                            "tool:30a772f30a18",
+                            "tool:37d2b12d5d9a",
+                            "tool:4ec7c53222c8",
+                            "tool:502832c127c9",
+                            "tool:5040218d7365",
+                            "tool:6775ed68b464",
+                            "tool:6d723e9b3718",
+                            "tool:774f08219297",
+                            "tool:96d4abcf0f2a",
+                            "tool:9c53c074d7ac",
+                            "tool:f9aaca61f315",
+                            "tool:fa8847b0c331",
+                            "tool:faefbbbf05cb"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "semantic_inputs": {
+                          "type": "object",
+                          "properties": {
+                            "additionalInstructions": {
+                              "type": "string"
+                            },
+                            "coauthorEnabled": {
+                              "type": "string"
+                            },
+                            "customInstructions": {
+                              "type": "string"
+                            },
+                            "gitCommitTrailerInstructions": {
+                              "type": "string"
+                            },
+                            "githubMcpUserOverride": {
+                              "type": "string"
+                            },
+                            "hasCanvasRenderer": {
+                              "type": "string"
+                            },
+                            "hasContentExclusion": {
+                              "type": "string"
+                            },
+                            "hasInteractiveMode": {
+                              "type": "string"
+                            },
+                            "hasSystemNotifications": {
+                              "type": "string"
+                            },
+                            "hfmaxQuestionGuidance": {
+                              "type": "string"
+                            },
+                            "organizationCustomInstructions": {
+                              "type": "string"
+                            },
+                            "selectedAgentInstructions": {
+                              "type": "string"
+                            },
+                            "stablePromptPrefixArm": {
+                              "type": "string"
+                            },
+                            "subagentModelPreferences": {
+                              "type": "string"
+                            },
+                            "systemMessageContent": {
+                              "type": "string"
+                            },
+                            "systemMessageContentBlocks": {
+                              "type": "string"
+                            },
+                            "toolInstructions": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "additionalInstructions",
+                            "coauthorEnabled",
+                            "customInstructions",
+                            "gitCommitTrailerInstructions",
+                            "githubMcpUserOverride",
+                            "hasCanvasRenderer",
+                            "hasContentExclusion",
+                            "hasInteractiveMode",
+                            "hasSystemNotifications",
+                            "hfmaxQuestionGuidance",
+                            "organizationCustomInstructions",
+                            "selectedAgentInstructions",
+                            "stablePromptPrefixArm",
+                            "subagentModelPreferences",
+                            "systemMessageContent",
+                            "systemMessageContentBlocks",
+                            "toolInstructions",
+                            "version"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "system_text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "contributions",
+                        "labels",
+                        "semantic_inputs",
+                        "system_text"
+                      ],
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "byok:chat_completions:mock-model"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "conversation",
+                "lastActiveModel",
+                "models",
+                "pendingRewriteSources",
+                "prefixes"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "totalNanoAiu": {
+            "type": "number"
+          },
+          "totalPremiumRequests": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "modelCacheState",
+          "promptCacheBreakState",
+          "totalNanoAiu",
+          "totalPremiumRequests"
+        ],
+        "additionalProperties": true
+      },
+      "id": {
+        "type": "string"
+      },
+      "parentId": {
+        "type": "string"
+      },
+      "timestamp": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "session.usage_checkpoint"
+        ]
+      }
+    },
+    "required": [
+      "data",
+      "id",
+      "parentId",
+      "timestamp",
+      "type"
+    ],
+    "additionalProperties": true
+  },
+  "schemaFidelity": {
+    "payload": "structural",
+    "carrier": "structural",
+    "limitations": [
+      "Rosetta retains observed/writer field types and requiredness, but its shape algebra intentionally omits some native validation constraints."
+    ]
+  },
+  "evidence": {
+    "existence": [
+      "copilot-rosetta-observed"
+    ],
+    "shape": [
+      "copilot-rosetta-observed"
+    ],
+    "carrier": [
+      "copilot-rosetta-observed"
+    ]
+  },
+  "confidence": "verified-headless",
+  "notes": "<farm>/stdout*.jsonl; 5 retained observation(s) in the 1.0.125 sources; source evidence: fixture."
+}

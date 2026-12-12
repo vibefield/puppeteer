@@ -1,0 +1,159 @@
+{
+  "surface": "hermes",
+  "surfaceVersion": "1.0.3",
+  "event": "i18n.catalog",
+  "channel": "tui-gateway",
+  "channels": ["tui-gateway"],
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "trigger": "Pack + overlay messages for one language and surface; the renderer merges them over its bundled catalog.",
+  "payloadSchema": {
+    "$ref": "#/$defs/I18nCatalogParams",
+    "$defs": {
+      "I18nCatalogParams": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "surface": {
+            "$ref": "#/$defs/LocaleSurface",
+            "default": "core"
+          }
+        },
+        "required": ["lang"],
+        "title": "I18nCatalogParams",
+        "type": "object"
+      },
+      "LocaleSurface": {
+        "enum": ["core", "tui", "desktop"],
+        "title": "LocaleSurface",
+        "type": "string"
+      }
+    }
+  },
+  "resultSchema": {
+    "$ref": "#/$defs/I18nCatalogResult",
+    "$defs": {
+      "I18nCatalogResult": {
+        "additionalProperties": false,
+        "description": "``messages`` is ONLY the pack + user-overlay layer for that surface (flat dotted keys); the\nclient merges it over its bundled ``en``/``<lang>``. ``lang`` is the canonical id the request\nresolved to (``pt-BR`` → ``pt-br``; an unknown id resolves to ``en`` with an empty layer).",
+        "properties": {
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "messages": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Messages",
+            "type": "object"
+          },
+          "surface": {
+            "$ref": "#/$defs/LocaleSurface"
+          }
+        },
+        "required": ["lang", "surface", "messages"],
+        "title": "I18nCatalogResult",
+        "type": "object"
+      },
+      "LocaleSurface": {
+        "enum": ["core", "tui", "desktop"],
+        "title": "LocaleSurface",
+        "type": "string"
+      }
+    }
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "direction": {
+        "type": "string",
+        "enum": ["client"]
+      },
+      "jsonrpc": {
+        "type": "string",
+        "enum": ["2.0"]
+      },
+      "id": {
+        "type": "string"
+      },
+      "method": {
+        "type": "string",
+        "enum": ["i18n.catalog"]
+      },
+      "params": {
+        "$ref": "#/$defs/I18nCatalogParams"
+      }
+    },
+    "required": ["direction", "jsonrpc", "id", "method", "params"],
+    "$defs": {
+      "I18nCatalogParams": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "surface": {
+            "$ref": "#/$defs/LocaleSurface",
+            "default": "core"
+          }
+        },
+        "required": ["lang"],
+        "title": "I18nCatalogParams",
+        "type": "object"
+      },
+      "LocaleSurface": {
+        "enum": ["core", "tui", "desktop"],
+        "title": "LocaleSurface",
+        "type": "string"
+      }
+    }
+  },
+  "recordChannel": "tui-gateway",
+  "evidence": {
+    "existence": ["hermes-generated-contract"],
+    "shape": ["hermes-generated-contract"],
+    "result": ["hermes-generated-contract"],
+    "carrier": ["hermes-generated-contract"]
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "result": "exact",
+    "carrier": "structural",
+    "limitations": [
+      "Contract models are enforced at dispatch for unknown params keys only; production logs, rather than rejects, a result or payload that violates its model, so runtime captures remain the occurrence authority.",
+      "OpenModel payloads (additionalProperties true) admit producer-owned fields that the contract does not enumerate.",
+      "Contract declarations establish legal shape and existence, not runtime reachability.",
+      "The carrier is the JSON-RPC frame as the stdio census records it; the census marks its own outbound frames with direction \"client\"."
+    ]
+  },
+  "confidence": "unverified"
+}

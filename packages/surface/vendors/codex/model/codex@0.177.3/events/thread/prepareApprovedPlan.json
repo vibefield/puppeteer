@@ -1,0 +1,109 @@
+{
+  "surface": "codex",
+  "surfaceVersion": "0.177.3",
+  "event": "thread/prepareApprovedPlan",
+  "channel": "appserver",
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "payloadSchema": {
+    "description": "Prepare an approved plan for the first turn of a fresh thread.",
+    "properties": {
+      "attachmentPath": {
+        "description": "Absolute path to the optional app-server copy of the plan.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "markdown": {
+        "type": "string"
+      },
+      "threadId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "markdown",
+      "threadId"
+    ],
+    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "recordSchema": {
+    "properties": {
+      "id": {
+        "$ref": "#/$defs/RequestId"
+      },
+      "method": {
+        "enum": [
+          "thread/prepareApprovedPlan"
+        ],
+        "title": "Thread/prepareApprovedPlanRequestMethod",
+        "type": "string"
+      },
+      "params": {
+        "$ref": "#/$defs/ThreadPrepareApprovedPlanParams"
+      }
+    },
+    "required": [
+      "id",
+      "method",
+      "params"
+    ],
+    "title": "Thread/prepareApprovedPlanRequest",
+    "type": "object",
+    "$defs": {
+      "RequestId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "type": "integer"
+          }
+        ]
+      },
+      "ThreadPrepareApprovedPlanParams": {
+        "description": "Prepare an approved plan for the first turn of a fresh thread.",
+        "properties": {
+          "attachmentPath": {
+            "description": "Absolute path to the optional app-server copy of the plan.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "markdown": {
+            "type": "string"
+          },
+          "threadId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "markdown",
+          "threadId"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "carrier": "exact"
+  },
+  "evidence": {
+    "existence": [
+      "codex-generated-schema"
+    ],
+    "shape": [
+      "codex-generated-schema"
+    ],
+    "carrier": [
+      "codex-generated-schema"
+    ]
+  },
+  "confidence": "unverified"
+}

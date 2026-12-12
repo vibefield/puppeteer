@@ -1,0 +1,649 @@
+{
+  "projection": "native transcript record types, key sets, and volume only",
+  "session": {
+    "files": 2,
+    "rows": 221,
+    "bytes": 490444,
+    "unparsed": 0,
+    "types": {
+      "agent-name": {
+        "rows": 8,
+        "bytes": 928,
+        "keys": [
+          "agentName",
+          "sessionId",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 8,
+        "withoutTimestamp": 8
+      },
+      "api-request": {
+        "rows": 15,
+        "bytes": 16444,
+        "keys": [
+          "base",
+          "cacheControl",
+          "echoWireToolInputs",
+          "id",
+          "keep",
+          "params",
+          "querySource",
+          "requestDigest",
+          "sessionId",
+          "shapeHash",
+          "tail",
+          "thread",
+          "timestamp",
+          "type",
+          "version"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 15,
+        "withoutTimestamp": 0
+      },
+      "api-request-blob": {
+        "rows": 20,
+        "bytes": 38847,
+        "keys": [
+          "hash",
+          "message",
+          "sessionId",
+          "type"
+        ],
+        "messageKeys": [
+          "content",
+          "output_config",
+          "role"
+        ],
+        "roles": [
+          "assistant",
+          "system",
+          "user"
+        ],
+        "contentTypes": [
+          "<string>",
+          "text",
+          "tool_result"
+        ],
+        "turnOrigins": [],
+        "withoutUuid": 20,
+        "withoutTimestamp": 20
+      },
+      "api-request-shape": {
+        "rows": 2,
+        "bytes": 107901,
+        "keys": [
+          "sessionId",
+          "shape",
+          "shapeHash",
+          "timestamp",
+          "type",
+          "version"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 2,
+        "withoutTimestamp": 0
+      },
+      "assistant": {
+        "rows": 15,
+        "bytes": 18858,
+        "keys": [
+          "apiBlockIndex",
+          "attributionSkill",
+          "cwd",
+          "effort",
+          "entrypoint",
+          "gitBranch",
+          "isSidechain",
+          "madeBy",
+          "message",
+          "parentUuid",
+          "perTurnEffort",
+          "promptCacheRequested",
+          "requestRef",
+          "requestedModel",
+          "sessionId",
+          "session_id",
+          "slug",
+          "timestamp",
+          "toolInputStreamMs",
+          "type",
+          "userType",
+          "uuid",
+          "version"
+        ],
+        "messageKeys": [
+          "content",
+          "id",
+          "model",
+          "role",
+          "stop_details",
+          "stop_reason",
+          "stop_sequence",
+          "type",
+          "usage"
+        ],
+        "roles": [
+          "assistant"
+        ],
+        "contentTypes": [
+          "text",
+          "tool_use"
+        ],
+        "turnOrigins": [],
+        "withoutUuid": 0,
+        "withoutTimestamp": 0
+      },
+      "atis-latch": {
+        "rows": 8,
+        "bytes": 656,
+        "keys": [
+          "atis",
+          "sessionId",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 8,
+        "withoutTimestamp": 8
+      },
+      "attachment": {
+        "rows": 43,
+        "bytes": 257930,
+        "keys": [
+          "attachment",
+          "cwd",
+          "entrypoint",
+          "gitBranch",
+          "isSidechain",
+          "parentUuid",
+          "rendered",
+          "renderedBesideToolResult",
+          "renderedRole",
+          "sessionId",
+          "session_id",
+          "slug",
+          "timestamp",
+          "type",
+          "userType",
+          "uuid",
+          "version"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 0,
+        "withoutTimestamp": 0
+      },
+      "cost-state": {
+        "rows": 5,
+        "bytes": 2851,
+        "keys": [
+          "hasUnknownModelCost",
+          "modelUsage",
+          "sessionId",
+          "startTime",
+          "totalAPIDuration",
+          "totalAPIDurationWithoutRetries",
+          "totalCostUSD",
+          "totalDuration",
+          "totalLinesAdded",
+          "totalLinesRemoved",
+          "totalToolDuration",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 5,
+        "withoutTimestamp": 5
+      },
+      "custom-title": {
+        "rows": 8,
+        "bytes": 960,
+        "keys": [
+          "customTitle",
+          "sessionId",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 8,
+        "withoutTimestamp": 8
+      },
+      "file-history-delta": {
+        "rows": 1,
+        "bytes": 336,
+        "keys": [
+          "backup",
+          "messageId",
+          "snapshotMessageId",
+          "timestamp",
+          "trackingPath",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 1,
+        "withoutTimestamp": 0
+      },
+      "file-history-snapshot": {
+        "rows": 14,
+        "bytes": 4340,
+        "keys": [
+          "isSnapshotUpdate",
+          "messageId",
+          "snapshot",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 14,
+        "withoutTimestamp": 14
+      },
+      "last-prompt": {
+        "rows": 8,
+        "bytes": 1229,
+        "keys": [
+          "lastPrompt",
+          "leafUuid",
+          "sessionId",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 8,
+        "withoutTimestamp": 8
+      },
+      "mode": {
+        "rows": 8,
+        "bytes": 656,
+        "keys": [
+          "mode",
+          "sessionId",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 8,
+        "withoutTimestamp": 8
+      },
+      "permission-mode": {
+        "rows": 7,
+        "bytes": 728,
+        "keys": [
+          "permissionMode",
+          "sessionId",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 7,
+        "withoutTimestamp": 7
+      },
+      "queue-operation": {
+        "rows": 2,
+        "bytes": 998,
+        "keys": [
+          "content",
+          "operation",
+          "sessionId",
+          "timestamp",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 2,
+        "withoutTimestamp": 0
+      },
+      "system": {
+        "rows": 21,
+        "bytes": 12356,
+        "keys": [
+          "commandRun",
+          "compactMetadata",
+          "content",
+          "cwd",
+          "durationMs",
+          "entrypoint",
+          "failedHookErrorIndexes",
+          "gitBranch",
+          "hasOutput",
+          "hookAdditionalContext",
+          "hookCount",
+          "hookErrors",
+          "hookInfos",
+          "isMeta",
+          "isSidechain",
+          "level",
+          "logicalParentUuid",
+          "messageCount",
+          "parentUuid",
+          "pendingBackgroundAgentCount",
+          "preventedContinuation",
+          "sessionId",
+          "session_id",
+          "slug",
+          "stopReason",
+          "subtype",
+          "timestamp",
+          "toolUseID",
+          "type",
+          "userType",
+          "uuid",
+          "version"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 0,
+        "withoutTimestamp": 0
+      },
+      "tools-used": {
+        "rows": 6,
+        "bytes": 627,
+        "keys": [
+          "sessionId",
+          "tools",
+          "type"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 6,
+        "withoutTimestamp": 6
+      },
+      "user": {
+        "rows": 30,
+        "bytes": 23799,
+        "keys": [
+          "cwd",
+          "entrypoint",
+          "gitBranch",
+          "isCompactSummary",
+          "isMeta",
+          "isSidechain",
+          "isVisibleInTranscriptOnly",
+          "message",
+          "origin",
+          "parentUuid",
+          "permissionDecision",
+          "permissionMode",
+          "promptId",
+          "promptSource",
+          "queueSkipAttachments",
+          "repeatsCompactSummary",
+          "rowSource",
+          "sandboxed",
+          "sentAtMs",
+          "sessionId",
+          "session_id",
+          "slug",
+          "sourceToolAssistantUUID",
+          "timestamp",
+          "toolDenialBeforeRun",
+          "toolDenialKind",
+          "toolUseResult",
+          "turnCompanion",
+          "turnOrigin",
+          "turnPosition",
+          "type",
+          "userType",
+          "uuid",
+          "version"
+        ],
+        "messageKeys": [
+          "content",
+          "role"
+        ],
+        "roles": [
+          "user"
+        ],
+        "contentTypes": [
+          "<string>",
+          "text",
+          "tool_result"
+        ],
+        "turnOrigins": [
+          "human",
+          "task_notification"
+        ],
+        "withoutUuid": 0,
+        "withoutTimestamp": 0
+      }
+    }
+  },
+  "subagent": {
+    "files": 1,
+    "rows": 15,
+    "bytes": 128423,
+    "unparsed": 0,
+    "types": {
+      "api-request": {
+        "rows": 1,
+        "bytes": 1011,
+        "keys": [
+          "agentId",
+          "cacheControl",
+          "echoWireToolInputs",
+          "id",
+          "keep",
+          "params",
+          "querySource",
+          "requestDigest",
+          "sessionId",
+          "shapeHash",
+          "tail",
+          "thread",
+          "timestamp",
+          "type",
+          "version"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 1,
+        "withoutTimestamp": 0
+      },
+      "api-request-blob": {
+        "rows": 1,
+        "bytes": 9317,
+        "keys": [
+          "agentId",
+          "hash",
+          "message",
+          "sessionId",
+          "type"
+        ],
+        "messageKeys": [
+          "content",
+          "role"
+        ],
+        "roles": [
+          "user"
+        ],
+        "contentTypes": [
+          "text"
+        ],
+        "turnOrigins": [],
+        "withoutUuid": 1,
+        "withoutTimestamp": 1
+      },
+      "api-request-shape": {
+        "rows": 1,
+        "bytes": 33966,
+        "keys": [
+          "agentId",
+          "sessionId",
+          "shape",
+          "shapeHash",
+          "timestamp",
+          "type",
+          "version"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 1,
+        "withoutTimestamp": 0
+      },
+      "assistant": {
+        "rows": 1,
+        "bytes": 1216,
+        "keys": [
+          "agentId",
+          "apiBlockIndex",
+          "attributionAgent",
+          "cwd",
+          "entrypoint",
+          "gitBranch",
+          "isSidechain",
+          "madeBy",
+          "message",
+          "parentUuid",
+          "perTurnEffort",
+          "promptCacheRequested",
+          "requestRef",
+          "requestedModel",
+          "sessionId",
+          "timestamp",
+          "type",
+          "userType",
+          "uuid",
+          "version"
+        ],
+        "messageKeys": [
+          "content",
+          "id",
+          "model",
+          "role",
+          "stop_details",
+          "stop_reason",
+          "stop_sequence",
+          "type",
+          "usage"
+        ],
+        "roles": [
+          "assistant"
+        ],
+        "contentTypes": [
+          "text"
+        ],
+        "turnOrigins": [],
+        "withoutUuid": 0,
+        "withoutTimestamp": 0
+      },
+      "attachment": {
+        "rows": 10,
+        "bytes": 82447,
+        "keys": [
+          "agentId",
+          "attachment",
+          "cwd",
+          "entrypoint",
+          "gitBranch",
+          "isSidechain",
+          "parentUuid",
+          "rendered",
+          "renderedBesideToolResult",
+          "renderedRole",
+          "sessionId",
+          "timestamp",
+          "type",
+          "userType",
+          "uuid",
+          "version"
+        ],
+        "messageKeys": [],
+        "roles": [],
+        "contentTypes": [],
+        "turnOrigins": [],
+        "withoutUuid": 0,
+        "withoutTimestamp": 0
+      },
+      "user": {
+        "rows": 1,
+        "bytes": 466,
+        "keys": [
+          "agentId",
+          "cwd",
+          "entrypoint",
+          "gitBranch",
+          "isSidechain",
+          "message",
+          "parentUuid",
+          "promptId",
+          "rowSource",
+          "sessionId",
+          "timestamp",
+          "type",
+          "userType",
+          "uuid",
+          "version"
+        ],
+        "messageKeys": [
+          "content",
+          "role"
+        ],
+        "roles": [
+          "user"
+        ],
+        "contentTypes": [
+          "<string>"
+        ],
+        "turnOrigins": [],
+        "withoutUuid": 0,
+        "withoutTimestamp": 0
+      }
+    }
+  },
+  "subagentMeta": {
+    "files": 2,
+    "keys": [
+      "agentType",
+      "description",
+      "finished",
+      "isBuiltIn",
+      "launchedWithDefaults",
+      "model",
+      "modelNotNamed",
+      "pickedEffortModel",
+      "requestNonInteractive",
+      "requestShape",
+      "spawnDepth",
+      "toolUseId"
+    ]
+  }
+}

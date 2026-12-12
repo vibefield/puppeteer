@@ -1,4 +1,38 @@
-# Kimi Code 2.4.1 Surface baseline candidate
+# Kimi Code 2.10.0 candidate
+
+The official Linux x64 release executable reported `2.10.0` and had SHA-256
+`065a41113b5d7f917e3a9d67314d0ba3620f79fcfd9b2ed29071293918083b14`.
+The upstream zip matched the GitHub release digest. Source at
+`1597e9c3553f7e1cebbf534717275237f39da741` pins 68 persisted record
+types, two supplemental undo records and 20 hooks. On 2026-12-12, the isolated
+print-mode census used a loopback provider for all twelve scenarios. Replay
+validated 385 redacted native records, including a two-invocation resume.
+
+- Wire format 1.5 now includes `min_protocol_version`. The captured journals
+  open with `environment.set_binding`, then the change snapshot and profile.
+  They no longer interleave the old engine journal.
+- A blocked submission now writes `turn.prompt` before `prompt.completed`
+  with reason `blocked`. No model step or terminal turn follows. The adapter
+  removes that prompt by ID so the next turn receives its own text.
+- These journals omit `llm.request`. The adapter and monitor recover the
+  observed reply model from `turn.ended.replyModel`. Prediction requests and
+  usage do not update foreground model, effort or context. The source makes
+  `inputCacheRead` optional, and occupancy remains unknown when it is missing.
+- A retried 429 and malformed stream each made two provider requests within
+  one journaled step. Interrupts produced `turn.cancel`, an interrupted
+  `step.end` and a cancelled `turn.ended`. The removed `turn.step.*` events
+  are still tolerated in older logs.
+- Session state and index joins, permission mode, foreground child mirrors
+  and tool call IDs remain compatible. The CLI hides the `server` command
+  but still routes it to the web server.
+
+The Linux x64 native TUI passed first launch, prompt submission, durable
+session replay and resume with the same executable and an isolated loopback
+provider. The [interaction survey](../../../adapter-kimi/src/test-support/fixtures/native-interactions/README.md)
+also covered manual permission allow and deny, a question with review, and
+Escape. Protected cross-platform promotion remains pending.
+
+## Historical findings for Kimi Code 2.4.1
 
 Captured 2026-11-03 UTC with the official linux-x64 release executable
 (`kimi-code-linux-x64.zip`, extracted `kimi`) reporting `2.4.1`, SHA-256

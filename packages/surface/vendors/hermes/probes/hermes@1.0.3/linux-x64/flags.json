@@ -1,0 +1,28 @@
+{
+  "visibleHelpOptions": {
+    "--tui": true,
+    "--cli": true,
+    "--resume": true,
+    "--continue": true,
+    "--worktree": true,
+    "--yolo": true,
+    "--ignore-user-config": true,
+    "--ignore-rules": true,
+    "--safe-mode": true,
+    "--version": true
+  },
+  "visibleSubcommands": {
+    "chat": true,
+    "acp": true,
+    "sessions": true,
+    "dashboard": true
+  },
+  "rejectedOptionProbe": {
+    "args": [
+      "--definitely-not-a-hermes-option"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "usage: hermes [-h] [--version] [-z PROMPT] [--usage-file PATH]\n              [--cpu-profile PATH] [-m MODEL] [--provider PROVIDER]\n              [--reasoning LEVEL] [-t TOOLSETS] [--resume SESSION]\n              [--no-restore-cwd] [--in DIR] [--continue [SESSION_NAME]]\n              [--worktree] [--accept-hooks] [--skills SKILLS] [--yolo]\n              [--pass-session-id] [--checkpoints] [--ignore-user-config]\n              [--ignore-rules] [--safe-mode] [--tui] [--native] [--cli]\n              [--dev]\n              <command> ...\nhermes: error: unrecognized arguments: --definitely-not-a-hermes-option"
+  }
+}

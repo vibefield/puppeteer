@@ -1,0 +1,2780 @@
+{
+  "format": "rosetta-groundtruth/1",
+  "agent": "pi",
+  "agent_version": "1.10.0",
+  "evidence": "fixture",
+  "generator": "tools.groundtruth farm 1",
+  "data_root": "~/.pi",
+  "streams": [
+    {
+      "id": "session",
+      "glob": "agent/sessions/*/*.jsonl",
+      "file_format": "jsonl",
+      "discipline": "append_only",
+      "evidence": "fixture",
+      "notes": "JSONL with versioned SessionHeader first line (v1 linear → v2 tree → v3 current). 0.84.3 fixtures: session (parentSession on --fork), session_info (--name), model_change, thinking_level_change, message (user/assistant/toolResult, stopReason=error). Auto-compaction did not fire under a 1024-token mock window; compaction/branch_summary/custom/label remain writer-source (research) until a scenario writes them. 1.5.0 fixtures add role=system message entries (base prompt, sections, toolsAdded) and compaction.systemMessage; usage and context_edit entries are writer-only. Writer types at this pin require compaction.firstKeptEntryId; retainedTail is documented but absent from session-manager.ts. parentId is string|null. Farm strips auth.json, npm/, git/, logs/, bin/.",
+      "discriminator": "type",
+      "record_types": {
+        "compaction": {
+          "observed": 1,
+          "shape": {
+            "kind": "object",
+            "fields": {
+              "details": {
+                "shape": {
+                  "kind": "object",
+                  "fields": {
+                    "modifiedFiles": {
+                      "shape": {
+                        "kind": "array"
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "readFiles": {
+                      "shape": {
+                        "kind": "array"
+                      },
+                      "required": true,
+                      "observed": 1
+                    }
+                  }
+                },
+                "required": true,
+                "observed": 1
+              },
+              "firstKeptEntryId": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "fromHook": {
+                "shape": {
+                  "kind": "boolean"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "id": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "parentId": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "summary": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "systemMessage": {
+                "shape": {
+                  "kind": "object",
+                  "fields": {
+                    "content": {
+                      "shape": {
+                        "kind": "string"
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "role": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "system": 1
+                        }
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "sections": {
+                      "shape": {
+                        "kind": "object",
+                        "fields": {
+                          "cwd": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "docs": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "model": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "preamble": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "rules": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "tools": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 1
+                          }
+                        }
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "timestamp": {
+                      "shape": {
+                        "kind": "number"
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "toolsAdded": {
+                      "shape": {
+                        "kind": "array",
+                        "items": {
+                          "kind": "object",
+                          "fields": {
+                            "constrainedSampling": {
+                              "shape": {
+                                "kind": "object",
+                                "fields": {
+                                  "strict": {
+                                    "shape": {
+                                      "kind": "string"
+                                    },
+                                    "required": true,
+                                    "observed": 4
+                                  },
+                                  "type": {
+                                    "shape": {
+                                      "kind": "string",
+                                      "values": {
+                                        "json_schema": 4
+                                      }
+                                    },
+                                    "required": true,
+                                    "observed": 4
+                                  }
+                                }
+                              },
+                              "required": true,
+                              "observed": 4
+                            },
+                            "description": {
+                              "shape": {
+                                "kind": "string"
+                              },
+                              "required": true,
+                              "observed": 4
+                            },
+                            "name": {
+                              "shape": {
+                                "kind": "string"
+                              },
+                              "required": true,
+                              "observed": 4
+                            },
+                            "parameters": {
+                              "shape": {
+                                "kind": "object",
+                                "fields": {
+                                  "properties": {
+                                    "shape": {
+                                      "kind": "object",
+                                      "fields": {
+                                        "command": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "string": 1
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 1
+                                        },
+                                        "content": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "string": 1
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 1
+                                        },
+                                        "edits": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              },
+                                              "items": {
+                                                "shape": {
+                                                  "kind": "object",
+                                                  "fields": {
+                                                    "properties": {
+                                                      "shape": {
+                                                        "kind": "object",
+                                                        "fields": {
+                                                          "newText": {
+                                                            "shape": {
+                                                              "kind": "object",
+                                                              "fields": {
+                                                                "description": {
+                                                                  "shape": {
+                                                                    "kind": "string"
+                                                                  },
+                                                                  "required": true,
+                                                                  "observed": 1
+                                                                },
+                                                                "type": {
+                                                                  "shape": {
+                                                                    "kind": "string",
+                                                                    "values": {
+                                                                      "string": 1
+                                                                    }
+                                                                  },
+                                                                  "required": true,
+                                                                  "observed": 1
+                                                                }
+                                                              }
+                                                            },
+                                                            "required": true,
+                                                            "observed": 1
+                                                          },
+                                                          "oldText": {
+                                                            "shape": {
+                                                              "kind": "object",
+                                                              "fields": {
+                                                                "description": {
+                                                                  "shape": {
+                                                                    "kind": "string"
+                                                                  },
+                                                                  "required": true,
+                                                                  "observed": 1
+                                                                },
+                                                                "type": {
+                                                                  "shape": {
+                                                                    "kind": "string",
+                                                                    "values": {
+                                                                      "string": 1
+                                                                    }
+                                                                  },
+                                                                  "required": true,
+                                                                  "observed": 1
+                                                                }
+                                                              }
+                                                            },
+                                                            "required": true,
+                                                            "observed": 1
+                                                          }
+                                                        }
+                                                      },
+                                                      "required": true,
+                                                      "observed": 1
+                                                    },
+                                                    "required": {
+                                                      "shape": {
+                                                        "kind": "array",
+                                                        "items": {
+                                                          "kind": "string"
+                                                        }
+                                                      },
+                                                      "required": true,
+                                                      "observed": 1
+                                                    },
+                                                    "type": {
+                                                      "shape": {
+                                                        "kind": "string",
+                                                        "values": {
+                                                          "object": 1
+                                                        }
+                                                      },
+                                                      "required": true,
+                                                      "observed": 1
+                                                    }
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "array": 1
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 1
+                                        },
+                                        "limit": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "number": 1
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 1
+                                        },
+                                        "offset": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "number": 1
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 1
+                                        },
+                                        "path": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 3
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "string": 3
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 3
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 3
+                                        },
+                                        "timeout": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "number": 1
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 1
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 1
+                                        }
+                                      }
+                                    },
+                                    "required": true,
+                                    "observed": 4
+                                  },
+                                  "required": {
+                                    "shape": {
+                                      "kind": "array",
+                                      "items": {
+                                        "kind": "string"
+                                      }
+                                    },
+                                    "required": true,
+                                    "observed": 4
+                                  },
+                                  "type": {
+                                    "shape": {
+                                      "kind": "string",
+                                      "values": {
+                                        "object": 4
+                                      }
+                                    },
+                                    "required": true,
+                                    "observed": 4
+                                  }
+                                }
+                              },
+                              "required": true,
+                              "observed": 4
+                            }
+                          }
+                        }
+                      },
+                      "required": true,
+                      "observed": 1
+                    }
+                  }
+                },
+                "required": true,
+                "observed": 1
+              },
+              "timestamp": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "tokensBefore": {
+                "shape": {
+                  "kind": "number"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "type": {
+                "shape": {
+                  "kind": "string",
+                  "values": {
+                    "compaction": 1
+                  }
+                },
+                "required": true,
+                "observed": 1
+              },
+              "usage": {
+                "shape": {
+                  "kind": "object",
+                  "fields": {
+                    "cacheRead": {
+                      "shape": {
+                        "kind": "number"
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "cacheWrite": {
+                      "shape": {
+                        "kind": "number"
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "cost": {
+                      "shape": {
+                        "kind": "object",
+                        "fields": {
+                          "cacheRead": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "cacheWrite": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "input": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "output": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "total": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 1
+                          },
+                          "totalFromProvider": {
+                            "shape": {
+                              "kind": "boolean"
+                            },
+                            "required": true,
+                            "observed": 1
+                          }
+                        }
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "input": {
+                      "shape": {
+                        "kind": "number"
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "output": {
+                      "shape": {
+                        "kind": "number"
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "reasoning": {
+                      "shape": {
+                        "kind": "number"
+                      },
+                      "required": true,
+                      "observed": 1
+                    },
+                    "totalTokens": {
+                      "shape": {
+                        "kind": "number"
+                      },
+                      "required": true,
+                      "observed": 1
+                    }
+                  }
+                },
+                "required": true,
+                "observed": 1
+              }
+            }
+          }
+        },
+        "message": {
+          "observed": 36,
+          "shape": {
+            "kind": "object",
+            "fields": {
+              "id": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 36
+              },
+              "message": {
+                "shape": {
+                  "kind": "object",
+                  "fields": {
+                    "api": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "openai-completions": 14
+                        }
+                      },
+                      "required": false,
+                      "observed": 14
+                    },
+                    "content": {
+                      "shape": {
+                        "kind": "any_of",
+                        "variants": [
+                          {
+                            "kind": "string"
+                          },
+                          {
+                            "kind": "array",
+                            "items": {
+                              "kind": "object",
+                              "fields": {
+                                "arguments": {
+                                  "shape": {
+                                    "kind": "object",
+                                    "fields": {
+                                      "command": {
+                                        "shape": {
+                                          "kind": "string"
+                                        },
+                                        "required": true,
+                                        "observed": 2
+                                      }
+                                    }
+                                  },
+                                  "required": false,
+                                  "observed": 2
+                                },
+                                "id": {
+                                  "shape": {
+                                    "kind": "string"
+                                  },
+                                  "required": false,
+                                  "observed": 2
+                                },
+                                "name": {
+                                  "shape": {
+                                    "kind": "string"
+                                  },
+                                  "required": false,
+                                  "observed": 2
+                                },
+                                "text": {
+                                  "shape": {
+                                    "kind": "string"
+                                  },
+                                  "required": false,
+                                  "observed": 26
+                                },
+                                "type": {
+                                  "shape": {
+                                    "kind": "string",
+                                    "values": {
+                                      "text": 26,
+                                      "toolCall": 2
+                                    }
+                                  },
+                                  "required": true,
+                                  "observed": 28
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "required": true,
+                      "observed": 36
+                    },
+                    "durationMs": {
+                      "shape": {
+                        "kind": "number"
+                      },
+                      "required": false,
+                      "observed": 16
+                    },
+                    "errorMessage": {
+                      "shape": {
+                        "kind": "string"
+                      },
+                      "required": false,
+                      "observed": 1
+                    },
+                    "isError": {
+                      "shape": {
+                        "kind": "boolean"
+                      },
+                      "required": false,
+                      "observed": 2
+                    },
+                    "model": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "mock-model": 14
+                        }
+                      },
+                      "required": false,
+                      "observed": 14
+                    },
+                    "provider": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "mock": 14
+                        }
+                      },
+                      "required": false,
+                      "observed": 14
+                    },
+                    "rawStopReason": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "content_filter": 1,
+                          "stop": 11,
+                          "tool_calls": 2
+                        }
+                      },
+                      "required": false,
+                      "observed": 14
+                    },
+                    "responseId": {
+                      "shape": {
+                        "kind": "string"
+                      },
+                      "required": false,
+                      "observed": 14
+                    },
+                    "role": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "assistant": 14,
+                          "system": 8,
+                          "toolResult": 2,
+                          "user": 12
+                        }
+                      },
+                      "required": true,
+                      "observed": 36
+                    },
+                    "sections": {
+                      "shape": {
+                        "kind": "object",
+                        "fields": {
+                          "cwd": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 8
+                          },
+                          "docs": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 8
+                          },
+                          "model": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 8
+                          },
+                          "preamble": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 8
+                          },
+                          "rules": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 8
+                          },
+                          "tools": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 8
+                          }
+                        }
+                      },
+                      "required": false,
+                      "observed": 8
+                    },
+                    "stopReason": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "error": 1,
+                          "stop": 11,
+                          "toolUse": 2
+                        }
+                      },
+                      "required": false,
+                      "observed": 14
+                    },
+                    "thinkingLevel": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "off": 14
+                        }
+                      },
+                      "required": false,
+                      "observed": 14
+                    },
+                    "timestamp": {
+                      "shape": {
+                        "kind": "number"
+                      },
+                      "required": true,
+                      "observed": 36
+                    },
+                    "toolCallId": {
+                      "shape": {
+                        "kind": "string"
+                      },
+                      "required": false,
+                      "observed": 2
+                    },
+                    "toolName": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "bash": 2
+                        }
+                      },
+                      "required": false,
+                      "observed": 2
+                    },
+                    "toolsAdded": {
+                      "shape": {
+                        "kind": "array",
+                        "items": {
+                          "kind": "object",
+                          "fields": {
+                            "constrainedSampling": {
+                              "shape": {
+                                "kind": "object",
+                                "fields": {
+                                  "strict": {
+                                    "shape": {
+                                      "kind": "string"
+                                    },
+                                    "required": true,
+                                    "observed": 26
+                                  },
+                                  "type": {
+                                    "shape": {
+                                      "kind": "string",
+                                      "values": {
+                                        "json_schema": 26
+                                      }
+                                    },
+                                    "required": true,
+                                    "observed": 26
+                                  }
+                                }
+                              },
+                              "required": true,
+                              "observed": 26
+                            },
+                            "description": {
+                              "shape": {
+                                "kind": "string"
+                              },
+                              "required": true,
+                              "observed": 26
+                            },
+                            "name": {
+                              "shape": {
+                                "kind": "string"
+                              },
+                              "required": true,
+                              "observed": 26
+                            },
+                            "parameters": {
+                              "shape": {
+                                "kind": "object",
+                                "fields": {
+                                  "properties": {
+                                    "shape": {
+                                      "kind": "object",
+                                      "fields": {
+                                        "command": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 8
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "string": 8
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 8
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 8
+                                        },
+                                        "content": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 6
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "string": 6
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 6
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 6
+                                        },
+                                        "edits": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 6
+                                              },
+                                              "items": {
+                                                "shape": {
+                                                  "kind": "object",
+                                                  "fields": {
+                                                    "properties": {
+                                                      "shape": {
+                                                        "kind": "object",
+                                                        "fields": {
+                                                          "newText": {
+                                                            "shape": {
+                                                              "kind": "object",
+                                                              "fields": {
+                                                                "description": {
+                                                                  "shape": {
+                                                                    "kind": "string"
+                                                                  },
+                                                                  "required": true,
+                                                                  "observed": 6
+                                                                },
+                                                                "type": {
+                                                                  "shape": {
+                                                                    "kind": "string",
+                                                                    "values": {
+                                                                      "string": 6
+                                                                    }
+                                                                  },
+                                                                  "required": true,
+                                                                  "observed": 6
+                                                                }
+                                                              }
+                                                            },
+                                                            "required": true,
+                                                            "observed": 6
+                                                          },
+                                                          "oldText": {
+                                                            "shape": {
+                                                              "kind": "object",
+                                                              "fields": {
+                                                                "description": {
+                                                                  "shape": {
+                                                                    "kind": "string"
+                                                                  },
+                                                                  "required": true,
+                                                                  "observed": 6
+                                                                },
+                                                                "type": {
+                                                                  "shape": {
+                                                                    "kind": "string",
+                                                                    "values": {
+                                                                      "string": 6
+                                                                    }
+                                                                  },
+                                                                  "required": true,
+                                                                  "observed": 6
+                                                                }
+                                                              }
+                                                            },
+                                                            "required": true,
+                                                            "observed": 6
+                                                          }
+                                                        }
+                                                      },
+                                                      "required": true,
+                                                      "observed": 6
+                                                    },
+                                                    "required": {
+                                                      "shape": {
+                                                        "kind": "array",
+                                                        "items": {
+                                                          "kind": "string"
+                                                        }
+                                                      },
+                                                      "required": true,
+                                                      "observed": 6
+                                                    },
+                                                    "type": {
+                                                      "shape": {
+                                                        "kind": "string",
+                                                        "values": {
+                                                          "object": 6
+                                                        }
+                                                      },
+                                                      "required": true,
+                                                      "observed": 6
+                                                    }
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 6
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "array": 6
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 6
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 6
+                                        },
+                                        "limit": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 6
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "number": 6
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 6
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 6
+                                        },
+                                        "offset": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 6
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "number": 6
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 6
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 6
+                                        },
+                                        "path": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 18
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "string": 18
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 18
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 18
+                                        },
+                                        "timeout": {
+                                          "shape": {
+                                            "kind": "object",
+                                            "fields": {
+                                              "description": {
+                                                "shape": {
+                                                  "kind": "string"
+                                                },
+                                                "required": true,
+                                                "observed": 8
+                                              },
+                                              "type": {
+                                                "shape": {
+                                                  "kind": "string",
+                                                  "values": {
+                                                    "number": 8
+                                                  }
+                                                },
+                                                "required": true,
+                                                "observed": 8
+                                              }
+                                            }
+                                          },
+                                          "required": false,
+                                          "observed": 8
+                                        }
+                                      }
+                                    },
+                                    "required": true,
+                                    "observed": 26
+                                  },
+                                  "required": {
+                                    "shape": {
+                                      "kind": "array",
+                                      "items": {
+                                        "kind": "string"
+                                      }
+                                    },
+                                    "required": true,
+                                    "observed": 26
+                                  },
+                                  "type": {
+                                    "shape": {
+                                      "kind": "string",
+                                      "values": {
+                                        "object": 26
+                                      }
+                                    },
+                                    "required": true,
+                                    "observed": 26
+                                  }
+                                }
+                              },
+                              "required": true,
+                              "observed": 26
+                            }
+                          }
+                        }
+                      },
+                      "required": false,
+                      "observed": 8
+                    },
+                    "usage": {
+                      "shape": {
+                        "kind": "object",
+                        "fields": {
+                          "cacheRead": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 14
+                          },
+                          "cacheWrite": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 14
+                          },
+                          "cost": {
+                            "shape": {
+                              "kind": "object",
+                              "fields": {
+                                "cacheRead": {
+                                  "shape": {
+                                    "kind": "number"
+                                  },
+                                  "required": true,
+                                  "observed": 14
+                                },
+                                "cacheWrite": {
+                                  "shape": {
+                                    "kind": "number"
+                                  },
+                                  "required": true,
+                                  "observed": 14
+                                },
+                                "input": {
+                                  "shape": {
+                                    "kind": "number"
+                                  },
+                                  "required": true,
+                                  "observed": 14
+                                },
+                                "output": {
+                                  "shape": {
+                                    "kind": "number"
+                                  },
+                                  "required": true,
+                                  "observed": 14
+                                },
+                                "total": {
+                                  "shape": {
+                                    "kind": "number"
+                                  },
+                                  "required": true,
+                                  "observed": 14
+                                },
+                                "totalFromProvider": {
+                                  "shape": {
+                                    "kind": "boolean"
+                                  },
+                                  "required": true,
+                                  "observed": 14
+                                }
+                              }
+                            },
+                            "required": true,
+                            "observed": 14
+                          },
+                          "input": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 14
+                          },
+                          "output": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 14
+                          },
+                          "reasoning": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 14
+                          },
+                          "totalTokens": {
+                            "shape": {
+                              "kind": "number"
+                            },
+                            "required": true,
+                            "observed": 14
+                          }
+                        }
+                      },
+                      "required": false,
+                      "observed": 14
+                    }
+                  }
+                },
+                "required": true,
+                "observed": 36
+              },
+              "parentId": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 36
+              },
+              "timestamp": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 36
+              },
+              "type": {
+                "shape": {
+                  "kind": "string",
+                  "values": {
+                    "message": 36
+                  }
+                },
+                "required": true,
+                "observed": 36
+              }
+            }
+          }
+        },
+        "model_change": {
+          "observed": 8,
+          "shape": {
+            "kind": "object",
+            "fields": {
+              "id": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 8
+              },
+              "modelId": {
+                "shape": {
+                  "kind": "string",
+                  "values": {
+                    "mock-model": 8
+                  }
+                },
+                "required": true,
+                "observed": 8
+              },
+              "parentId": {
+                "shape": {
+                  "kind": "any_of",
+                  "variants": [
+                    {
+                      "kind": "string"
+                    },
+                    {
+                      "kind": "null"
+                    }
+                  ]
+                },
+                "required": true,
+                "observed": 8
+              },
+              "provider": {
+                "shape": {
+                  "kind": "string",
+                  "values": {
+                    "mock": 8
+                  }
+                },
+                "required": true,
+                "observed": 8
+              },
+              "timestamp": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 8
+              },
+              "type": {
+                "shape": {
+                  "kind": "string",
+                  "values": {
+                    "model_change": 8
+                  }
+                },
+                "required": true,
+                "observed": 8
+              }
+            }
+          }
+        },
+        "session": {
+          "observed": 8,
+          "shape": {
+            "kind": "object",
+            "fields": {
+              "cwd": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 8
+              },
+              "id": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 8
+              },
+              "parentSession": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": false,
+                "observed": 1
+              },
+              "timestamp": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 8
+              },
+              "type": {
+                "shape": {
+                  "kind": "string",
+                  "values": {
+                    "session": 8
+                  }
+                },
+                "required": true,
+                "observed": 8
+              },
+              "version": {
+                "shape": {
+                  "kind": "number"
+                },
+                "required": true,
+                "observed": 8
+              }
+            }
+          }
+        },
+        "session_info": {
+          "observed": 1,
+          "shape": {
+            "kind": "object",
+            "fields": {
+              "id": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "name": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "parentId": {
+                "shape": {
+                  "kind": "null"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "timestamp": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 1
+              },
+              "type": {
+                "shape": {
+                  "kind": "string",
+                  "values": {
+                    "session_info": 1
+                  }
+                },
+                "required": true,
+                "observed": 1
+              }
+            }
+          }
+        },
+        "thinking_level_change": {
+          "observed": 8,
+          "shape": {
+            "kind": "object",
+            "fields": {
+              "id": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 8
+              },
+              "parentId": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 8
+              },
+              "thinkingLevel": {
+                "shape": {
+                  "kind": "string",
+                  "values": {
+                    "off": 8
+                  }
+                },
+                "required": true,
+                "observed": 8
+              },
+              "timestamp": {
+                "shape": {
+                  "kind": "string"
+                },
+                "required": true,
+                "observed": 8
+              },
+              "type": {
+                "shape": {
+                  "kind": "string",
+                  "values": {
+                    "thinking_level_change": 8
+                  }
+                },
+                "required": true,
+                "observed": 8
+              }
+            }
+          }
+        }
+      },
+      "facets": [
+        {
+          "id": "content-blocks",
+          "path": "message.message.content[]",
+          "discriminator": "type",
+          "record_types": {
+            "text": {
+              "observed": 26,
+              "shape": {
+                "kind": "object",
+                "fields": {
+                  "text": {
+                    "shape": {
+                      "kind": "string"
+                    },
+                    "required": true,
+                    "observed": 26
+                  },
+                  "type": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "text": 26
+                      }
+                    },
+                    "required": true,
+                    "observed": 26
+                  }
+                }
+              }
+            },
+            "toolCall": {
+              "observed": 2,
+              "shape": {
+                "kind": "object",
+                "fields": {
+                  "arguments": {
+                    "shape": {
+                      "kind": "object",
+                      "fields": {
+                        "command": {
+                          "shape": {
+                            "kind": "string"
+                          },
+                          "required": true,
+                          "observed": 2
+                        }
+                      }
+                    },
+                    "required": true,
+                    "observed": 2
+                  },
+                  "id": {
+                    "shape": {
+                      "kind": "string"
+                    },
+                    "required": true,
+                    "observed": 2
+                  },
+                  "name": {
+                    "shape": {
+                      "kind": "string"
+                    },
+                    "required": true,
+                    "observed": 2
+                  },
+                  "type": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "toolCall": 2
+                      }
+                    },
+                    "required": true,
+                    "observed": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "message-roles",
+          "path": "message.message (by role)",
+          "discriminator": "role",
+          "record_types": {
+            "assistant": {
+              "observed": 14,
+              "shape": {
+                "kind": "object",
+                "fields": {
+                  "api": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "openai-completions": 14
+                      }
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "content": {
+                    "shape": {
+                      "kind": "array",
+                      "items": {
+                        "kind": "object",
+                        "fields": {
+                          "arguments": {
+                            "shape": {
+                              "kind": "object",
+                              "fields": {
+                                "command": {
+                                  "shape": {
+                                    "kind": "string"
+                                  },
+                                  "required": true,
+                                  "observed": 2
+                                }
+                              }
+                            },
+                            "required": false,
+                            "observed": 2
+                          },
+                          "id": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": false,
+                            "observed": 2
+                          },
+                          "name": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": false,
+                            "observed": 2
+                          },
+                          "text": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": false,
+                            "observed": 12
+                          },
+                          "type": {
+                            "shape": {
+                              "kind": "string",
+                              "values": {
+                                "text": 12,
+                                "toolCall": 2
+                              }
+                            },
+                            "required": true,
+                            "observed": 14
+                          }
+                        }
+                      }
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "durationMs": {
+                    "shape": {
+                      "kind": "number"
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "errorMessage": {
+                    "shape": {
+                      "kind": "string"
+                    },
+                    "required": false,
+                    "observed": 1
+                  },
+                  "model": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "mock-model": 14
+                      }
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "provider": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "mock": 14
+                      }
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "rawStopReason": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "content_filter": 1,
+                        "stop": 11,
+                        "tool_calls": 2
+                      }
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "responseId": {
+                    "shape": {
+                      "kind": "string"
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "role": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "assistant": 14
+                      }
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "stopReason": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "error": 1,
+                        "stop": 11,
+                        "toolUse": 2
+                      }
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "thinkingLevel": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "off": 14
+                      }
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "timestamp": {
+                    "shape": {
+                      "kind": "number"
+                    },
+                    "required": true,
+                    "observed": 14
+                  },
+                  "usage": {
+                    "shape": {
+                      "kind": "object",
+                      "fields": {
+                        "cacheRead": {
+                          "shape": {
+                            "kind": "number"
+                          },
+                          "required": true,
+                          "observed": 14
+                        },
+                        "cacheWrite": {
+                          "shape": {
+                            "kind": "number"
+                          },
+                          "required": true,
+                          "observed": 14
+                        },
+                        "cost": {
+                          "shape": {
+                            "kind": "object",
+                            "fields": {
+                              "cacheRead": {
+                                "shape": {
+                                  "kind": "number"
+                                },
+                                "required": true,
+                                "observed": 14
+                              },
+                              "cacheWrite": {
+                                "shape": {
+                                  "kind": "number"
+                                },
+                                "required": true,
+                                "observed": 14
+                              },
+                              "input": {
+                                "shape": {
+                                  "kind": "number"
+                                },
+                                "required": true,
+                                "observed": 14
+                              },
+                              "output": {
+                                "shape": {
+                                  "kind": "number"
+                                },
+                                "required": true,
+                                "observed": 14
+                              },
+                              "total": {
+                                "shape": {
+                                  "kind": "number"
+                                },
+                                "required": true,
+                                "observed": 14
+                              },
+                              "totalFromProvider": {
+                                "shape": {
+                                  "kind": "boolean"
+                                },
+                                "required": true,
+                                "observed": 14
+                              }
+                            }
+                          },
+                          "required": true,
+                          "observed": 14
+                        },
+                        "input": {
+                          "shape": {
+                            "kind": "number"
+                          },
+                          "required": true,
+                          "observed": 14
+                        },
+                        "output": {
+                          "shape": {
+                            "kind": "number"
+                          },
+                          "required": true,
+                          "observed": 14
+                        },
+                        "reasoning": {
+                          "shape": {
+                            "kind": "number"
+                          },
+                          "required": true,
+                          "observed": 14
+                        },
+                        "totalTokens": {
+                          "shape": {
+                            "kind": "number"
+                          },
+                          "required": true,
+                          "observed": 14
+                        }
+                      }
+                    },
+                    "required": true,
+                    "observed": 14
+                  }
+                }
+              }
+            },
+            "system": {
+              "observed": 8,
+              "shape": {
+                "kind": "object",
+                "fields": {
+                  "content": {
+                    "shape": {
+                      "kind": "string"
+                    },
+                    "required": true,
+                    "observed": 8
+                  },
+                  "role": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "system": 8
+                      }
+                    },
+                    "required": true,
+                    "observed": 8
+                  },
+                  "sections": {
+                    "shape": {
+                      "kind": "object",
+                      "fields": {
+                        "cwd": {
+                          "shape": {
+                            "kind": "string"
+                          },
+                          "required": true,
+                          "observed": 8
+                        },
+                        "docs": {
+                          "shape": {
+                            "kind": "string"
+                          },
+                          "required": true,
+                          "observed": 8
+                        },
+                        "model": {
+                          "shape": {
+                            "kind": "string"
+                          },
+                          "required": true,
+                          "observed": 8
+                        },
+                        "preamble": {
+                          "shape": {
+                            "kind": "string"
+                          },
+                          "required": true,
+                          "observed": 8
+                        },
+                        "rules": {
+                          "shape": {
+                            "kind": "string"
+                          },
+                          "required": true,
+                          "observed": 8
+                        },
+                        "tools": {
+                          "shape": {
+                            "kind": "string"
+                          },
+                          "required": true,
+                          "observed": 8
+                        }
+                      }
+                    },
+                    "required": true,
+                    "observed": 8
+                  },
+                  "timestamp": {
+                    "shape": {
+                      "kind": "number"
+                    },
+                    "required": true,
+                    "observed": 8
+                  },
+                  "toolsAdded": {
+                    "shape": {
+                      "kind": "array",
+                      "items": {
+                        "kind": "object",
+                        "fields": {
+                          "constrainedSampling": {
+                            "shape": {
+                              "kind": "object",
+                              "fields": {
+                                "strict": {
+                                  "shape": {
+                                    "kind": "string"
+                                  },
+                                  "required": true,
+                                  "observed": 26
+                                },
+                                "type": {
+                                  "shape": {
+                                    "kind": "string",
+                                    "values": {
+                                      "json_schema": 26
+                                    }
+                                  },
+                                  "required": true,
+                                  "observed": 26
+                                }
+                              }
+                            },
+                            "required": true,
+                            "observed": 26
+                          },
+                          "description": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 26
+                          },
+                          "name": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 26
+                          },
+                          "parameters": {
+                            "shape": {
+                              "kind": "object",
+                              "fields": {
+                                "properties": {
+                                  "shape": {
+                                    "kind": "object",
+                                    "fields": {
+                                      "command": {
+                                        "shape": {
+                                          "kind": "object",
+                                          "fields": {
+                                            "description": {
+                                              "shape": {
+                                                "kind": "string"
+                                              },
+                                              "required": true,
+                                              "observed": 8
+                                            },
+                                            "type": {
+                                              "shape": {
+                                                "kind": "string",
+                                                "values": {
+                                                  "string": 8
+                                                }
+                                              },
+                                              "required": true,
+                                              "observed": 8
+                                            }
+                                          }
+                                        },
+                                        "required": false,
+                                        "observed": 8
+                                      },
+                                      "content": {
+                                        "shape": {
+                                          "kind": "object",
+                                          "fields": {
+                                            "description": {
+                                              "shape": {
+                                                "kind": "string"
+                                              },
+                                              "required": true,
+                                              "observed": 6
+                                            },
+                                            "type": {
+                                              "shape": {
+                                                "kind": "string",
+                                                "values": {
+                                                  "string": 6
+                                                }
+                                              },
+                                              "required": true,
+                                              "observed": 6
+                                            }
+                                          }
+                                        },
+                                        "required": false,
+                                        "observed": 6
+                                      },
+                                      "edits": {
+                                        "shape": {
+                                          "kind": "object",
+                                          "fields": {
+                                            "description": {
+                                              "shape": {
+                                                "kind": "string"
+                                              },
+                                              "required": true,
+                                              "observed": 6
+                                            },
+                                            "items": {
+                                              "shape": {
+                                                "kind": "object",
+                                                "fields": {
+                                                  "properties": {
+                                                    "shape": {
+                                                      "kind": "object",
+                                                      "fields": {
+                                                        "newText": {
+                                                          "shape": {
+                                                            "kind": "object",
+                                                            "fields": {
+                                                              "description": {
+                                                                "shape": {
+                                                                  "kind": "string"
+                                                                },
+                                                                "required": true,
+                                                                "observed": 6
+                                                              },
+                                                              "type": {
+                                                                "shape": {
+                                                                  "kind": "string",
+                                                                  "values": {
+                                                                    "string": 6
+                                                                  }
+                                                                },
+                                                                "required": true,
+                                                                "observed": 6
+                                                              }
+                                                            }
+                                                          },
+                                                          "required": true,
+                                                          "observed": 6
+                                                        },
+                                                        "oldText": {
+                                                          "shape": {
+                                                            "kind": "object",
+                                                            "fields": {
+                                                              "description": {
+                                                                "shape": {
+                                                                  "kind": "string"
+                                                                },
+                                                                "required": true,
+                                                                "observed": 6
+                                                              },
+                                                              "type": {
+                                                                "shape": {
+                                                                  "kind": "string",
+                                                                  "values": {
+                                                                    "string": 6
+                                                                  }
+                                                                },
+                                                                "required": true,
+                                                                "observed": 6
+                                                              }
+                                                            }
+                                                          },
+                                                          "required": true,
+                                                          "observed": 6
+                                                        }
+                                                      }
+                                                    },
+                                                    "required": true,
+                                                    "observed": 6
+                                                  },
+                                                  "required": {
+                                                    "shape": {
+                                                      "kind": "array",
+                                                      "items": {
+                                                        "kind": "string"
+                                                      }
+                                                    },
+                                                    "required": true,
+                                                    "observed": 6
+                                                  },
+                                                  "type": {
+                                                    "shape": {
+                                                      "kind": "string",
+                                                      "values": {
+                                                        "object": 6
+                                                      }
+                                                    },
+                                                    "required": true,
+                                                    "observed": 6
+                                                  }
+                                                }
+                                              },
+                                              "required": true,
+                                              "observed": 6
+                                            },
+                                            "type": {
+                                              "shape": {
+                                                "kind": "string",
+                                                "values": {
+                                                  "array": 6
+                                                }
+                                              },
+                                              "required": true,
+                                              "observed": 6
+                                            }
+                                          }
+                                        },
+                                        "required": false,
+                                        "observed": 6
+                                      },
+                                      "limit": {
+                                        "shape": {
+                                          "kind": "object",
+                                          "fields": {
+                                            "description": {
+                                              "shape": {
+                                                "kind": "string"
+                                              },
+                                              "required": true,
+                                              "observed": 6
+                                            },
+                                            "type": {
+                                              "shape": {
+                                                "kind": "string",
+                                                "values": {
+                                                  "number": 6
+                                                }
+                                              },
+                                              "required": true,
+                                              "observed": 6
+                                            }
+                                          }
+                                        },
+                                        "required": false,
+                                        "observed": 6
+                                      },
+                                      "offset": {
+                                        "shape": {
+                                          "kind": "object",
+                                          "fields": {
+                                            "description": {
+                                              "shape": {
+                                                "kind": "string"
+                                              },
+                                              "required": true,
+                                              "observed": 6
+                                            },
+                                            "type": {
+                                              "shape": {
+                                                "kind": "string",
+                                                "values": {
+                                                  "number": 6
+                                                }
+                                              },
+                                              "required": true,
+                                              "observed": 6
+                                            }
+                                          }
+                                        },
+                                        "required": false,
+                                        "observed": 6
+                                      },
+                                      "path": {
+                                        "shape": {
+                                          "kind": "object",
+                                          "fields": {
+                                            "description": {
+                                              "shape": {
+                                                "kind": "string"
+                                              },
+                                              "required": true,
+                                              "observed": 18
+                                            },
+                                            "type": {
+                                              "shape": {
+                                                "kind": "string",
+                                                "values": {
+                                                  "string": 18
+                                                }
+                                              },
+                                              "required": true,
+                                              "observed": 18
+                                            }
+                                          }
+                                        },
+                                        "required": false,
+                                        "observed": 18
+                                      },
+                                      "timeout": {
+                                        "shape": {
+                                          "kind": "object",
+                                          "fields": {
+                                            "description": {
+                                              "shape": {
+                                                "kind": "string"
+                                              },
+                                              "required": true,
+                                              "observed": 8
+                                            },
+                                            "type": {
+                                              "shape": {
+                                                "kind": "string",
+                                                "values": {
+                                                  "number": 8
+                                                }
+                                              },
+                                              "required": true,
+                                              "observed": 8
+                                            }
+                                          }
+                                        },
+                                        "required": false,
+                                        "observed": 8
+                                      }
+                                    }
+                                  },
+                                  "required": true,
+                                  "observed": 26
+                                },
+                                "required": {
+                                  "shape": {
+                                    "kind": "array",
+                                    "items": {
+                                      "kind": "string"
+                                    }
+                                  },
+                                  "required": true,
+                                  "observed": 26
+                                },
+                                "type": {
+                                  "shape": {
+                                    "kind": "string",
+                                    "values": {
+                                      "object": 26
+                                    }
+                                  },
+                                  "required": true,
+                                  "observed": 26
+                                }
+                              }
+                            },
+                            "required": true,
+                            "observed": 26
+                          }
+                        }
+                      }
+                    },
+                    "required": true,
+                    "observed": 8
+                  }
+                }
+              }
+            },
+            "toolResult": {
+              "observed": 2,
+              "shape": {
+                "kind": "object",
+                "fields": {
+                  "content": {
+                    "shape": {
+                      "kind": "array",
+                      "items": {
+                        "kind": "object",
+                        "fields": {
+                          "text": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 2
+                          },
+                          "type": {
+                            "shape": {
+                              "kind": "string",
+                              "values": {
+                                "text": 2
+                              }
+                            },
+                            "required": true,
+                            "observed": 2
+                          }
+                        }
+                      }
+                    },
+                    "required": true,
+                    "observed": 2
+                  },
+                  "durationMs": {
+                    "shape": {
+                      "kind": "number"
+                    },
+                    "required": true,
+                    "observed": 2
+                  },
+                  "isError": {
+                    "shape": {
+                      "kind": "boolean"
+                    },
+                    "required": true,
+                    "observed": 2
+                  },
+                  "role": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "toolResult": 2
+                      }
+                    },
+                    "required": true,
+                    "observed": 2
+                  },
+                  "timestamp": {
+                    "shape": {
+                      "kind": "number"
+                    },
+                    "required": true,
+                    "observed": 2
+                  },
+                  "toolCallId": {
+                    "shape": {
+                      "kind": "string"
+                    },
+                    "required": true,
+                    "observed": 2
+                  },
+                  "toolName": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "bash": 2
+                      }
+                    },
+                    "required": true,
+                    "observed": 2
+                  }
+                }
+              }
+            },
+            "user": {
+              "observed": 12,
+              "shape": {
+                "kind": "object",
+                "fields": {
+                  "content": {
+                    "shape": {
+                      "kind": "array",
+                      "items": {
+                        "kind": "object",
+                        "fields": {
+                          "text": {
+                            "shape": {
+                              "kind": "string"
+                            },
+                            "required": true,
+                            "observed": 12
+                          },
+                          "type": {
+                            "shape": {
+                              "kind": "string",
+                              "values": {
+                                "text": 12
+                              }
+                            },
+                            "required": true,
+                            "observed": 12
+                          }
+                        }
+                      }
+                    },
+                    "required": true,
+                    "observed": 12
+                  },
+                  "role": {
+                    "shape": {
+                      "kind": "string",
+                      "values": {
+                        "user": 12
+                      }
+                    },
+                    "required": true,
+                    "observed": 12
+                  },
+                  "timestamp": {
+                    "shape": {
+                      "kind": "number"
+                    },
+                    "required": true,
+                    "observed": 12
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "tool-call-arguments",
+          "path": "message.message.content[type=toolCall].arguments",
+          "discriminator": "name",
+          "record_types": {
+            "bash": {
+              "observed": 2,
+              "shape": {
+                "kind": "object",
+                "fields": {
+                  "command": {
+                    "shape": {
+                      "kind": "string"
+                    },
+                    "required": true,
+                    "observed": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "tool-result",
+          "path": "message.message[role=toolResult] (by toolName)",
+          "discriminator": "tool",
+          "record_types": {
+            "bash": {
+              "observed": 2,
+              "shape": {
+                "kind": "array",
+                "items": {
+                  "kind": "object",
+                  "fields": {
+                    "text": {
+                      "shape": {
+                        "kind": "string"
+                      },
+                      "required": true,
+                      "observed": 2
+                    },
+                    "type": {
+                      "shape": {
+                        "kind": "string",
+                        "values": {
+                          "text": 2
+                        }
+                      },
+                      "required": true,
+                      "observed": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "glob": "agent/settings.json",
+      "file_format": "json",
+      "discipline": "rewrite_in_place",
+      "evidence": "fixture",
+      "notes": "Global settings (~/.pi/agent/settings.json). Project-local .pi/settings.json lives in the cwd, not under ~/.pi. Keys from 0.84.3 docs: defaultProvider, defaultModel, defaultThinkingLevel, compaction, retry, defaultProjectTrust, enableInstallTelemetry, packages, extensions, skills, prompts, themes, sessionDir, defaultTools, …"
+    },
+    {
+      "id": "models",
+      "glob": "agent/models.json",
+      "file_format": "json",
+      "discipline": "rewrite_in_place",
+      "evidence": "fixture",
+      "notes": "Custom providers (openai-completions / openai-responses / anthropic-messages / google-generative-ai). Farm writes the mock provider here."
+    },
+    {
+      "id": "models-store",
+      "glob": "agent/models-store.json",
+      "file_format": "json",
+      "discipline": "rewrite_in_place",
+      "evidence": "fixture",
+      "notes": "Cached provider model catalog. Farm harvests `{}` on a first empty-home run."
+    },
+    {
+      "id": "trust",
+      "glob": "agent/trust.json",
+      "file_format": "json",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "Saved project-trust decisions. Written by /trust in interactive mode."
+    },
+    {
+      "id": "auth",
+      "glob": "agent/auth.json",
+      "file_format": "json",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "Credentials (0600) — MUST-NOT-PARSE; inventory only. Farm strips this file."
+    },
+    {
+      "id": "keybindings",
+      "glob": "agent/keybindings.json",
+      "file_format": "json",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "Custom keybindings overlay."
+    },
+    {
+      "id": "agents-md",
+      "glob": "agent/AGENTS.md",
+      "file_format": "markdown",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "Global context file concatenated with cwd/parent AGENTS.md or CLAUDE.md."
+    },
+    {
+      "id": "system-md",
+      "glob": "agent/SYSTEM.md",
+      "file_format": "markdown",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "Replaces the default system prompt when present."
+    },
+    {
+      "id": "append-system-md",
+      "glob": "agent/APPEND_SYSTEM.md",
+      "file_format": "markdown",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "Appended to the system prompt without replacing it."
+    },
+    {
+      "id": "extensions",
+      "glob": "agent/extensions/**/*",
+      "file_format": "text",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "User TypeScript extensions. Farm runs with --no-extensions."
+    },
+    {
+      "id": "skills",
+      "glob": "agent/skills/**/*",
+      "file_format": "text",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "User skills. Farm runs with --no-skills."
+    },
+    {
+      "id": "prompts",
+      "glob": "agent/prompts/**/*",
+      "file_format": "markdown",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "Prompt templates. Farm runs with --no-prompt-templates."
+    },
+    {
+      "id": "themes",
+      "glob": "agent/themes/**/*",
+      "file_format": "text",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "Custom themes. Farm runs with --no-themes."
+    },
+    {
+      "id": "tools",
+      "glob": "agent/tools/**/*",
+      "file_format": "text",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "User tools directory (getToolsDir)."
+    },
+    {
+      "id": "bin",
+      "glob": "agent/bin/**/*",
+      "file_format": "text",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "Managed binaries (fd, rg). Farm strips this tree (vendor bundle)."
+    },
+    {
+      "id": "npm-packages",
+      "glob": "agent/npm/**/*",
+      "file_format": "text",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "User-scoped npm pi packages. Farm strips this tree."
+    },
+    {
+      "id": "git-packages",
+      "glob": "agent/git/**/*",
+      "file_format": "text",
+      "discipline": "rewrite_in_place",
+      "evidence": "research",
+      "notes": "User-scoped git pi packages. Farm strips this tree."
+    },
+    {
+      "id": "debug-log",
+      "glob": "agent/pi-debug.log",
+      "file_format": "text",
+      "discipline": "append_only",
+      "evidence": "research",
+      "notes": "Debug log (getDebugLogPath). Farm strips logs/."
+    }
+  ]
+}

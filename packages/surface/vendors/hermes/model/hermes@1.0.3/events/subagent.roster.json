@@ -1,0 +1,178 @@
+{
+  "surface": "hermes",
+  "surfaceVersion": "1.0.3",
+  "event": "subagent.roster",
+  "channel": "tui-gateway",
+  "channels": ["tui-gateway"],
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "trigger": "Per-conversation counts of live delegated children and running background processes, limited to conversations stored in the named profile (launch profile when omitted). Needs no attached session.",
+  "payloadSchema": {
+    "$ref": "#/$defs/ProfileParams",
+    "$defs": {
+      "ProfileParams": {
+        "additionalProperties": false,
+        "description": "Any method the desktop may route to a named profile (``requestGatewayForProfile`` adds ``profile``).",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          }
+        },
+        "title": "ProfileParams",
+        "type": "object"
+      }
+    }
+  },
+  "resultSchema": {
+    "$ref": "#/$defs/SubagentRosterResult",
+    "$defs": {
+      "SubagentRosterResult": {
+        "additionalProperties": false,
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/$defs/SubagentRosterEntry"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "title": "SubagentRosterResult",
+        "type": "object"
+      },
+      "SubagentRosterEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "background": {
+            "default": 0,
+            "title": "Background",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "subagents": {
+            "default": 0,
+            "title": "Subagents",
+            "type": "integer"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/$defs/SubagentRosterTask"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": ["session_id"],
+        "title": "SubagentRosterEntry",
+        "type": "object"
+      },
+      "SubagentRosterTask": {
+        "additionalProperties": false,
+        "description": "One live top-level child on ``subagent.roster`` (sidebar hover/focus popover).",
+        "properties": {
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "number"
+          },
+          "status": {
+            "$ref": "#/$defs/SubagentStatus"
+          },
+          "subagent_id": {
+            "title": "Subagent Id",
+            "type": "string"
+          }
+        },
+        "required": ["subagent_id", "goal", "status", "started_at"],
+        "title": "SubagentRosterTask",
+        "type": "object"
+      },
+      "SubagentStatus": {
+        "description": "Lifecycle of one delegated child (``agent/subagents/child_run.py``); ``failed`` /\n``error`` / ``timeout`` / ``interrupted`` / ``completed`` are terminal.",
+        "enum": ["queued", "running", "completed", "failed", "error", "timeout", "interrupted"],
+        "title": "SubagentStatus",
+        "type": "string"
+      }
+    }
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "direction": {
+        "type": "string",
+        "enum": ["client"]
+      },
+      "jsonrpc": {
+        "type": "string",
+        "enum": ["2.0"]
+      },
+      "id": {
+        "type": "string"
+      },
+      "method": {
+        "type": "string",
+        "enum": ["subagent.roster"]
+      },
+      "params": {
+        "$ref": "#/$defs/ProfileParams"
+      }
+    },
+    "required": ["direction", "jsonrpc", "id", "method", "params"],
+    "$defs": {
+      "ProfileParams": {
+        "additionalProperties": false,
+        "description": "Any method the desktop may route to a named profile (``requestGatewayForProfile`` adds ``profile``).",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          }
+        },
+        "title": "ProfileParams",
+        "type": "object"
+      }
+    }
+  },
+  "recordChannel": "tui-gateway",
+  "evidence": {
+    "existence": ["hermes-generated-contract"],
+    "shape": ["hermes-generated-contract"],
+    "result": ["hermes-generated-contract"],
+    "carrier": ["hermes-generated-contract"]
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "result": "exact",
+    "carrier": "structural",
+    "limitations": [
+      "Contract models are enforced at dispatch for unknown params keys only; production logs, rather than rejects, a result or payload that violates its model, so runtime captures remain the occurrence authority.",
+      "OpenModel payloads (additionalProperties true) admit producer-owned fields that the contract does not enumerate.",
+      "Contract declarations establish legal shape and existence, not runtime reachability.",
+      "The carrier is the JSON-RPC frame as the stdio census records it; the census marks its own outbound frames with direction \"client\"."
+    ]
+  },
+  "confidence": "unverified"
+}

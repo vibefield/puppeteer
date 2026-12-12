@@ -1,0 +1,24 @@
+{
+  "id": "session_a11a5ed0b372b426e83bb7fa80792748a998",
+  "version": 2,
+  "cwd": "/workspace",
+  "archived": false,
+  "agents": {
+    "main": {
+      "homedir": "/workspace/redacted-file",
+      "type": "main"
+    }
+  },
+  "custom": {},
+  "clientKind": "cli",
+  "visibility": [
+    "cli"
+  ],
+  "createdAt": 1767225600000,
+  "updatedAt": 1767225600000,
+  "snapshot": {
+    "organizationInstructions": null
+  },
+  "lastTurnReason": "completed",
+  "isCustomTitle": false
+}

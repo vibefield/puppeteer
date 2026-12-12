@@ -1,0 +1,115 @@
+{
+  "surface": "codex",
+  "surfaceVersion": "0.177.3",
+  "event": "account/gatewayOAuth/login",
+  "channel": "appserver",
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "recordSchema": {
+    "properties": {
+      "id": {
+        "$ref": "#/$defs/RequestId"
+      },
+      "method": {
+        "enum": [
+          "account/gatewayOAuth/login"
+        ],
+        "title": "Account/gatewayOAuth/loginRequestMethod",
+        "type": "string"
+      },
+      "params": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/GatewayOAuthLoginParams"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "method"
+    ],
+    "title": "Account/gatewayOAuth/loginRequest",
+    "type": "object",
+    "$defs": {
+      "RequestId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "type": "integer"
+          }
+        ]
+      },
+      "GatewayOAuthLoginParams": {
+        "description": "Authorize a configured service without changing the selected model provider.",
+        "properties": {
+          "deviceAuth": {
+            "description": "Select device authorization when the server advertises support for it.",
+            "type": "boolean"
+          },
+          "modelProvider": {
+            "description": "Defaults to the current provider when omitted.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/GatewayOAuthTarget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Available only on `--startup-oauth`. Mutually exclusive with `modelProvider`."
+          }
+        },
+        "type": "object"
+      },
+      "GatewayOAuthTarget": {
+        "description": "An explicit service to authorize instead of the selected model provider.",
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "configServer"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "title": "ConfigServerGatewayOAuthTarget",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "schemaFidelity": {
+    "carrier": "exact"
+  },
+  "evidence": {
+    "existence": [
+      "codex-generated-schema"
+    ],
+    "shape": [
+      "codex-generated-schema"
+    ],
+    "carrier": [
+      "codex-generated-schema"
+    ]
+  },
+  "confidence": "unverified"
+}

@@ -1,0 +1,8 @@
+{
+  "asmVersion": 3,
+  "vendor": "hermes",
+  "vendorVersion": "1.0.3",
+  "generatedAt": "2026-12-12",
+  "source": "Upstream-generated OpenRPC gateway contract and VALID_HOOKS of the exact v1.0.3 source revision, joined to isolated-home type-preserving stdio tui_gateway runtime evidence.",
+  "evidence": "evidence.json"
+}

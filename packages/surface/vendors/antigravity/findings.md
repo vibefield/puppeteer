@@ -1,15 +1,30 @@
 # Antigravity CLI surface findings
 
-## Current baseline: 1.1.20
+## Antigravity 1.5.30 candidate
 
-Status: canonical ground truth, adapter, Imposter persona, built-in provider,
-and local conformance are implemented for `1.1.20`. Protected promotion
+The Linux x64 release matched its published archive checksum. The
+[artifact record](references/antigravity@1.5.30/artifact.json) pins both
+the archive and the executable. The six extracted writer messages still
+match 1.4.12. Five isolated print-mode scenarios with a loopback model
+produced 19 journal records. A command can finish with step status `DONE`
+and `exit_code: 3`. The adapter reports the failure using the numeric exit
+code on the correlated `GENERIC` result and preserves the earlier behavior
+when no exit code is present.
+
+The CLI accepts `--resume` and `-r` as conversation aliases. The adapter
+keeps remote-agent and ACP launches outside managed sessions. The
+candidate supplies the current ground truth. Native TUI and resume checks
+on all four supported platforms remain pending.
+
+## Verified baseline 1.1.20
+
+The adapter, Imposter persona, built-in provider, and local conformance were
+verified for `1.1.20`. Protected promotion
 [run 41891078677](https://github.com/vibefield/puppeteer/actions/runs/41891078677) passed the native-TUI/resume lane on all
-four platforms, so 1.1.20 is verified. 1.4.12 is still in progress (draft
-PR #60) and is not supported.
+four platforms, so 1.1.20 remains the verified release.
 
-The vendor-root `groundtruth.json` is the single Puppeteer truth artifact. It
-is generated from the complete Rosetta `rosetta-groundtruth/1` inventory and
+The vendor-root `groundtruth.json` is the single Puppeteer truth artifact. For 1.1.20 it
+was generated from the complete Rosetta `rosetta-groundtruth/1` inventory and
 the controlled `1.1.20` fixtures retained under `references/`, `captures/`,
 and `model/`. Those directories are evidence and derived inspection views;
 they are not competing truth files.

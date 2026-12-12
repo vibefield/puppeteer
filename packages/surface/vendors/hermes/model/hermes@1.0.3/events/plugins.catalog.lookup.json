@@ -1,0 +1,171 @@
+{
+  "surface": "hermes",
+  "surfaceVersion": "1.0.3",
+  "event": "plugins.catalog.lookup",
+  "channel": "tui-gateway",
+  "channels": ["tui-gateway"],
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "trigger": "One curated plugin-catalog entry by name, from the backend's live catalog (cached, with the in-tree fallback and kill list); backs hermes://plugin/install?catalog= deep links.",
+  "payloadSchema": {
+    "$ref": "#/$defs/PluginCatalogLookupParams",
+    "$defs": {
+      "PluginCatalogLookupParams": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          }
+        },
+        "required": ["name"],
+        "title": "PluginCatalogLookupParams",
+        "type": "object"
+      }
+    }
+  },
+  "resultSchema": {
+    "$ref": "#/$defs/PluginCatalogLookupResult",
+    "$defs": {
+      "PluginCatalogLookupResult": {
+        "additionalProperties": false,
+        "description": "``found`` carries ``entry``. ``unknown`` covers a name the catalog doesn't list and one it removed;\n``unavailable`` means neither the live catalog nor the in-tree fallback could be read.",
+        "properties": {
+          "entry": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PluginCatalogLookupEntry"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status": {
+            "$ref": "#/$defs/PluginCatalogLookupStatus"
+          }
+        },
+        "required": ["status"],
+        "title": "PluginCatalogLookupResult",
+        "type": "object"
+      },
+      "PluginCatalogLookupEntry": {
+        "additionalProperties": false,
+        "description": "The fields an install needs: the same ones the embedded catalog picker posts on a pick.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "sha": {
+            "title": "Sha",
+            "type": "string"
+          },
+          "subdir": {
+            "title": "Subdir",
+            "type": "string"
+          },
+          "tier": {
+            "default": "community",
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": ["name", "repo", "sha", "subdir"],
+        "title": "PluginCatalogLookupEntry",
+        "type": "object"
+      },
+      "PluginCatalogLookupStatus": {
+        "enum": ["found", "invalid_name", "unknown", "unavailable"],
+        "title": "PluginCatalogLookupStatus",
+        "type": "string"
+      }
+    }
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "direction": {
+        "type": "string",
+        "enum": ["client"]
+      },
+      "jsonrpc": {
+        "type": "string",
+        "enum": ["2.0"]
+      },
+      "id": {
+        "type": "string"
+      },
+      "method": {
+        "type": "string",
+        "enum": ["plugins.catalog.lookup"]
+      },
+      "params": {
+        "$ref": "#/$defs/PluginCatalogLookupParams"
+      }
+    },
+    "required": ["direction", "jsonrpc", "id", "method", "params"],
+    "$defs": {
+      "PluginCatalogLookupParams": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          }
+        },
+        "required": ["name"],
+        "title": "PluginCatalogLookupParams",
+        "type": "object"
+      }
+    }
+  },
+  "recordChannel": "tui-gateway",
+  "evidence": {
+    "existence": ["hermes-generated-contract"],
+    "shape": ["hermes-generated-contract"],
+    "result": ["hermes-generated-contract"],
+    "carrier": ["hermes-generated-contract"]
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "result": "exact",
+    "carrier": "structural",
+    "limitations": [
+      "Contract models are enforced at dispatch for unknown params keys only; production logs, rather than rejects, a result or payload that violates its model, so runtime captures remain the occurrence authority.",
+      "OpenModel payloads (additionalProperties true) admit producer-owned fields that the contract does not enumerate.",
+      "Contract declarations establish legal shape and existence, not runtime reachability.",
+      "The carrier is the JSON-RPC frame as the stdio census records it; the census marks its own outbound frames with direction \"client\"."
+    ]
+  },
+  "confidence": "unverified"
+}

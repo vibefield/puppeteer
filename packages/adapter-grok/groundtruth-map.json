@@ -3,7 +3,7 @@
   "provider": "grok",
   "adapterPackage": "@vibefield/puppeteer-adapter-grok",
   "groundTruth": "packages/surface/vendors/grok/groundtruth.json",
-  "groundTruthSha256": "114dd6fa96c57ae60c0e1c1b02913e918d78a47cb079062e9f2ae3f0115a4315",
+  "groundTruthSha256": "35504fec13fc090887c2329915f94c19f07c92bb0f0b2dd74f2ed229b3140f53",
   "semanticEvents": [
     "_x.ai/queue/changed",
     "_x.ai/session/update",

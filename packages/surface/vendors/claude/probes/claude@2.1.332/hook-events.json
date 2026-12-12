@@ -1,0 +1,56 @@
+{
+  "probeVersion": 1,
+  "source": "static inspection of the exact digest-pinned executable",
+  "events": 34,
+  "arrays": [
+    {
+      "byteOffset": 329468444,
+      "bytes": 543,
+      "sha256": "1ebf20b70fa5aeef1c6044ebffed3e586c2f6b81adad83c0f78531afbec00200",
+      "count": 34
+    },
+    {
+      "byteOffset": 331041970,
+      "bytes": 543,
+      "sha256": "1ebf20b70fa5aeef1c6044ebffed3e586c2f6b81adad83c0f78531afbec00200",
+      "count": 34
+    }
+  ],
+  "note": "Every hook-event string array in the executable equals the census list; order is the first array's own order.",
+  "order": [
+    "PreToolUse",
+    "PostToolUse",
+    "PostToolUseFailure",
+    "PostToolBatch",
+    "Notification",
+    "UserPromptSubmit",
+    "UserPromptExpansion",
+    "SessionStart",
+    "SessionEnd",
+    "Stop",
+    "StopFailure",
+    "SubagentStart",
+    "SubagentStop",
+    "PreCompact",
+    "PostCompact",
+    "PreModelSwitch",
+    "PostModelSwitch",
+    "PermissionRequest",
+    "PermissionDenied",
+    "Setup",
+    "TeammateIdle",
+    "TaskCreated",
+    "TaskCompleted",
+    "Elicitation",
+    "ElicitationResult",
+    "ConfigChange",
+    "WorktreeCreate",
+    "WorktreeRemove",
+    "InstructionsLoaded",
+    "CwdChanged",
+    "FileChanged",
+    "DirectoryAdded",
+    "MessageDisplay",
+    "PreSkillShellCommand"
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "surface": "kimi",
+  "surfaceVersion": "2.10.0",
+  "event": "tool_select.tools_changed",
+  "schemaFidelity": {
+    "payload": "structural",
+    "carrier": "structural",
+    "limitations": [
+      "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
+    ]
+  },
+  "channel": "wire",
+  "channels": ["wire"],
+  "transport": "jsonl-record",
+  "direction": "agent-local",
+  "payloadSchema": {
+    "type": "object",
+    "properties": {
+      "agentId": {
+        "type": "string"
+      },
+      "added": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "parameters": {
+              "type": "object"
+            },
+            "source": {
+              "type": "string",
+              "enum": ["builtin", "user", "mcp"]
+            },
+            "disclosure": {
+              "type": "string",
+              "enum": ["inline", "deferred"]
+            },
+            "origin": {
+              "type": "string",
+              "enum": ["initial", "runtime"]
+            }
+          },
+          "required": ["name", "description", "parameters", "source", "origin"]
+        }
+      },
+      "removed": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "parameters": {
+              "type": "object"
+            },
+            "source": {
+              "type": "string",
+              "enum": ["builtin", "user", "mcp"]
+            },
+            "disclosure": {
+              "type": "string",
+              "enum": ["inline", "deferred"]
+            },
+            "origin": {
+              "type": "string",
+              "enum": ["initial", "runtime"]
+            }
+          },
+          "required": ["name", "description", "parameters", "source", "origin"]
+        }
+      }
+    },
+    "required": ["agentId", "added", "removed"]
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": ["tool_select.tools_changed"]
+      },
+      "agentId": {
+        "type": "string"
+      },
+      "added": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "parameters": {
+              "type": "object"
+            },
+            "source": {
+              "type": "string",
+              "enum": ["builtin", "user", "mcp"]
+            },
+            "disclosure": {
+              "type": "string",
+              "enum": ["inline", "deferred"]
+            },
+            "origin": {
+              "type": "string",
+              "enum": ["initial", "runtime"]
+            }
+          },
+          "required": ["name", "description", "parameters", "source", "origin"]
+        }
+      },
+      "removed": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "parameters": {
+              "type": "object"
+            },
+            "source": {
+              "type": "string",
+              "enum": ["builtin", "user", "mcp"]
+            },
+            "disclosure": {
+              "type": "string",
+              "enum": ["inline", "deferred"]
+            },
+            "origin": {
+              "type": "string",
+              "enum": ["initial", "runtime"]
+            }
+          },
+          "required": ["name", "description", "parameters", "source", "origin"]
+        }
+      },
+      "time": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "required": ["type", "agentId", "added", "removed", "time"]
+  },
+  "recordChannel": "wire",
+  "evidence": {
+    "existence": ["kimi-exact-release-source"],
+    "shape": ["kimi-exact-release-source"],
+    "carrier": ["kimi-exact-release-source"]
+  },
+  "confidence": "unverified"
+}

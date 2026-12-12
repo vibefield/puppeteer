@@ -1,0 +1,114 @@
+{
+  "surface": "codex",
+  "surfaceVersion": "0.177.3",
+  "event": "thread/sample/textDelta",
+  "channel": "appserver",
+  "transport": "jsonrpc-notification",
+  "direction": "agent-to-client",
+  "payloadSchema": {
+    "properties": {
+      "delta": {
+        "description": "Provisional text. The final RPC response determines whether the sample is usable.",
+        "type": "string"
+      },
+      "requestId": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/RequestId"
+          }
+        ],
+        "description": "The ID of the `thread/sample` request on this connection."
+      }
+    },
+    "required": [
+      "delta",
+      "requestId"
+    ],
+    "type": "object",
+    "$defs": {
+      "RequestId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "type": "integer"
+          }
+        ]
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "recordSchema": {
+    "properties": {
+      "method": {
+        "enum": [
+          "thread/sample/textDelta"
+        ],
+        "title": "Thread/sample/textDeltaNotificationMethod",
+        "type": "string"
+      },
+      "params": {
+        "$ref": "#/$defs/ThreadSampleTextDeltaNotification"
+      }
+    },
+    "required": [
+      "method",
+      "params"
+    ],
+    "title": "Thread/sample/textDeltaNotification",
+    "type": "object",
+    "$defs": {
+      "ThreadSampleTextDeltaNotification": {
+        "properties": {
+          "delta": {
+            "description": "Provisional text. The final RPC response determines whether the sample is usable.",
+            "type": "string"
+          },
+          "requestId": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/RequestId"
+              }
+            ],
+            "description": "The ID of the `thread/sample` request on this connection."
+          }
+        },
+        "required": [
+          "delta",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "RequestId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "type": "integer"
+          }
+        ]
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "carrier": "exact"
+  },
+  "evidence": {
+    "existence": [
+      "codex-generated-schema"
+    ],
+    "shape": [
+      "codex-generated-schema"
+    ],
+    "carrier": [
+      "codex-generated-schema"
+    ]
+  },
+  "confidence": "unverified"
+}

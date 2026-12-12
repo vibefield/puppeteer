@@ -1,0 +1,839 @@
+{
+ "probeVersion": 1,
+ "vendor": "claude",
+ "vendorVersion": "2.1.346",
+ "capturedAt": "2026-12-12",
+ "artifact": {
+  "platform": "linux-x64",
+  "install": "https://downloads.claude.ai/claude-code-releases/2.1.346/linux-x64/claude",
+  "sha256": "b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06"
+ },
+ "help": {
+  "file": "help.txt",
+  "sha256": "f1d16943651f97ba773349c3fe480cdce71262dab4d1b996308e84615a693f49"
+ },
+ "parseProbes": {
+  "harness": "packages/surface/vendors/claude/census/invocation-probes.mjs",
+  "results": [
+   {
+    "argv": [
+     "--permission-mode",
+     "default",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--permission-mode",
+     "manual",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--permission-mode",
+     "bogusmode",
+     "mcp",
+     "--help"
+    ],
+    "exit": 1,
+    "reads": "error: option '--permission-mode <mode>' argument 'bogusmode' is invalid. Allowed choices are acceptEdits, auto, bypassPermissions, manual, dontAsk, plan."
+   },
+   {
+    "argv": [
+     "--bogus-xyz",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--verbose",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--model",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--model",
+     "--verbose",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--add-dir",
+     "a",
+     "b",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--add-dir",
+     "a",
+     "--verbose",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "-r",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--verbose=1",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--model=opus",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--model",
+     "--bogus-xyz",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "-r",
+     "--bogus-xyz",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "-cd",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "-dc",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "-d2e",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--debug-to-stderr",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--tmux=classic",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--tmux",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--system-prompt-file",
+     "x",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--append-system-prompt-file",
+     "x",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--remote",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--remote",
+     "--verbose",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--rc",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--rc",
+     "--verbose",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--pool",
+     "x",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--max-turns",
+     "3",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--permission-prompt-tool",
+     "x",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--prompt-suggestions",
+     "mcp",
+     "--help"
+    ],
+    "exit": 1,
+    "reads": "error: option '--prompt-suggestions [value]' argument 'mcp' is invalid. Allowed choices are true, false, 1, 0, yes, no, on, off."
+   },
+   {
+    "argv": [
+     "--prompt-suggestions",
+     "--verbose",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--output-format",
+     "mcp",
+     "--help"
+    ],
+    "exit": 1,
+    "reads": "error: option '--output-format <format>' argument 'mcp' is invalid. Allowed choices are text, json, stream-json."
+   },
+   {
+    "argv": [
+     "--output-format",
+     "json",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "-w",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "-w",
+     "--verbose",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--cloud",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--teleport",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--environment",
+     "x",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--from-pr",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--file",
+     "a",
+     "b",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--betas",
+     "a",
+     "--verbose",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "-r",
+     "-",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "-nfoo",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "-rfoo",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "-c-d",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--model",
+     "--",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "-V"
+    ],
+    "exit": 0,
+    "reads": "version"
+   },
+   {
+    "argv": [
+     "-V",
+     "--verbose"
+    ],
+    "exit": 0,
+    "reads": "version"
+   },
+   {
+    "argv": [
+     "--version",
+     "--verbose"
+    ],
+    "exit": 0,
+    "reads": "version"
+   },
+   {
+    "argv": [
+     "-vc"
+    ],
+    "exit": 0,
+    "reads": "version"
+   },
+   {
+    "argv": [
+     "fix",
+     "-v"
+    ],
+    "exit": 0,
+    "reads": "version"
+   },
+   {
+    "argv": [
+     "-p",
+     "-v"
+    ],
+    "exit": 0,
+    "reads": "version"
+   },
+   {
+    "argv": [
+     "-p",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help without commands"
+   },
+   {
+    "argv": [
+     "--model",
+     "opus",
+     "-v"
+    ],
+    "exit": 0,
+    "reads": "version"
+   },
+   {
+    "argv": [
+     "-h",
+     "mcp"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "mcp",
+     "-v"
+    ],
+    "exit": 1,
+    "reads": "error: unknown option '-v'"
+   },
+   {
+    "argv": [
+     "--add-dir",
+     "--verbose",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--add-dir=a",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--add-dir=a",
+     "b",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--desktop",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--client-data-url",
+     "x",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--fast-mode",
+     "on",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--fast-mode",
+     "bogus",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--allow-other-models",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--include-unsupported-models",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--host-auth-is-org-sign-in",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--proactivity",
+     "ask",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--proactivity",
+     "bogus",
+     "mcp",
+     "--help"
+    ],
+    "exit": 1,
+    "reads": "error: option '--proactivity <level>' argument 'bogus' is invalid. Allowed choices are ask, default, proactive."
+   },
+   {
+    "argv": [
+     "--runner-declares",
+     "x",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "project",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "project help"
+   },
+   {
+    "argv": [
+     "purge",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "purge help"
+   },
+   {
+    "argv": [
+     "project",
+     "purge",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "project purge help"
+   },
+   {
+    "argv": [
+     "drop-worktree-registrations",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "root help"
+   },
+   {
+    "argv": [
+     "--effort",
+     "max",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--effort",
+     "bogus",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   },
+   {
+    "argv": [
+     "--resume",
+     "some-name",
+     "mcp",
+     "--help"
+    ],
+    "exit": 0,
+    "reads": "mcp help"
+   }
+  ]
+ },
+ "runtimeProbes": {
+  "results": [
+   {
+    "id": "R01",
+    "argv": [
+     "--verbose",
+     "attach",
+     "1a2b3c4d"
+    ],
+    "question": "a background verb behind a safe root option",
+    "exit": 1,
+    "reads": "No session matching '1a2b3c4d'. Run 'claude agents' to list running sessions."
+   },
+   {
+    "id": "R02",
+    "argv": [
+     "--",
+     "attach",
+     "1a2b3c4d"
+    ],
+    "question": "a background verb after `--`",
+    "exit": 1,
+    "reads": "session (no credential: Not logged in)"
+   },
+   {
+    "id": "R03",
+    "argv": [
+     "attach",
+     "1a2b3c4d"
+    ],
+    "question": "a background verb as argv[0]",
+    "exit": 1,
+    "reads": "No session matching '1a2b3c4d'. Run 'claude agents' to list running sessions."
+   },
+   {
+    "id": "R04",
+    "argv": [
+     "purge",
+     "--dry-run"
+    ],
+    "question": "purge with an option",
+    "exit": 1,
+    "reads": "Claude Code can't read the keyboard here: stdin is not a terminal (it is piped, redirected, or supplied by the program that launched claude), and the terminal device (/dev/tty) couldn't be opened to r"
+   },
+   {
+    "id": "R05",
+    "argv": [
+     "--",
+     "purge"
+    ],
+    "question": "purge after `--`",
+    "exit": 1,
+    "reads": "Claude Code can't read the keyboard here: stdin is not a terminal (it is piped, redirected, or supplied by the program that launched claude), and the terminal device (/dev/tty) couldn't be opened to r"
+   },
+   {
+    "id": "R06",
+    "argv": [
+     "--verbose",
+     "--",
+     "purge",
+     "--dry-run"
+    ],
+    "question": "tokens after `--` purge",
+    "exit": 1,
+    "reads": "No Claude Code project data found for <root>/workspace/--dry-run under <root>/config."
+   },
+   {
+    "id": "R07",
+    "argv": [
+     "drop-worktree-registrations"
+    ],
+    "question": "the hidden VS Code worktree helper without --json",
+    "exit": 1,
+    "reads": "session (no credential: Not logged in)"
+   },
+   {
+    "id": "R08",
+    "argv": [
+     "--gh-standin"
+    ],
+    "question": "the gh shim entry used directly",
+    "exit": 1,
+    "reads": "gh: this command is run by the gh shim Claude Code writes for a session; it is not for direct use."
+   }
+  ]
+ },
+ "additionalParseProbes": [
+  {
+   "argv": [
+    "accept-program",
+    "--help"
+   ],
+   "firstLine": "Usage: claude accept-program [options] [path]"
+  },
+  {
+   "argv": [
+    "--verbose",
+    "accept-program",
+    "--help"
+   ],
+   "firstLine": "Usage: claude accept-program [options] [path]"
+  },
+  {
+   "argv": [
+    "--allow-account-switch",
+    "mcp",
+    "--help"
+   ],
+   "firstLine": "Usage: claude mcp [options] [command]"
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+  "probeKind": "console-script",
+  "vendor": "hermes",
+  "vendorVersion": "1.0.3",
+  "platform": "linux-x64",
+  "artifact": "$PUPPETEER_HERMES_BIN",
+  "identity": "source-revision-and-lockfile",
+  "note": "hermes is a Python console script; product identity is the pinned checkout, not the wrapper bytes.",
+  "versionArgs": [
+    "--version"
+  ],
+  "versionOutput": "Hermes Agent v1.0.3 (2026.9.24) · upstream 0d114645",
+  "probeHost": {
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "probeEnvironment": {
+    "install": "survey: exact tag archive, uv sync --frozen --no-default-groups --no-install-project --no-build, upstream source launcher and external install stamp",
+    "pythonVersion": "3.14.9",
+    "attested": false,
+    "note": "Not the protected installed-console materialization; its pinned toolchain and digests come from the adaptation workflow."
+  },
+  "probedAt": "2026-12-12T20:42:43.572Z"
+}

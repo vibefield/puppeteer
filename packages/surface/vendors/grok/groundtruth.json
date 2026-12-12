@@ -3,9 +3,9 @@
   "manifest": {
     "asmVersion": 3,
     "vendor": "grok",
-    "vendorVersion": "1.0.70",
-    "generatedAt": "2026-10-25",
-    "source": "Controlled darwin-arm64 census of the exact 1.0.70 artifact (shared leader, ACP controllers, native viewer, durable store) plus binary probes, under a binary-only evidence policy. A digest-pinned nearest public mirror and its exact ACP schema are retained as separately attributed, unverified leads.",
+    "vendorVersion": "1.0.106",
+    "generatedAt": "2026-12-12",
+    "source": "Controlled linux-x64 census of the exact 1.0.106 artifact (shared leader, ACP controllers, native viewer, durable store) plus binary probes, under a binary-only evidence policy. A digest-pinned nearest public mirror and its exact ACP schema are retained as separately attributed, unverified leads.",
     "evidence": "evidence.json"
   },
   "detection": {
@@ -14,7 +14,7 @@
     ],
     "envVar": "PUPPETEER_GROK_BIN",
     "versionFlag": "--version",
-    "versionOutput": "grok 1.0.70 (f50904eaee6c)",
+    "versionOutput": "grok 1.0.106 (f5c6f2a85b5a)",
     "versionPattern": "^grok (\\d+\\.\\d+\\.\\d+) \\(([0-9a-f]+)\\)(?: \\[(stable|alpha)\\])?$",
     "helpFlag": "--help",
     "launchFlags": {
@@ -47,84 +47,40 @@
       },
       "leader": {
         "kind": "unix-socket",
-        "notes": "Coordination socket owned by `grok agent leader`; topology, not an event source. On SIGTERM 1.0.70 drains for about 2 s, exits 143, and unlinks the socket; leader.lock remains."
+        "notes": "Coordination socket owned by `grok agent leader`; topology, not an event source. The captured leader exits 143 on SIGTERM and unlinks the socket. The leader.lock file remains."
       },
       "terminal": {
         "kind": "terminal",
-        "notes": "Native leader-attached viewer. In 1.0.70 it renders and can answer leader-routed permission requests, including one issued before it attached; the first answer from any client wins. Semantics come from ACP and the durable store, never terminal text."
+        "notes": "Native leader-attached viewer. It renders and can answer leader-routed permission requests, including one issued before it attached; the first answer from any client wins. Semantics come from ACP and the durable store, never terminal text."
       }
     }
   },
   "evidenceIndex": {
     "evidenceVersion": 2,
     "vendor": "grok",
-    "vendorVersion": "1.0.70",
+    "vendorVersion": "1.0.106",
     "evidencePolicy": {
       "kind": "binary-only",
-      "statement": "Grok 1.0.70 has no public source: its binary-reported revision f50904eaee6c is absent from the public source mirror, whose newest commit is crate 1.0.45. Every verified claim therefore rests on runtime captures and binary probes of the exact artifact. Public mirror source and the ACP schema dependency are retained as unverified, separately attributed leads; an exact ACP schema is treated as verified only where every captured carrier validates against it. Binary serde-run names are low-confidence leads and never establish a shape."
+      "statement": "Grok 1.0.106 has no public source: its binary-reported revision f5c6f2a85b5a is absent from the public source mirror, whose newest commit is crate 1.0.45. Every verified claim therefore rests on runtime captures and binary probes of the exact artifact. Public mirror source and the ACP schema dependency are retained as unverified, separately attributed leads; an exact ACP schema is treated as verified only where every captured carrier validates against it. Binary serde-run names are low-confidence leads and never establish a shape."
     },
     "artifacts": [
       {
-        "id": "installed-grok-1.0.70-darwin-arm64",
-        "platform": "darwin-arm64",
-        "channel": "stable",
-        "acquiredAt": "2026-10-25T02:25:00.000Z",
-        "sourceUrl": "https://x.ai/cli/grok-1.0.70-macos-aarch64",
-        "versionOutput": "grok 1.0.70 (f50904eaee6c)",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:5c8a688251bf61e35370b828b6a353b0a20fcc3f64000de8a91d426039f29cec"
-        },
-        "artifactKind": "standalone-executable",
-        "acquisitionKey": "grok@1.0.70@darwin-arm64@sha256:5c8a688251bf61e35370b828b6a353b0a20fcc3f64000de8a91d426039f29cec"
-      },
-      {
-        "id": "grok-1.0.70-darwin-x64",
-        "platform": "darwin-x64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-10-25T22:28:08.601Z",
-        "versionOutput": "grok 1.0.70 (f50904eaee6c)",
-        "sourceUrl": "https://x.ai/cli/grok-1.0.70-macos-x86_64",
-        "acquisitionKey": "grok@1.0.70@darwin-x64@sha256:d9ecd462f1f3c3b40a7a131944987ee7ed1c38069b7009cc4107398ab767f484",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:d9ecd462f1f3c3b40a7a131944987ee7ed1c38069b7009cc4107398ab767f484"
-        }
-      },
-      {
-        "id": "grok-1.0.70-linux-x64",
+        "id": "installed-grok-1.0.106-linux-x64",
         "platform": "linux-x64",
         "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-10-25T22:28:08.739Z",
-        "versionOutput": "grok 1.0.70 (f50904eaee6c)",
-        "sourceUrl": "https://x.ai/cli/grok-1.0.70-linux-x86_64",
-        "acquisitionKey": "grok@1.0.70@linux-x64@sha256:22d281c5964c5444147328096ba2a221f3f0874c6858e27c825656a80f6e58e9",
+        "acquiredAt": "2026-12-12T19:24:16.428Z",
+        "sourceUrl": "https://x.ai/cli/grok-1.0.106-linux-x86_64",
+        "versionOutput": "grok 1.0.106 (f5c6f2a85b5a)",
         "integrity": {
           "status": "verified",
-          "sha256": "sha256:22d281c5964c5444147328096ba2a221f3f0874c6858e27c825656a80f6e58e9"
-        }
-      },
-      {
-        "id": "grok-1.0.70-windows-x64",
-        "platform": "windows-x64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-10-25T22:28:08.861Z",
-        "versionOutput": "grok 1.0.70 (f50904eaee6c)",
-        "sourceUrl": "https://x.ai/cli/grok-1.0.70-windows-x86_64.exe",
-        "acquisitionKey": "grok@1.0.70@windows-x64@sha256:1e03c16cf2bd4626a79d6b1ea1430f88c38e0c8ec75edd283a60de11296ba326",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:1e03c16cf2bd4626a79d6b1ea1430f88c38e0c8ec75edd283a60de11296ba326"
+          "sha256": "sha256:73e6e0dcb737e85ead1f463073fae12662262493e4bbc4df5368042ae0bfa1cd"
         }
       }
     ],
     "sourceReferences": [
       {
         "repository": "https://github.com/xai-org/grok-build",
-        "revision": "f50904eaee6c",
+        "revision": "f5c6f2a85b5a",
         "relation": "binary-reported-revision-not-present-in-public-mirror"
       },
       {
@@ -134,7 +90,7 @@
         "sourceRevision": "559751fdcec02d413e4c57c8832ab275e4f44980",
         "scope": "nearest-public-mirror-older-than-binary",
         "crateVersion": "1.0.45",
-        "contract": "packages/surface/vendors/grok/references/grok@1.0.70/public-source-surface.json"
+        "contract": "packages/surface/vendors/grok/references/grok@1.0.106/public-source-surface.json"
       },
       {
         "repository": "https://github.com/agentclientprotocol/agent-client-protocol",
@@ -143,40 +99,40 @@
         "scope": "dependency-of-supplemental-public-mirror-only",
         "tag": "v0.11.4",
         "schemaVersion": "0.11.4",
-        "contract": "packages/surface/vendors/grok/references/grok@1.0.70/public-source-surface.json"
+        "contract": "packages/surface/vendors/grok/references/grok@1.0.106/public-source-surface.json"
       }
     ],
     "records": [
       {
         "id": "sanitized-captures",
         "kind": "capture-set",
-        "path": "packages/surface/vendors/grok/captures/grok@1.0.70",
+        "path": "packages/surface/vendors/grok/captures/grok@1.0.106",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "fcabeb3de3e1aa588b48f134366a48dd36833a6c19dcda810c7768bcedff160a"
+        "sha256": "3d851c6dbf3dc4bff5e62caf8083e22b2a70a72d84af5f5d5e9316599c6edfe8"
       },
       {
         "id": "binary-probes",
         "kind": "probe-set",
-        "path": "packages/surface/vendors/grok/probes/grok@1.0.70",
+        "path": "packages/surface/vendors/grok/probes/grok@1.0.106",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "7effc36183e44f065f04582c5dba71bf5fee2e4bbd34e0e3b89775bdb3d0e94a"
+        "sha256": "b3e304482949fafbf4c5910b731a787868374693d1b981ae258f1868d756e0fe"
       },
       {
         "id": "supplemental-public-reference",
         "kind": "reference-snapshot",
-        "path": "packages/surface/vendors/grok/references/grok@1.0.70",
+        "path": "packages/surface/vendors/grok/references/grok@1.0.106",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "5cc880856b5f19a547a7829269a3b1c02d0e7b7d659f8d40643910769bc11888"
+        "sha256": "4070da7ab64d036ed9e7568ff4aedd3c35ef535f6f1d0c1617cab98aa521cbe8"
       },
       {
         "id": "agent-surface-model",
         "kind": "model-tree",
-        "path": "packages/surface/vendors/grok/model/grok@1.0.70",
+        "path": "packages/surface/vendors/grok/model/grok@1.0.106",
         "exclude": [
           "evidence.json"
         ],
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "a6e77e469f95f7c545b808ab37f7491be1162e697db772a43bb2160068f174e9"
+        "sha256": "8c1b47180cbf2cf896d8de392bea84ed16bc61a655d1fc70d086506264e2cb90"
       }
     ],
     "claims": [
@@ -185,10 +141,10 @@
         "kind": "runtime-capture",
         "confidence": "verified-headless",
         "record": "sanitized-captures",
-        "artifact": "installed-grok-1.0.70-darwin-arm64",
-        "platform": "darwin-arm64",
+        "artifact": "installed-grok-1.0.106-linux-x64",
+        "platform": "linux-x64",
         "harness": "packages/surface/vendors/grok/census/harness.mjs (shared leader, ACP controllers, native viewer in a PTY, loopback model provider, disposable GROK_HOME)",
-        "capturedAt": "2026-10-25T05:00:02.273Z",
+        "capturedAt": "2026-12-12T19:25:17.436Z",
         "notes": "Type-preserving native carriers from scenarios approvals-remembered-off, headless-compact, hooks, subagent, viewer-prompt, viewer-session: directional ACP frames, updates.jsonl, and signals/summary/usage.json. Facts that exist only because the native viewer attached cite grok-runtime-interactive instead."
       },
       {
@@ -196,10 +152,10 @@
         "kind": "runtime-capture",
         "confidence": "verified-interactive",
         "record": "sanitized-captures",
-        "artifact": "installed-grok-1.0.70-darwin-arm64",
-        "platform": "darwin-arm64",
+        "artifact": "installed-grok-1.0.106-linux-x64",
+        "platform": "linux-x64",
         "harness": "packages/surface/vendors/grok/census/harness.mjs (shared leader, ACP controllers, native viewer in a PTY, loopback model provider, disposable GROK_HOME)",
-        "capturedAt": "2026-10-25T05:00:02.273Z",
+        "capturedAt": "2026-12-12T19:25:17.436Z",
         "notes": "The same captures, for facts whose trigger is the native viewer attached to the leader session in a PTY (scenarios viewer-session, viewer-prompt): attach-time broadcasts to the already-attached controller (config_option_update; background_tasks after session/new) and the live user_message_chunk echo. The controller rail that records them is headless; the trigger is the native TUI."
       },
       {
@@ -207,10 +163,10 @@
         "kind": "runtime-capture",
         "confidence": "verified-headless",
         "record": "sanitized-captures",
-        "artifact": "installed-grok-1.0.70-darwin-arm64",
-        "platform": "darwin-arm64",
+        "artifact": "installed-grok-1.0.106-linux-x64",
+        "platform": "linux-x64",
         "harness": "packages/surface/vendors/grok/census/harness.mjs (shared leader, ACP controllers, native viewer in a PTY, loopback model provider, disposable GROK_HOME)",
-        "capturedAt": "2026-10-25T05:00:02.273Z",
+        "capturedAt": "2026-12-12T19:25:17.436Z",
         "notes": "Harness-computed semantic projections (observations.json, topology.json, store-layout.json): timing, counts, literal permission option inventories, and process topology. Admissible for occurrence, ordering, timing, and retained literals only, never for a schema."
       },
       {
@@ -218,10 +174,10 @@
         "kind": "binary-probe",
         "confidence": "verified-headless",
         "record": "binary-probes",
-        "artifact": "installed-grok-1.0.70-darwin-arm64",
-        "platform": "darwin-arm64",
+        "artifact": "installed-grok-1.0.106-linux-x64",
+        "platform": "linux-x64",
         "harness": "packages/surface/vendors/grok/census/harness.mjs --probes-only (disposable home, explicit environment)",
-        "capturedAt": "2026-10-25T09:20:29.161Z",
+        "capturedAt": "2026-12-12T19:26:51.337Z",
         "notes": "`--version`, long/short help, subcommand help trees, and the `grok completions fish` grammar of the exact artifact."
       },
       {
@@ -229,10 +185,10 @@
         "kind": "runtime-capture",
         "confidence": "verified-interactive",
         "record": "binary-probes",
-        "artifact": "installed-grok-1.0.70-darwin-arm64",
-        "platform": "darwin-arm64",
+        "artifact": "installed-grok-1.0.106-linux-x64",
+        "platform": "linux-x64",
         "harness": "packages/surface/vendors/grok/census/harness.mjs --approval-probe (deferring ACP controller, native viewer in a PTY, loopback model provider, disposable GROK_HOME)",
-        "capturedAt": "2026-10-25T09:20:45.252Z",
+        "capturedAt": "2026-12-12T19:28:19.428Z",
         "notes": "Semantic digest viewer-approvals.json: who answers a leader-routed session/request_permission when the controller leaves it open, answered or interrupted with keystrokes in the native viewer (hence interactive evidence), including the allow_always choice and the rule it persists. Viewer keystrokes are control input only; outcomes come from controller ACP frames, the workspace, and the persisted-rule count and location. Admissible for occurrence, ordering, and outcomes only, never for a schema."
       },
       {
@@ -240,10 +196,10 @@
         "kind": "binary-probe",
         "confidence": "unverified",
         "record": "supplemental-public-reference",
-        "artifact": "installed-grok-1.0.70-darwin-arm64",
-        "platform": "darwin-arm64",
+        "artifact": "installed-grok-1.0.106-linux-x64",
+        "platform": "linux-x64",
         "harness": "packages/surface/vendors/grok/census/extract-public-reference.mjs (printable-run scan)",
-        "capturedAt": "2026-10-25T09:23:04.602Z",
+        "capturedAt": "2026-12-12T19:29:49.470Z",
         "notes": "Low-confidence leads from a strings heuristic over the exact bytes: serde variant names absent from the public enum and xAI method literals. Rust string pooling makes absence meaningless and presence weak."
       },
       {
@@ -264,8 +220,8 @@
       }
     ],
     "limitations": [
-      "The binary-reported source revision f50904eaee6c is absent from the public source mirror, so source-to-artifact equivalence is unverified; this model follows the binary-only evidence policy above.",
-      "Census evidence covers only darwin-arm64. darwin-x64, linux-x64, and windows-x64 (named-pipe leader) are bound by the protected promotion's acquired artifact digests and exercised only by its pinned-real native-TUI lanes; their census-level behavior is unverified for 1.0.70.",
+      "The binary-reported source revision f5c6f2a85b5a is absent from the public source mirror, so source-to-artifact equivalence is unverified; this model follows the binary-only evidence policy above.",
+      "Only linux-x64 has artifact integrity and census evidence; the other release platforms are unverified for 1.0.106.",
       "The hermetic census disables remote settings, announcements, the model catalog, MCP servers, memory, workflows, and the Responses-API model backend, so _x.ai/models|settings|announcements/update, _x.ai/mcp/init_progress, models_cache.json, _x.ai/billing, the memory socket, and response_completed signatures remain unverified.",
       "subagent_progress, workflow_updated, goal_updated, plan_*, auto_compact_started/failed/cancelled, session_status, served_model, turn_usage, memory_*, and the binary-only login_refused/backend_responsive/session_ended leads were not exercised.",
       "Captured values under id-shaped keys are aliases (permission optionIds, model ids, config option ids, auth method ids, xAI ag1./at1./aa1. ids); literal option ids are retained only in the census observations."
@@ -274,7 +230,7 @@
   "events": [
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/announcements/update",
       "channel": "acp",
       "channels": [
@@ -336,14 +292,14 @@
         "payload": "unknown",
         "carrier": "structural",
         "limitations": [
-          "Not emitted in the hermetic 1.0.70 census (remote settings, announcements, the model catalog, and MCP servers are disabled). The method literal is present in the binary and the public pager dispatches it; the payload shape is carried over from the 1.0.0 census projection and is not 1.0.70 evidence."
+          "Not emitted in the hermetic 1.0.106 census (remote settings, announcements, the model catalog, and MCP servers are disabled). The method literal is present in the binary and the public pager dispatches it; the payload shape is carried over from the 1.0.0 census projection and is not 1.0.106 evidence."
         ]
       },
       "notes": "Conditional ambient extension: depends on remote settings/announcements fetch, model-catalog refresh, or MCP server initialization."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/auth/info",
       "channel": "acp",
       "channels": [
@@ -478,17 +434,17 @@
         "result": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "Captured with the xai.api_key method and a placeholder key; account fields are null. A grok.com sign-in populates them (unverified).",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/viewer-session/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/viewer-session/acp-controller.jsonl",
       "notes": "Client-to-agent extension request (adapter profiles read it). The result shape matches 1.0.0."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/mcp_initialized",
       "channel": "acp",
       "channels": [
@@ -557,16 +513,16 @@
         "payload": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/headless-compact/acp-resume.jsonl",
+      "fixture": "captures/grok@1.0.106/headless-compact/acp-resume.jsonl",
       "notes": "Sent when the leader (re)initializes a session’s MCP servers: on session/load of an unloaded session and for a subagent child session."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/mcp/init_progress",
       "channel": "acp",
       "channels": [
@@ -634,14 +590,14 @@
         "payload": "unknown",
         "carrier": "structural",
         "limitations": [
-          "Not emitted in the hermetic 1.0.70 census (remote settings, announcements, the model catalog, and MCP servers are disabled). The method literal is present in the binary and the public pager dispatches it; the payload shape is carried over from the 1.0.0 census projection and is not 1.0.70 evidence."
+          "Not emitted in the hermetic 1.0.106 census (remote settings, announcements, the model catalog, and MCP servers are disabled). The method literal is present in the binary and the public pager dispatches it; the payload shape is carried over from the 1.0.0 census projection and is not 1.0.106 evidence."
         ]
       },
       "notes": "Conditional ambient extension: depends on remote settings/announcements fetch, model-catalog refresh, or MCP server initialization."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/mcp/servers_updated",
       "channel": "acp",
       "channels": [
@@ -702,16 +658,16 @@
         "payload": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/acp-controller.jsonl",
       "notes": "Carries `mcpServers` (the 1.0.0 model’s `servers` was a projection defect); sent after initialize and when a client attaches."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/models/update",
       "channel": "acp",
       "channels": [
@@ -777,14 +733,14 @@
         "payload": "unknown",
         "carrier": "structural",
         "limitations": [
-          "Not emitted in the hermetic 1.0.70 census (remote settings, announcements, the model catalog, and MCP servers are disabled). The method literal is present in the binary and the public pager dispatches it; the payload shape is carried over from the 1.0.0 census projection and is not 1.0.70 evidence."
+          "Not emitted in the hermetic 1.0.106 census (remote settings, announcements, the model catalog, and MCP servers are disabled). The method literal is present in the binary and the public pager dispatches it; the payload shape is carried over from the 1.0.0 census projection and is not 1.0.106 evidence."
         ]
       },
       "notes": "Conditional ambient extension: depends on remote settings/announcements fetch, model-catalog refresh, or MCP server initialization."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/queue/changed",
       "channel": "acp",
       "channels": [
@@ -885,16 +841,16 @@
         "payload": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/acp-controller.jsonl",
       "notes": "Prompt queue snapshots: two after each prompt is accepted and one before turn completion."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/session_notification",
       "channel": "acp",
       "channels": [
@@ -1933,7 +1889,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -1967,7 +1923,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "New in 1.0.70: sent when a client attaches to or loads the session, and at session end."
           ]
         },
@@ -2039,7 +1995,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "Only with configured hooks. runs[] carries {name, status {status, elapsed_ms, error?}}."
           ]
         },
@@ -2084,7 +2040,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "Only with configured hooks; emitted before each hook_execution. It is not a completion."
           ]
         },
@@ -2119,7 +2075,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -2157,7 +2113,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -2191,7 +2147,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -2229,7 +2185,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -2287,7 +2243,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "On the loopback chat_completions backend the live payload is only {usage} with snake_case ResponseUsage (input_tokens excludes cache reads; output_tokens includes reasoning_tokens) and no signature or `_meta.eventId`; the public enum keeps message_id, stop_reason, signature, and stop_sequence optional."
           ]
         },
@@ -2322,7 +2278,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -2392,7 +2348,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -2462,7 +2418,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "agentAddress (aa1.…) is live-only and omitted from updates.jsonl; attempt_id (at1.…) is new in 1.0.70."
           ]
         },
@@ -2507,7 +2463,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -2638,7 +2594,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "usage (camelCase PromptUsage totals, including cache reads) is absent only on MidTurnAbort; PermissionRejected turns keep it. 1.0.70 adds elapsed_ms and `_meta.cancellationCategory` (MidTurnAbort | PermissionRejected | PermissionCancelled) / `_meta.cancellationContext`."
           ]
         },
@@ -2677,7 +2633,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -2710,7 +2666,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained.",
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained.",
             "Newtype payload RetryState is declared outside the extracted file."
           ]
         },
@@ -2763,7 +2719,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -2820,7 +2776,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -2857,7 +2813,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -2890,7 +2846,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -2933,7 +2889,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -2995,7 +2951,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3028,7 +2984,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3066,7 +3022,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3109,7 +3065,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3146,7 +3102,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3181,7 +3137,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3219,7 +3175,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3292,7 +3248,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3325,7 +3281,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained.",
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained.",
             "Newtype payload RelaySyncStatus is declared outside the extracted file."
           ]
         },
@@ -3378,7 +3334,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3420,7 +3376,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3458,7 +3414,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3512,7 +3468,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3566,7 +3522,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3614,7 +3570,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3652,7 +3608,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3692,7 +3648,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3725,7 +3681,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained.",
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained.",
             "Newtype payload Box<xai_grok_status_line::StatusLineContext> is declared outside the extracted file."
           ]
         },
@@ -3763,7 +3719,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3803,7 +3759,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3836,7 +3792,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3879,7 +3835,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3935,7 +3891,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -3977,7 +3933,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4015,7 +3971,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4131,7 +4087,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4224,7 +4180,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4309,7 +4265,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4374,7 +4330,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4415,7 +4371,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4466,7 +4422,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4523,7 +4479,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4561,7 +4517,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4606,7 +4562,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4651,7 +4607,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4701,7 +4657,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4738,7 +4694,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4794,7 +4750,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4836,7 +4792,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4876,7 +4832,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -4924,7 +4880,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5064,7 +5020,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5267,7 +5223,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5306,7 +5262,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5343,7 +5299,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5384,7 +5340,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5417,7 +5373,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5450,7 +5406,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5511,7 +5467,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5568,7 +5524,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5607,7 +5563,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5665,7 +5621,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5700,7 +5656,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5733,7 +5689,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -5766,7 +5722,7 @@
           "confidence": "unverified",
           "fidelity": "unknown",
           "limitations": [
-            "Binary-only name from the 1.0.70 serde variant-name run (absent from the public enum). Adjacent field-name leads remedy, responsive, links_left_out are not attributable to a variant; no payload shape is claimed."
+            "Binary-only name from the 1.0.106 serde variant-name run (absent from the public enum). Adjacent field-name leads remedy, responsive, links_left_out are not attributable to a variant; no payload shape is claimed."
           ]
         },
         {
@@ -5799,7 +5755,7 @@
           "confidence": "unverified",
           "fidelity": "unknown",
           "limitations": [
-            "Binary-only name from the 1.0.70 serde variant-name run (absent from the public enum). Adjacent field-name leads remedy, responsive, links_left_out are not attributable to a variant; no payload shape is claimed."
+            "Binary-only name from the 1.0.106 serde variant-name run (absent from the public enum). Adjacent field-name leads remedy, responsive, links_left_out are not attributable to a variant; no payload shape is claimed."
           ]
         },
         {
@@ -5832,7 +5788,7 @@
           "confidence": "unverified",
           "fidelity": "unknown",
           "limitations": [
-            "Binary-only name from the 1.0.70 serde variant-name run (absent from the public enum). Adjacent field-name leads remedy, responsive, links_left_out are not attributable to a variant; no payload shape is claimed."
+            "Binary-only name from the 1.0.106 serde variant-name run (absent from the public enum). Adjacent field-name leads remedy, responsive, links_left_out are not attributable to a variant; no payload shape is claimed."
           ]
         }
       ],
@@ -5841,16 +5797,16 @@
         "carrier": "structural",
         "limitations": [
           "The base schema fixes the envelope; branch schemas are evidence-bound refinements.",
-          "14 xAI branches are runtime-captured live on 1.0.70. The other 47 public-enum branches are unverified source leads, and 3 names are binary-only serde-run leads with no claimed shape.",
+          "14 xAI branches are runtime-captured live on 1.0.106. The other 47 public-enum branches are unverified source leads, and 3 names are binary-only serde-run leads with no claimed shape.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/viewer-session/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/viewer-session/acp-controller.jsonl",
       "notes": "Live spelling of xAI session updates. The leader also forwards a subagent child session’s notifications to the parent controller under the CHILD sessionId."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/session/prompt_complete",
       "channel": "acp",
       "channels": [
@@ -5941,16 +5897,16 @@
         "payload": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/acp-controller.jsonl",
       "notes": "Precedes the session/prompt result; carries stopReason, agentResult, and the cancellation fields of cancelled turns."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/session/setup",
       "channel": "acp",
       "channels": [
@@ -6035,20 +5991,6 @@
         },
         {
           "match": {
-            "phase": "finalize_response"
-          },
-          "evidence": {
-            "existence": [
-              "grok-runtime-headless"
-            ],
-            "shape": [
-              "grok-runtime-headless"
-            ]
-          },
-          "confidence": "verified-headless"
-        },
-        {
-          "match": {
             "phase": "folder_trust"
           },
           "evidence": {
@@ -6116,36 +6058,22 @@
             ]
           },
           "confidence": "verified-headless"
-        },
-        {
-          "match": {
-            "phase": "tool_overrides"
-          },
-          "evidence": {
-            "existence": [
-              "grok-runtime-headless"
-            ],
-            "shape": [
-              "grok-runtime-headless"
-            ]
-          },
-          "confidence": "verified-headless"
         }
       ],
       "schemaFidelity": {
         "payload": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/acp-controller.jsonl",
-      "notes": "New in 1.0.70 and emitted only for session/new: phases auth, resolve_workspace, folder_trust, plugin_registry, mcp_merge (sessionId null) precede the result; response_ready (sessionId set) follows it, preceded by finalize_response and tool_overrides when subagents are enabled."
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/acp-controller.jsonl",
+      "notes": "On session/new, auth, resolve_workspace, folder_trust, plugin_registry and mcp_merge precede the result. The response_ready phase follows the result."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/session/update",
       "channel": "acp",
       "channels": [
@@ -6224,6 +6152,11 @@
             "minimum": 1000000000,
             "maximum": 99999999999,
             "description": "Unix seconds; params._meta.agentTimestampMs carries the millisecond clock."
+          },
+          "timestamp_us": {
+            "type": "integer",
+            "minimum": 1000000000000000,
+            "description": "Unix microseconds in the durable journal."
           },
           "method": {
             "type": "string",
@@ -6394,7 +6327,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -6428,7 +6361,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "New in 1.0.70: sent when a client attaches to or loads the session, and at session end."
           ]
         },
@@ -6479,7 +6412,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -6550,7 +6483,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "Only with configured hooks. runs[] carries {name, status {status, elapsed_ms, error?}}."
           ]
         },
@@ -6621,7 +6554,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -6687,7 +6620,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "agentAddress (aa1.…) is live-only and omitted from updates.jsonl; attempt_id (at1.…) is new in 1.0.70."
           ]
         },
@@ -6819,7 +6752,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "usage (camelCase PromptUsage totals, including cache reads) is absent only on MidTurnAbort; PermissionRejected turns keep it. 1.0.70 adds elapsed_ms and `_meta.cancellationCategory` (MidTurnAbort | PermissionRejected | PermissionCancelled) / `_meta.cancellationContext`."
           ]
         },
@@ -6877,7 +6810,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -6918,7 +6851,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -6974,7 +6907,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -7028,7 +6961,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -7113,7 +7046,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -7229,7 +7162,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         },
         {
@@ -7290,7 +7223,7 @@
           "confidence": "unverified",
           "fidelity": "structural",
           "limitations": [
-            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.70 binary. Custom nested Rust types stay unconstrained."
+            "Field names, optionality, and primitive/container types come from the public crate 1.0.45 enum (mirror 2bdd1d6a), older than the 1.0.106 binary. Custom nested Rust types stay unconstrained."
           ]
         }
       ],
@@ -7302,12 +7235,12 @@
           "Durable spelling of xAI updates in updates.jsonl. Over ACP it appears only while session/load replays history (_meta.isReplay). Only the 7 captured persisted branches are listed; other xAI kinds may also persist but were not observed."
         ]
       },
-      "fixture": "captures/grok@1.0.70/hooks/updates.jsonl",
+      "fixture": "captures/grok@1.0.106/hooks/updates.jsonl",
       "notes": "Distinct from the live `_x.ai/session_notification` spelling. hook_execution session_end then stop are written on every controller close; background_tasks is written on attach and at session end."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/sessions/changed",
       "channel": "acp",
       "channels": [
@@ -7427,16 +7360,16 @@
         "payload": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/acp-controller.jsonl",
       "notes": "Session-list upserts (cwd, activity working|idle, lastChangeUnixMs) around each turn."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "_x.ai/settings/update",
       "channel": "acp",
       "channels": [
@@ -7498,14 +7431,14 @@
         "payload": "unknown",
         "carrier": "structural",
         "limitations": [
-          "Not emitted in the hermetic 1.0.70 census (remote settings, announcements, the model catalog, and MCP servers are disabled). The method literal is present in the binary and the public pager dispatches it; the payload shape is carried over from the 1.0.0 census projection and is not 1.0.70 evidence."
+          "Not emitted in the hermetic 1.0.106 census (remote settings, announcements, the model catalog, and MCP servers are disabled). The method literal is present in the binary and the public pager dispatches it; the payload shape is carried over from the 1.0.0 census projection and is not 1.0.106 evidence."
         ]
       },
       "notes": "Conditional ambient extension: depends on remote settings/announcements fetch, model-catalog refresh, or MCP server initialization."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "initialize",
       "channel": "acp",
       "channels": [
@@ -9374,17 +9307,17 @@
         "result": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source.",
-          "The result schema is allOf(exact ACP, sampled Grok 1.0.70 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source.",
+          "The result schema is allOf(exact ACP, sampled Grok 1.0.106 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/acp-controller.jsonl",
       "notes": "Advertises loadSession, sessionCapabilities {list, resume, close}, mcpCapabilities {http, sse}, and promptCapabilities {image: true (false in 1.0.0), audio: false, embeddedContext: true}; authMethods are [xai.api_key, grok.com]. Grok-specific `_meta` carries the cwd, agentVersion, a stable machine-derived agentId (UUIDv5), a per-process agentInstanceId, hostname, modelState, availableCommands, and feature flags. sessionCapabilities.additionalDirectories is not advertised even though the CLI gained --add-dir."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "session/cancel",
       "channel": "acp",
       "channels": [
@@ -9469,16 +9402,16 @@
         "payload": "exact",
         "carrier": "structural",
         "limitations": [
-          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source.",
+          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/viewer-session/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/viewer-session/acp-controller.jsonl",
       "notes": "Cancels the running turn: the prompt result reports stopReason cancelled with cancellationCategory MidTurnAbort. A permission request still pending is resolved by the cancel (interaction_resolved, no tool_call_update), and the leader sends its client no $/cancel_request."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "session/list",
       "channel": "acp",
       "channels": [
@@ -9810,17 +9743,17 @@
         "result": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source.",
-          "The result schema is allOf(exact ACP, sampled Grok 1.0.70 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source.",
+          "The result schema is allOf(exact ACP, sampled Grok 1.0.106 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/viewer-session/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/viewer-session/acp-controller.jsonl",
       "notes": "Advertised through sessionCapabilities.list; sessions carry `_meta[\"x.ai/session\"]` facets."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "session/load",
       "channel": "acp",
       "channels": [
@@ -10564,6 +10497,9 @@
                   "x.ai/memoryNotesWritable": {
                     "type": "boolean"
                   },
+                  "x.ai/session/turnCount": {
+                    "type": "integer"
+                  },
                   "x.ai/sessionConfig": {
                     "type": "object",
                     "properties": {
@@ -10630,6 +10566,7 @@
                   "codebaseIndexed",
                   "sessionId",
                   "x.ai/memoryNotesWritable",
+                  "x.ai/session/turnCount",
                   "x.ai/sessionConfig",
                   "x.ai/sessionDetail"
                 ]
@@ -10793,17 +10730,17 @@
         "result": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source.",
-          "The result schema is allOf(exact ACP, sampled Grok 1.0.70 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source.",
+          "The result schema is allOf(exact ACP, sampled Grok 1.0.106 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/headless-compact/acp-resume.jsonl",
+      "fixture": "captures/grok@1.0.106/headless-compact/acp-resume.jsonl",
       "notes": "Before the result the leader replays history to the loading client as `_x.ai/session/update` and `session/update` frames with `_meta.isReplay: true` and `_meta[\"x.ai/leaderClientId\"]`. The replay is a reconstruction, not a byte copy of updates.jsonl: tool calls replay as `tool_call` only."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "session/new",
       "channel": "acp",
       "channels": [
@@ -11794,17 +11731,17 @@
         "result": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source.",
-          "The result schema is allOf(exact ACP, sampled Grok 1.0.70 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source.",
+          "The result schema is allOf(exact ACP, sampled Grok 1.0.106 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/acp-controller.jsonl",
       "notes": "The result carries ACP configOptions [{id: model, category: model, type: select}] and models, plus `_meta` with x.ai/sessionConfig, x.ai/sessionDetail, and x.ai/facets. `_x.ai/session/setup` phases bracket the result."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "session/prompt",
       "channel": "acp",
       "channels": [
@@ -12555,12 +12492,8 @@
                   }
                 },
                 "required": [
-                  "cachedReadTokens",
-                  "inputTokens",
                   "modelId",
-                  "outputTokens",
                   "promptId",
-                  "reasoningTokens",
                   "requestId",
                   "sessionId",
                   "totalTokens"
@@ -12632,17 +12565,17 @@
         "result": "sampled",
         "carrier": "structural",
         "limitations": [
-          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source.",
-          "The result schema is allOf(exact ACP, sampled Grok 1.0.70 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source.",
+          "The result schema is allOf(exact ACP, sampled Grok 1.0.106 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/acp-controller.jsonl",
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/acp-controller.jsonl",
       "notes": "The result `_meta` carries promptId, token counters, and (except on MidTurnAbort) a usage object; cancelled turns add cancellationCategory MidTurnAbort | PermissionRejected | PermissionCancelled (a permission prompt cancelled in the viewer) and, for PermissionRejected, cancellationContext {tool_name, reason}. turn_completed and `_x.ai/session/prompt_complete` precede the result; signals.json is rewritten asynchronously after it."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "session/request_permission",
       "channel": "acp",
       "channels": [
@@ -13824,8 +13757,8 @@
         "result": "exact",
         "carrier": "structural",
         "limitations": [
-          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source.",
-          "The payload schema is allOf(exact ACP, sampled Grok 1.0.70 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source.",
+          "The payload schema is allOf(exact ACP, sampled Grok 1.0.106 instance): the sampled branch records Grok's observed extension fields. Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
           "The result is written by the ACP client (here the census controller); the exact ACP response schema is its contract.",
           "The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema."
         ]
@@ -14087,12 +14020,12 @@
           ]
         }
       ],
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/acp-controller.jsonl",
-      "notes": "Sent only for tools Grok classes as needing approval: a bare `echo` runs without a request (rawOutput.was_bare_echo), a redirecting command asks. The leader fans the request out to every attached client; the 1.0.70 native viewer renders it too (also one issued before the viewer attached) and the first answer wins. The other client receives only the broadcast interaction_resolved {tool_call_id} (no outcome) and the tool call’s own update: in_progress/completed when allowed, failed with `_meta.toolNotRun` rejected (reject) or cancelled (the viewer prompt cancelled); never a $/cancel_request. A later answer to the resolved request id, whatever its outcome, is ignored (the leader logs \"received response for unknown request id\"). With remembered approvals enabled (the default) the options are always-allow/allow_always, allow-once/allow_once, reject-once/reject_once, reject-always/reject_always in that order; choosing allow_always — in the viewer too — persists one GROK_HOME/sessions/<cwd>/permission__<controller argv>.toml rule that answers the next matching command without a request (approval probe viewer-answers-always). spawn_subagent requests, and every request with GROK_REMEMBER_TOOL_APPROVALS=0, offer only allow-once/allow_once and reject-once/reject_once."
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/acp-controller.jsonl",
+      "notes": "Sent only for tools Grok classes as needing approval: a bare `echo` runs without a request (rawOutput.was_bare_echo), a redirecting command asks. The leader fans the request out to every attached client; the native viewer renders it too (also one issued before the viewer attached) and the first answer wins. The other client receives only the broadcast interaction_resolved {tool_call_id} (no outcome) and the tool call’s own update: in_progress/completed when allowed, failed with `_meta.toolNotRun` rejected (reject) or cancelled (the viewer prompt cancelled); never a $/cancel_request. A later answer to the resolved request id, whatever its outcome, is ignored (the leader logs \"received response for unknown request id\"). With remembered approvals enabled (the default) the options are always-allow/allow_always, allow-once/allow_once, reject-once/reject_once, reject-always/reject_always in that order; choosing allow_always — in the viewer too — persists one GROK_HOME/sessions/<cwd>/permission__<controller argv>.toml rule that answers the next matching command without a request (approval probe viewer-answers-always). spawn_subagent requests, and every request with GROK_REMEMBER_TOOL_APPROVALS=0, offer only allow-once/allow_once and reject-once/reject_once."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "session/update",
       "channel": "acp",
       "channels": [
@@ -15808,6 +15741,11 @@
             "maximum": 99999999999,
             "description": "Unix seconds; params._meta.agentTimestampMs carries the millisecond clock."
           },
+          "timestamp_us": {
+            "type": "integer",
+            "minimum": 1000000000000000,
+            "description": "Unix microseconds in the durable journal."
+          },
           "method": {
             "type": "string",
             "enum": [
@@ -16767,7 +16705,7 @@
           "confidence": "verified-headless",
           "fidelity": "exact",
           "limitations": [
-            "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source."
+            "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source."
           ]
         },
         {
@@ -17545,7 +17483,7 @@
           "confidence": "verified-headless",
           "fidelity": "exact",
           "limitations": [
-            "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source."
+            "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source."
           ]
         },
         {
@@ -17591,7 +17529,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -17637,7 +17575,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -17716,7 +17654,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -17796,7 +17734,7 @@
           "confidence": "verified-interactive",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -17830,7 +17768,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
           ]
         },
         {
@@ -18033,7 +17971,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "Grok streams `rawInput` ({variant, command, description, …}), `_meta[\"x.ai/tool\"]` {name, kind, namespace, label, read_only}, and, for tools that never ran, `_meta.toolNotRun`: \"rejected\" after a reject, \"cancelled\" after a permission prompt was cancelled."
           ]
         },
@@ -18250,7 +18188,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "Live updates progress null -> in_progress -> completed | failed; the durable log keeps only null and terminal statuses. rawOutput can carry the command output as a byte array and `was_bare_echo` for commands that skipped approval."
           ]
         },
@@ -18318,7 +18256,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "Live echo to the prompting controller only while another client (the native viewer) is attached; the durable log always keeps it."
           ]
         },
@@ -18400,7 +18338,7 @@
           "confidence": "verified-headless",
           "fidelity": "sampled",
           "limitations": [
-            "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
+            "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.",
             "Grok params-level `_meta`: eventId (`<sessionId>-<n>`, shared by a live notification and its durable copy), agentTimestampMs, promptId, totalTokens, requestTrimmedTokens, streamStartMs, turnStartMs, updateType, updateParams, chunkId, and on session/load replay isReplay plus x.ai/leaderClientId."
           ]
         }
@@ -18409,16 +18347,16 @@
         "payload": "exact",
         "carrier": "sampled",
         "limitations": [
-          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.70 carrier validates against it; the schema is not the binary's own source.",
+          "Exact ACP schema 0.11.4 (v0.11.4, e9313572), the dependency of the nearest public Grok mirror commit. The binary embeds agent-client-protocol-0.10.4 (binary probe), and every captured 1.0.106 carrier validates against it; the schema is not the binary's own source.",
           "One carrier schema describes the durable session-log rail ({timestamp: Unix seconds, method, params}); the same event is live over JSON-RPC on ACP, where only params are validated."
         ]
       },
-      "fixture": "captures/grok@1.0.70/viewer-session/updates.jsonl",
-      "notes": "The complete 11-branch ACP inventory is retained. 8 branches are runtime-captured on 1.0.70; plan, current_mode_update, and usage_update remain unverified ACP leads."
+      "fixture": "captures/grok@1.0.106/viewer-session/updates.jsonl",
+      "notes": "The complete 11-branch ACP inventory is retained. 8 branches are runtime-captured on 1.0.106; plan, current_mode_update, and usage_update remain unverified ACP leads."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "signals.json",
       "channel": "session-state",
       "channels": [
@@ -18707,15 +18645,15 @@
       "schemaFidelity": {
         "payload": "sampled",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/state.jsonl",
-      "notes": "Rewritten asynchronously after each turn (absent or stale at the session/prompt result, current ≤500 ms later); cancelled turns count toward turnCount and cancellationCount on 1.0.70."
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/state.jsonl",
+      "notes": "Rewritten asynchronously after each turn (absent or stale at the session/prompt result, current ≤500 ms later); the viewer-session census counts both a rejected tool and an interrupted turn toward turnCount."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "summary.json",
       "channel": "session-state",
       "channels": [
@@ -18830,15 +18768,15 @@
       "schemaFidelity": {
         "payload": "sampled",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/state.jsonl",
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/state.jsonl",
       "notes": "Session summary; child (subagent) sessions add session_kind: \"subagent\" and share the cwd bucket. 1.0.70 adds agent_id (ag1.…) and attempt_id (at1.…)."
     },
     {
       "surface": "grok",
-      "surfaceVersion": "1.0.70",
+      "surfaceVersion": "1.0.106",
       "event": "usage.json",
       "channel": "session-state",
       "channels": [
@@ -19050,18 +18988,18 @@
       "schemaFidelity": {
         "payload": "sampled",
         "limitations": [
-          "Sampled from the Grok 1.0.70 darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
+          "Sampled from the Grok 1.0.106 linux-x64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred."
         ]
       },
-      "fixture": "captures/grok@1.0.70/approvals-remembered-off/state.jsonl",
+      "fixture": "captures/grok@1.0.106/approvals-remembered-off/state.jsonl",
       "notes": "New in 1.0.70: session and per-turn camelCase token totals with modelUsage per model."
     }
   ],
   "behavior": {
     "behaviorVersion": 1,
-    "title": "Grok 1.0.70 native leader, ACP, and durable-session lifecycle",
+    "title": "Grok 1.0.106 native leader, ACP, and durable-session lifecycle",
     "description": "Partial order over the captured rails of the exact artifact. Conditional relations name their trigger (viewer attached, hooks configured, command classification, subagents enabled); unverified nodes are public-source leads.",
-    "source": "darwin-arm64 census (census/harness.mjs) of grok 1.0.70; ordering from directional ACP captures and updates.jsonl, timing from census observations.",
+    "source": "linux-x64 census (census/harness.mjs) of grok 1.0.106; ordering from directional ACP captures and updates.jsonl, timing from census observations.",
     "lanes": [
       {
         "id": "session",
@@ -19230,42 +19168,6 @@
         },
         "match": {
           "phase": "mcp_merge"
-        }
-      },
-      {
-        "id": "setup-finalize-response",
-        "event": "_x.ai/session/setup",
-        "lane": "setup",
-        "order": 5,
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "grok-runtime-headless"
-          ],
-          "shape": [
-            "grok-runtime-headless"
-          ]
-        },
-        "match": {
-          "phase": "finalize_response"
-        }
-      },
-      {
-        "id": "setup-tool-overrides",
-        "event": "_x.ai/session/setup",
-        "lane": "setup",
-        "order": 6,
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "grok-runtime-headless"
-          ],
-          "shape": [
-            "grok-runtime-headless"
-          ]
-        },
-        "match": {
-          "phase": "tool_overrides"
         }
       },
       {
@@ -20547,58 +20449,6 @@
         }
       },
       {
-        "from": "setup-mcp-merge",
-        "to": "setup-finalize-response",
-        "kind": "conditional",
-        "label": "after the result, subagents enabled",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "grok-runtime-headless"
-          ],
-          "shape": [
-            "grok-runtime-headless"
-          ],
-          "ordering": [
-            "grok-runtime-headless"
-          ]
-        }
-      },
-      {
-        "from": "setup-finalize-response",
-        "to": "setup-tool-overrides",
-        "kind": "sequence",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "grok-runtime-headless"
-          ],
-          "shape": [
-            "grok-runtime-headless"
-          ],
-          "ordering": [
-            "grok-runtime-headless"
-          ]
-        }
-      },
-      {
-        "from": "setup-tool-overrides",
-        "to": "setup-response-ready",
-        "kind": "sequence",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "grok-runtime-headless"
-          ],
-          "shape": [
-            "grok-runtime-headless"
-          ],
-          "ordering": [
-            "grok-runtime-headless"
-          ]
-        }
-      },
-      {
         "from": "setup-response-ready",
         "to": "session-start-hook",
         "kind": "conditional",
@@ -21197,7 +21047,7 @@
         "from": "permission",
         "to": "interaction-resolved",
         "kind": "sequence",
-        "label": "first answer from any attached client (controller or 1.0.70 viewer) wins; a later answer is ignored",
+        "label": "first answer from any attached client (controller or native viewer) wins; a later answer is ignored",
         "confidence": "verified-headless",
         "evidence": {
           "existence": [
@@ -21654,7 +21504,7 @@
         "from": "durable-tool-call",
         "to": "durable-pre-tool-hook",
         "kind": "sequence",
-        "label": "1.0.70 writes pre_tool_use after tool_call",
+        "label": "journal writes pre_tool_use after tool_call",
         "confidence": "verified-headless",
         "evidence": {
           "existence": [
@@ -21672,7 +21522,7 @@
         "from": "durable-final-chunk",
         "to": "durable-stop-hook",
         "kind": "sequence",
-        "label": "1.0.70 writes stop after the final chunk",
+        "label": "journal writes stop after the final chunk",
         "confidence": "verified-headless",
         "evidence": {
           "existence": [

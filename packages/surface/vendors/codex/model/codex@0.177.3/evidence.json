@@ -1,0 +1,141 @@
+{
+  "evidenceVersion": 2,
+  "vendor": "codex",
+  "vendorVersion": "0.177.3",
+  "artifacts": [
+    {
+      "id": "codex-0.177.3-linux-x64",
+      "platform": "linux-x64",
+      "channel": "stable",
+      "acquiredAt": "2026-12-12T19:24:06.408Z",
+      "versionOutput": "codex-cli 0.177.3",
+      "sourceUrl": "https://github.com/openai/codex/releases/download/rust-v0.177.3/codex-package-x86_64-unknown-linux-musl.tar.gz",
+      "package": {
+        "file": "codex-package-x86_64-unknown-linux-musl.tar.gz",
+        "sha256": "sha256:385ad23ba6e5c83fecd3dba8e01f03b1aa3f86d183e0828a0e7af8699f0db850",
+        "bytes": 191809423,
+        "digestSource": "SHA-256 of the downloaded asset matches the digest published by the GitHub Releases API for rust-v0.177.3."
+      },
+      "executable": "bin/codex",
+      "companions": [
+        {
+          "path": "bin/codex-code-mode-host",
+          "sha256": "sha256:3ce2ec422fe8b673d2ca02e5248c317429c8366bd85fa7f279c89a6d4612412a",
+          "bytes": 58931736,
+          "role": "Runs the exec tool's JavaScript isolate; required by every tool scenario of the census (findings C8)."
+        }
+      ],
+      "integrity": {
+        "status": "verified",
+        "sha256": "sha256:09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e"
+      },
+      "artifactKind": "standalone-executable",
+      "acquisitionKey": "codex@0.177.3@linux-x64@sha256:09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e"
+    }
+  ],
+  "sourceReferences": [
+    {
+      "repository": "https://github.com/openai/codex",
+      "revision": "rust-v0.177.3",
+      "relation": "exact-release"
+    }
+  ],
+  "claims": [
+    {
+      "id": "codex-runtime-headless",
+      "kind": "runtime-capture",
+      "confidence": "verified-headless",
+      "record": "sanitized-captures",
+      "artifact": "codex-0.177.3-linux-x64",
+      "platform": "linux-x64",
+      "harness": "packages/surface/vendors/codex/census/harness.mjs --package-root <extracted codex-package-x86_64-unknown-linux-musl.tar.gz>",
+      "capturedAt": "2026-12-12T19:29:32.890Z",
+      "notes": "Run against the extracted release package: bin/codex beside bin/codex-code-mode-host. Every scenario met its declared expectations; a degraded run writes nothing to the capture directory."
+    },
+    {
+      "id": "codex-generated-schema",
+      "kind": "generated-schema",
+      "confidence": "unverified",
+      "artifact": "codex-0.177.3-linux-x64",
+      "sourceReference": 0,
+      "harness": "codex app-server generate-json-schema --experimental"
+    },
+    {
+      "id": "codex-binary-probe",
+      "kind": "binary-probe",
+      "confidence": "verified-headless",
+      "record": "binary-probes",
+      "artifact": "codex-0.177.3-linux-x64",
+      "platform": "linux-x64",
+      "harness": "probes/codex@0.177.3: parse-probe.mjs, config-probe.mjs, file-change-probe.mjs, history-truncation-probe.mjs",
+      "capturedAt": "2026-12-12",
+      "notes": "Root and resume help, session-free parsing and config validation, FileUpdateChange.diff semantics and the 64 KiB command-output cap in replayed history, in isolated homes with a loopback model."
+    },
+    {
+      "id": "codex-provider-mismatch-probe",
+      "kind": "binary-probe",
+      "confidence": "verified-headless",
+      "record": "binary-probes",
+      "artifact": "codex-0.177.3-linux-x64",
+      "platform": "linux-x64",
+      "harness": "probes/codex@0.177.3: provider-mismatch-probe.mjs",
+      "capturedAt": "2026-12-12",
+      "notes": "The server retains configured providers across default-provider changes. A cold resume when the saved provider has been removed returns modelProviderNotConfigured."
+    },
+    {
+      "id": "codex-file-change-source",
+      "kind": "exact-source",
+      "confidence": "unverified",
+      "record": "source-contracts",
+      "sourceReference": 0,
+      "notes": "Digest-pinned exact-release source establishes the kind-dependent meaning of FileUpdateChange.diff, move suffix encoding, and deterministic path ordering; source alone does not prove runtime occurrence."
+    },
+    {
+      "id": "codex-session-usage-source",
+      "kind": "exact-source",
+      "confidence": "unverified",
+      "record": "source-contracts",
+      "sourceReference": 0,
+      "notes": "Digest-pinned release sources establish the TUI thread selection and cache token accounting contracts (C10)."
+    }
+  ],
+  "records": [
+    {
+      "id": "sanitized-captures",
+      "kind": "capture-set",
+      "path": "packages/surface/vendors/codex/captures/codex@0.177.3",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "df4a7e603c0f95e0419339683fb395bbe8993571b9f22e0e105fce9c701d8e35"
+    },
+    {
+      "id": "agent-surface-model",
+      "kind": "model-tree",
+      "path": "packages/surface/vendors/codex/model/codex@0.177.3",
+      "exclude": [
+        "evidence.json"
+      ],
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "5893388fc4cda5abe17afc5f5d88b4b967f42b4e03ab9a6f56b3a01314aabfca"
+    },
+    {
+      "id": "binary-probes",
+      "kind": "probe-set",
+      "path": "packages/surface/vendors/codex/probes/codex@0.177.3",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "0be18144aa41de3b9660a17a1b544f7972d8ca394084cfde954c3cafd4426ba6"
+    },
+    {
+      "id": "source-contracts",
+      "kind": "source-contract",
+      "path": "packages/surface/vendors/codex/references/codex@0.177.3/source",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "12800fc252f835707143b8acfc77babb0f882ed91b3063c72d2b0253d515306c"
+    }
+  ],
+  "limitations": [
+    "The hermetic census and the binary probes ran on linux-x64 only (the earlier census platform was darwin-arm64). darwin-arm64, darwin-x64 and windows-x64 are not acquired for this candidate; the protected workflow acquires and attests them.",
+    "The exec tool needs the package's codex-code-mode-host beside bin/codex. The artifact identity digests bin/codex; the companion digest is recorded here and in the census run, but the acquisition schema has no companion-file concept yet (findings C8).",
+    "Unobserved methods are schema-only. The invocation landing and ema_auth probes were not repeated for 0.177.3.",
+    "History scenarios run on one connection with the thread loaded; a cold resume from the rollout after an app-server restart is not part of the census."
+  ]
+}

@@ -1,6 +1,9 @@
 # C0 — Codex Surface Findings
 
-> **Current projection (2026-11-03):** the candidate model is Codex CLI **0.166.0** (C9), captured on linux-x64
+> **Current candidate (2026-12-12)** is [Codex 0.177.3](#c10--codex-01773-candidate-2026-12-12).
+> The Linux x64 census and native terminal tests passed. Protected verification is pending.
+
+> **Verified release (2026-11-03):** the candidate model is Codex CLI **0.166.0** (C9), captured on linux-x64
 > from the release package with its `codex-code-mode-host` companion. Protected promotion
 > [run 41784518623](https://github.com/vibefield/puppeteer/actions/runs/41784518623) verified it on all four platforms, so 0.166.0 is now the promoted
 > version, replacing 0.164.0.
@@ -1231,3 +1234,58 @@ deprecation event reaching consumers. The other opt-in live tests were not run h
   to take input until the configuration changes.
 - **Unverified branches** added at 0.166.0: `modelProviderPolicyConflict`, the four new client requests, `attachToSource` forks,
   `policyCapacityUnavailable`, `modelNotFound`, `outputDrainTimedOut`.
+
+# C10 — Codex 0.177.3 candidate, 2026-12-12
+
+The GitHub release tag `rust-v0.177.3` resolves to
+`58a34cdec07973026e933ce8ee6d436df11d22b9`. The downloaded Linux x64 package matched the
+SHA-256 published in the GitHub Releases API. Its extracted executable reported `codex-cli 0.177.3`.
+The package, executable and code-mode companion digests are in the versioned evidence index.
+
+The experimental app-server schema declares 293 methods, 18 additions and one removal compared
+with 0.166.0. `currentTime/read` has left the server-request union. Older unsupported requests still
+get the normal JSON-RPC error. The new notifications include streamed search, sample deltas and
+section changes. The adapter retains unknown notifications as native events.
+
+## A hidden title thread could take over the observer
+
+In the first isolated PTY proof a prompt reached the original thread, then `turn:completed` never
+arrived at the consumer. A trace of methods and thread matches showed a second thread starting
+between the user message and the assistant completion. The observer switched to it and lost the
+remaining events of the actual turn.
+
+At the pinned tag, `tui/src/temporary_structured_request.rs` starts an ephemeral thread for a title
+(`threadSource: "thread_title"`) or recap (`"system"`). The TUI uses `"user"` for an interactive
+start in `tui/src/app_server_session.rs`. The tap now excludes the two explicit temporary start
+requests from move tracking. It still follows interactive starts, resumes and forks. The native TUI
+proof passed after this change over both Unix and TCP WebSocket transports, including prompt
+confirmation, completion and resumed history. The generated title, manual rename, model switch,
+observer, headless driver and per-run local MCP proofs also passed. The recap case is source-backed
+and tested with a simulated request.
+
+## Usage and provider routes
+
+The loopback census now sends 12 input tokens with 4 cache reads and 3 writes, plus 7 output
+tokens. On the second response of `tool-exec`, the cumulative read and write counts are 8 and 6,
+and the last response still shows 4 and 3. The tagged TUI's `Counts::reported` subtracts both from
+input to obtain ordinary input. The monitor now prices these three buckets separately and rejects
+overlapping counts. Missing write counts default to zero per the generated schema. See
+`references/codex@0.177.3/source/session-usage.json` for the source pins.
+
+The provider probe now succeeds on cold and loaded resumes after changing the default provider.
+A saved provider removed from configuration still produces `modelProviderNotConfigured`.
+The adapter keeps decoding older refusal variants. The seven source items governing file changes
+were unchanged. The file-change probe reproduced the add and update meanings, and replayed
+command output was capped at 65,536 bytes.
+
+## Invocation and verification limits
+
+The 0.177.3 Linux help and parse probes add `--cloud`, `--env` and the hidden `git-credential`
+command. Cloud sessions pass through to Codex. A standalone environment selector is rejected.
+The older `apply`, `a`, `cloud`, `cloud-tasks` and `stdio-to-uds` spellings still pass through for
+older installations. The tagged CLI builds `app` only on macOS and Windows.
+
+All six headless census scenarios passed on Linux x64. Replay validated 233 frames and 25 results.
+The same-platform PTY tests used disposable profiles and a loopback provider. Cross-platform
+acquisition and protected verification remain pending. The invocation landing series and
+macOS authentication probe were not repeated.

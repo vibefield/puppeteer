@@ -1,0 +1,8 @@
+{
+  "asmVersion": 3,
+  "vendor": "claude",
+  "vendorVersion": "2.1.332",
+  "generatedAt": "2026-12-12T19:26:12Z",
+  "source": "Pinned linux-x64 Claude Code 2.1.332 census plus a reviewed snapshot of Anthropic's official hook reference.",
+  "evidence": "evidence.json"
+}

@@ -1,0 +1,253 @@
+{
+  "surface": "hermes",
+  "surfaceVersion": "1.0.3",
+  "event": "shared_metrics.desktop_daily",
+  "channel": "tui-gateway",
+  "channels": ["tui-gateway"],
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "trigger": "Record one finished Desktop day (mode use + button presses); recorded=false keeps it for a retry.",
+  "payloadSchema": {
+    "$ref": "#/$defs/SharedMetricsDesktopDailyParams",
+    "$defs": {
+      "SharedMetricsDesktopDailyParams": {
+        "additionalProperties": false,
+        "description": "One finished UTC day of Desktop use, aggregated on the client. ``day`` (YYYY-MM-DD) only latches\na resend and is never recorded; the raw counts are bucketed by the backend.",
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/$defs/SharedMetricsDesktopActionDay"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "bot_count": {
+            "default": 0,
+            "title": "Bot Count",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "modes": {
+            "items": {
+              "$ref": "#/$defs/SharedMetricsDesktopModeDay"
+            },
+            "title": "Modes",
+            "type": "array"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          }
+        },
+        "required": ["day"],
+        "title": "SharedMetricsDesktopDailyParams",
+        "type": "object"
+      },
+      "SharedMetricsDesktopActionDay": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "via": {
+            "enum": ["click", "menu", "palette", "shortcut", "state"],
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": ["action", "via", "count"],
+        "title": "SharedMetricsDesktopActionDay",
+        "type": "object"
+      },
+      "SharedMetricsDesktopModeDay": {
+        "additionalProperties": false,
+        "properties": {
+          "active_ms": {
+            "default": 0,
+            "title": "Active Ms",
+            "type": "number"
+          },
+          "messages_sent": {
+            "default": 0,
+            "title": "Messages Sent",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": ["bots", "sessions"],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": ["mode"],
+        "title": "SharedMetricsDesktopModeDay",
+        "type": "object"
+      }
+    }
+  },
+  "resultSchema": {
+    "$ref": "#/$defs/SharedMetricsDesktopDailyResult",
+    "$defs": {
+      "SharedMetricsDesktopDailyResult": {
+        "additionalProperties": false,
+        "properties": {
+          "recorded": {
+            "title": "Recorded",
+            "type": "boolean"
+          }
+        },
+        "required": ["recorded"],
+        "title": "SharedMetricsDesktopDailyResult",
+        "type": "object"
+      }
+    }
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "direction": {
+        "type": "string",
+        "enum": ["client"]
+      },
+      "jsonrpc": {
+        "type": "string",
+        "enum": ["2.0"]
+      },
+      "id": {
+        "type": "string"
+      },
+      "method": {
+        "type": "string",
+        "enum": ["shared_metrics.desktop_daily"]
+      },
+      "params": {
+        "$ref": "#/$defs/SharedMetricsDesktopDailyParams"
+      }
+    },
+    "required": ["direction", "jsonrpc", "id", "method", "params"],
+    "$defs": {
+      "SharedMetricsDesktopDailyParams": {
+        "additionalProperties": false,
+        "description": "One finished UTC day of Desktop use, aggregated on the client. ``day`` (YYYY-MM-DD) only latches\na resend and is never recorded; the raw counts are bucketed by the backend.",
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/$defs/SharedMetricsDesktopActionDay"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "bot_count": {
+            "default": 0,
+            "title": "Bot Count",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "modes": {
+            "items": {
+              "$ref": "#/$defs/SharedMetricsDesktopModeDay"
+            },
+            "title": "Modes",
+            "type": "array"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          }
+        },
+        "required": ["day"],
+        "title": "SharedMetricsDesktopDailyParams",
+        "type": "object"
+      },
+      "SharedMetricsDesktopActionDay": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "via": {
+            "enum": ["click", "menu", "palette", "shortcut", "state"],
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": ["action", "via", "count"],
+        "title": "SharedMetricsDesktopActionDay",
+        "type": "object"
+      },
+      "SharedMetricsDesktopModeDay": {
+        "additionalProperties": false,
+        "properties": {
+          "active_ms": {
+            "default": 0,
+            "title": "Active Ms",
+            "type": "number"
+          },
+          "messages_sent": {
+            "default": 0,
+            "title": "Messages Sent",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": ["bots", "sessions"],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": ["mode"],
+        "title": "SharedMetricsDesktopModeDay",
+        "type": "object"
+      }
+    }
+  },
+  "recordChannel": "tui-gateway",
+  "evidence": {
+    "existence": ["hermes-generated-contract"],
+    "shape": ["hermes-generated-contract"],
+    "result": ["hermes-generated-contract"],
+    "carrier": ["hermes-generated-contract"]
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "result": "exact",
+    "carrier": "structural",
+    "limitations": [
+      "Contract models are enforced at dispatch for unknown params keys only; production logs, rather than rejects, a result or payload that violates its model, so runtime captures remain the occurrence authority.",
+      "OpenModel payloads (additionalProperties true) admit producer-owned fields that the contract does not enumerate.",
+      "Contract declarations establish legal shape and existence, not runtime reachability.",
+      "The carrier is the JSON-RPC frame as the stdio census records it; the census marks its own outbound frames with direction \"client\"."
+    ]
+  },
+  "confidence": "unverified"
+}

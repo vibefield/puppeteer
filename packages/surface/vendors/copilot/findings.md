@@ -1,4 +1,4 @@
-# GitHub Copilot CLI 1.0.105 surface findings
+# GitHub Copilot CLI surface findings
 
 Status: canonical ground truth, adapter, Imposter persona, built-in provider,
 and local conformance are implemented. Protected promotion
@@ -9,13 +9,42 @@ four platforms, so 1.0.105 is verified.
 
 The vendor-root `groundtruth.json` is the single Puppeteer truth artifact. It
 is generated from the complete Rosetta `rosetta-groundtruth/1` inventory,
-controlled `1.0.105` fixtures, and the pinned writer schema. The schema defines
+controlled `1.0.125` fixtures, and the pinned writer schema. The schema defines
 many persisted event variants that controlled fixtures do not exercise; such
 variants remain schema-backed rather than being presented as runtime-observed.
 
 Official acquisition uses the four platform-specific `@github/copilot-*`
 packages from the npm registry. The executable version is probed from the
 extracted artifact before it can enter the evidence workflow.
+
+## 1.0.125 candidate
+
+On 2026-12-12, Rosetta `a9f256ac806c794d226a0b10709741ab66a8719a` ran
+its five Copilot scenarios in a network-disabled Linux x64 container with the
+loopback BYOK mock. The farm's install step copied the pre-acquired executable
+from npm `@github/copilot-linux-x64@1.0.125`. Its tarball SHA-256 was
+`17bd169fa2eb2b49d64e792c687d8d09b28f3bf472e49cf2ace7e6451d1201fe`
+and executable SHA-256 was
+`cf848c45c8cbb18ff9ce8ba1c6128cf8ebe73ff141308cfa8b23a84af579b466`.
+The unpacked writer schema defines 91 persisted event types, up from 80.
+The five scenarios wrote 96 records of 17 types. Shapes and occurrence counts
+are scoped to the new version even though the inventory includes older sources.
+The native Linux x64 PTY test submitted a turn to the loopback provider and
+resumed the same durable session in a network-disabled container.
+
+- The new root `assistant.turn_start.agentMode` identifies the mode whose tools
+  were offered for that turn (shipped schema, `AssistantTurnStartData`).
+  It was `interactive` in the captures. Keep the internal turn correlation
+  even when it is absent and never project a child's mode onto the parent.
+- The fixtures now include `session.context_changed`,
+  `session.permission_grants_recorded`, `instruction.update`,
+  `session.tool_baseline` and `session.usage_checkpoint`. The existing cwd
+  mapping applies. The other four stay native, including durable usage.
+- Tool and assistant events lost the writer's `parentToolCallId` field. The
+  adapter already uses actor, interaction and tool-call IDs for correlation.
+  Program execution and service-tier events remain writer-only leads.
+- The launch grammar now carries `--sandbox` through managed sessions and
+  recognizes one-shot decision inference. See the adapter's launch fixtures.
 
 ## 1.0.105 capture and drift from 1.0.80
 

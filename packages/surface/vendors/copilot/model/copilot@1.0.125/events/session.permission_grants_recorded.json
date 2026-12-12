@@ -1,0 +1,388 @@
+{
+  "surface": "copilot",
+  "surfaceVersion": "1.0.125",
+  "event": "session.permission_grants_recorded",
+  "channel": "events",
+  "channels": [
+    "events"
+  ],
+  "transport": "jsonl-record",
+  "direction": "agent-local",
+  "payloadSchema": {
+    "type": "object",
+    "properties": {
+      "approvals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "argument": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "argument",
+            "kind"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "denials": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "argument": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "argument",
+            "kind"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "mcpApprovals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "argument": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "argument",
+            "kind"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "caseSensitive": {
+              "type": "boolean"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseSensitive",
+            "path"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "removedApprovals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "argument": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "argument",
+            "kind"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "reset": {
+        "type": "object",
+        "properties": {
+          "includeLocation": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "includeLocation"
+        ],
+        "additionalProperties": true
+      },
+      "urlDomains": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "urls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "urlsRevoked": {
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": true
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "agentId": {
+        "type": "string"
+      },
+      "checkpoint": {
+        "type": "boolean"
+      },
+      "data": {
+        "type": "object",
+        "properties": {
+          "approvals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "argument": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "argument",
+                "kind"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "denials": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "argument": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "argument",
+                "kind"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "mcpApprovals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "argument": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "argument",
+                "kind"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseSensitive": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "caseSensitive",
+                "path"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "removedApprovals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "argument": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "argument",
+                "kind"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "reset": {
+            "type": "object",
+            "properties": {
+              "includeLocation": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "includeLocation"
+            ],
+            "additionalProperties": true
+          },
+          "urlDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "urlsRevoked": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ephemeral": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string"
+      },
+      "occurredAt": {
+        "type": "string"
+      },
+      "parentId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "timestamp": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "data",
+      "id",
+      "parentId",
+      "timestamp",
+      "type"
+    ],
+    "additionalProperties": true
+  },
+  "schemaFidelity": {
+    "payload": "structural",
+    "carrier": "structural",
+    "limitations": [
+      "Rosetta retains observed/writer field types and requiredness, but its shape algebra intentionally omits some native validation constraints."
+    ]
+  },
+  "evidence": {
+    "existence": [
+      "copilot-rosetta-runtime"
+    ],
+    "shape": [
+      "copilot-rosetta-runtime"
+    ],
+    "carrier": [
+      "copilot-rosetta-runtime"
+    ]
+  },
+  "confidence": "verified-headless",
+  "fixture": "captures/copilot@1.0.125/basic-chat/events.jsonl",
+  "notes": "session-state/*/events.jsonl; 6 retained observation(s) in the 1.0.125 sources; source evidence: writer."
+}

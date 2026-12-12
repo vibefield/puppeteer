@@ -1,0 +1,2 @@
+{"hook_event_name":"TurnStarted","session_id":"session_a11a5ed0b6c0ed4d337c5de1ba1ed2543258","cwd":"/workspace","client_type":"kimi_code_cli","turn_id":0,"origin_kind":"user","prompt":"<redacted:prompt>"}
+{"hook_event_name":"TurnStarted","session_id":"session_a11a5ed0b6c0ed4d337c5de1ba1ed2543258","cwd":"/workspace","client_type":"kimi_code_cli","turn_id":1,"origin_kind":"task","prompt":"<redacted:prompt>"}

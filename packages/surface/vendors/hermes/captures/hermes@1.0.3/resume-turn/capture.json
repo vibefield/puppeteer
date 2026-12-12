@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "representation": "type-preserving-redaction",
+  "vendor": "hermes",
+  "version": "1.0.3",
+  "scenario": "resume-turn",
+  "mode": "tui-gateway-stdio-hermetic"
+}

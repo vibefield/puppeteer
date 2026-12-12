@@ -1,0 +1,107 @@
+{
+  "surface": "antigravity",
+  "surfaceVersion": "1.5.30",
+  "event": "transcript-full:VIEW_FILE",
+  "nativeName": "VIEW_FILE",
+  "channel": "transcript-full",
+  "channels": [
+    "transcript-full"
+  ],
+  "transport": "jsonl-record",
+  "direction": "agent-local",
+  "payloadSchema": {
+    "type": "object",
+    "properties": {
+      "content": {
+        "type": "string"
+      },
+      "created_at": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "MODEL"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "DONE"
+        ]
+      },
+      "step_index": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "content",
+      "created_at",
+      "source",
+      "status",
+      "step_index"
+    ],
+    "additionalProperties": true
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "content": {
+        "type": "string"
+      },
+      "created_at": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "MODEL"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "DONE"
+        ]
+      },
+      "step_index": {
+        "type": "number"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "VIEW_FILE"
+        ]
+      }
+    },
+    "required": [
+      "content",
+      "created_at",
+      "source",
+      "status",
+      "step_index",
+      "type"
+    ],
+    "additionalProperties": true
+  },
+  "schemaFidelity": {
+    "payload": "structural",
+    "carrier": "structural",
+    "limitations": [
+      "Rosetta retains observed/writer field types and requiredness, but its shape algebra intentionally omits some native validation constraints."
+    ]
+  },
+  "evidence": {
+    "existence": [
+      "antigravity-rosetta-contract"
+    ],
+    "shape": [
+      "antigravity-rosetta-contract"
+    ],
+    "carrier": [
+      "antigravity-rosetta-contract"
+    ]
+  },
+  "confidence": "unverified",
+  "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
+}

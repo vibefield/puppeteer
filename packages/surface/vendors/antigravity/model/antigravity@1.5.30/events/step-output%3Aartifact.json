@@ -1,0 +1,22 @@
+{
+  "surface": "antigravity",
+  "surfaceVersion": "1.5.30",
+  "event": "step-output:artifact",
+  "nativeName": "brain/*/.system_generated/steps/*/output.txt",
+  "channel": "step-output",
+  "channels": [
+    "step-output"
+  ],
+  "transport": "file-artifact",
+  "direction": "agent-local",
+  "evidence": {
+    "existence": [
+      "antigravity-rosetta-contract"
+    ],
+    "shape": [
+      "antigravity-rosetta-contract"
+    ]
+  },
+  "confidence": "unverified",
+  "notes": "brain/*/.system_generated/steps/*/output.txt; non-record native artifact tracked by the complete Rosetta stream inventory."
+}

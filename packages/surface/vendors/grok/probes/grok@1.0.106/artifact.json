@@ -1,0 +1,230 @@
+{
+  "vendor": "grok",
+  "version": "1.0.106",
+  "platform": "linux-x64",
+  "artifactKind": "standalone-executable",
+  "sha256": "73e6e0dcb737e85ead1f463073fae12662262493e4bbc4df5368042ae0bfa1cd",
+  "bytes": 207793288,
+  "versionOutput": "grok 1.0.106 (f5c6f2a85b5a)",
+  "sourceUrl": "https://x.ai/cli/grok-1.0.106-linux-x86_64",
+  "probedAt": "2026-12-12T19:26:51.337Z",
+  "environment": "disposable HOME/GROK_HOME, explicit environment, no network model",
+  "probes": [
+    {
+      "file": "help-long.txt",
+      "argv": [
+        "help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "help-short.txt",
+      "argv": [
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "agent-help.txt",
+      "argv": [
+        "help",
+        "agent"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "agent-leader-help.txt",
+      "argv": [
+        "help",
+        "agent",
+        "leader"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "agent-stdio-help.txt",
+      "argv": [
+        "help",
+        "agent",
+        "stdio"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "leader-help.txt",
+      "argv": [
+        "leader",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "sessions-help.txt",
+      "argv": [
+        "sessions",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "worktree-help.txt",
+      "argv": [
+        "worktree",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "worker-help.txt",
+      "argv": [
+        "worker",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "memory-help.txt",
+      "argv": [
+        "memory",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "update-help.txt",
+      "argv": [
+        "update",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "hidden-cursor-worker-help.txt",
+      "argv": [
+        "cursor-worker",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "hidden-workspace-help.txt",
+      "argv": [
+        "workspace",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "leader-worker-help.txt",
+      "argv": [
+        "leader",
+        "worker",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "removed-share-help.txt",
+      "argv": [
+        "share",
+        "--help"
+      ],
+      "exitCode": 0
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--print",
+        "--prompt-file",
+        "unused"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--effort"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--yolo=x"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--dangerously-skip-permissions=x"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--append-system-prompt"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--allowed-tools"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--allowedTools"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--disallowedTools"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--system-prompt"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--mode"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--mode",
+        "x"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "parse-probes.txt",
+      "argv": [
+        "--add-dir"
+      ],
+      "exitCode": 2
+    },
+    {
+      "file": "completions.fish",
+      "argv": [
+        "completions",
+        "fish"
+      ],
+      "exitCode": 0
+    }
+  ]
+}

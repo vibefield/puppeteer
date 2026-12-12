@@ -1,0 +1,2 @@
+{"hook_event_name":"SessionStart","session_id":"session_a11a5ed08241c15f8f2bdcc1ef5b04f28839","cwd":"/workspace","client_type":"kimi_code_cli","source":"startup","model":"__kimi_env_model__","profile":"agent"}
+{"hook_event_name":"SessionStart","session_id":"session_a11a5ed08241c15f8f2bdcc1ef5b04f28839","cwd":"/workspace","client_type":"kimi_code_cli","source":"resume","model":"__kimi_env_model__","profile":"agent"}

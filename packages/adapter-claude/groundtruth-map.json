@@ -3,7 +3,7 @@
   "provider": "claude",
   "adapterPackage": "@vibefield/puppeteer-adapter-claude",
   "groundTruth": "packages/surface/vendors/claude/groundtruth.json",
-  "groundTruthSha256": "880aa4ac2ca31ef3cc714a88e77dfc2781f0730f192794348e8e756471898833",
+  "groundTruthSha256": "a34e44c530eaa64cb58f074643e80fb7fcd12700ee6c65500def5f79ae0653c3",
   "semanticEvents": [
     "ConfigChange",
     "CwdChanged",
@@ -33,6 +33,7 @@
     "ElicitationResult",
     "PostToolBatch",
     "PreModelSwitch",
+    "PreSkillShellCommand",
     "Setup",
     "TaskCompleted",
     "TaskCreated",
@@ -47,8 +48,8 @@
     "policy": "Not consumed by this adapter version. They remain provider-native ground truth and require explicit review when this lock changes."
   },
   "totals": {
-    "groundTruth": 33,
+    "groundTruth": 34,
     "semantic": 22,
-    "observedOrControlled": 11
+    "observedOrControlled": 12
   }
 }

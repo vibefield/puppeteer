@@ -3,7 +3,7 @@
   "provider": "copilot",
   "adapterPackage": "@vibefield/puppeteer-adapter-copilot",
   "groundTruth": "packages/surface/vendors/copilot/groundtruth.json",
-  "groundTruthSha256": "31bc0cf4165f9a1d6a2701b302b5e42d001b45bcbb3c2d5841a27d2c7aee755b",
+  "groundTruthSha256": "769188f26885cf95bbe7df5dfa3170067ce9f9d35ccda50c7ff030d5d816777f",
   "semanticEvents": [
     "abort",
     "assistant.message",
@@ -35,12 +35,12 @@
   ],
   "observedOrControlledEvents": [],
   "unmapped": {
-    "count": 117,
-    "sha256": "186ec6c75cc6fd22e8106a0154d4363a5b195878b53b974cfc4150265ec9fcd6",
+    "count": 133,
+    "sha256": "e693921d73d7de85d3b751bf12f22906f4ce0468d358c2177823033f5facac54",
     "policy": "Not consumed by this adapter version. They remain provider-native ground truth and require explicit review when this lock changes."
   },
   "totals": {
-    "groundTruth": 144,
+    "groundTruth": 160,
     "semantic": 27,
     "observedOrControlled": 0
   }
