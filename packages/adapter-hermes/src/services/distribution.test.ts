@@ -88,6 +88,20 @@ describe('Hermes wrapper fingerprint', () => {
     expect(hermesPythonFromWrapper('exec "/opt/hermes/venv/bin/python" "$@"\n')).toBeUndefined();
   });
 
+  it('reads the 1.0 POSIX store launcher without evaluating its Python or shell', () => {
+    const launcher = [
+      '#!/bin/sh',
+      "exec '/opt/Hermes Tools/python/bin/python3' -I -c 'import os, re, sys",
+      `sys.path.insert(0, '"'"'/opt/Hermes Agent'"'"')`,
+      'import hermes_bootstrap',
+    ].join('\n');
+    expect(hermesCheckoutFromWrapper(launcher)).toBe('/opt/Hermes Agent');
+    expect(hermesPythonFromWrapper(launcher)).toBe('/opt/Hermes Tools/python/bin/python3');
+    expect(hermesCheckoutFromWrapper(launcher.replace('/opt/Hermes Agent', './local'))).toBeUndefined();
+    expect(hermesPythonFromWrapper(launcher.replace(' -I ', ' '))).toBeUndefined();
+    expect(hermesPythonFromWrapper(launcher.replace('sys.path.insert', 'sys.path.append'))).toBeUndefined();
+  });
+
   it('rejects anything that is not a script', () => {
     expect(hermesCheckoutFromWrapper('ELF')).toBeUndefined();
     expect(hermesCheckoutFromWrapper('#!/bin/sh\nexec /usr/bin/other "$@"\n')).toBeUndefined();

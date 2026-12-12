@@ -1,9 +1,11 @@
 import type { ObservationCapability } from '@vibefield/puppeteer-core/monitor-spi';
 
-export const HERMES_CONTRACT = 'hermes@0.21.5:tui-gateway';
+import { HERMES_SURFACE_VERSION } from '../generated/detection.js';
+
+export const HERMES_CONTRACT = `hermes@${HERMES_SURFACE_VERSION}:tui-gateway`;
 
 /**
- * Runtime-verified claims come from the pinned 0.21.5 captures. Claims for
+ * Runtime-verified claims come from the pinned 1.0.3 captures. Claims for
  * context, clarification, compaction, and subagents are deliberately
  * degraded because only the exact release contract and source establish those branches.
  */
@@ -45,7 +47,7 @@ export const HERMES_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     contractVersion: HERMES_CONTRACT,
     limitations: [
       'Current occupancy and capacity are emitted only after the context engine has a real prompt measurement.',
-      'The pinned 0.21.5 fake-provider census carried them only on session.info and message.complete usage.',
+      'The pinned 1.0.3 fake-provider census carried them only on session.info and message.complete usage.',
       'Hermes refreshes the gateway gauge at response boundaries rather than continuously during a turn.',
     ],
   },
@@ -69,7 +71,7 @@ export const HERMES_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     source: 'hermes-session-info-reasoning-effort',
     contractVersion: HERMES_CONTRACT,
     limitations: [
-      'The current reasoning_effort field and its update events are exact-release-source-backed but not retained in sanitized runtime captures.',
+      'The 1.0.3 census recorded an empty reasoning_effort. A configured effort change remains source-backed.',
       'An empty native value means provider default rather than a concrete reasoning level.',
       'No per-subagent effort field is exposed.',
     ],

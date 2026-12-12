@@ -11,7 +11,8 @@ import {
 } from '@vibefield/puppeteer-native-observation';
 import { resolveHermesExecutable } from '../detection.js';
 import { createHermesProfileService, HERMES_PROFILE_ROOT_VARIABLE } from './profiles.js';
-import { hermesPythonFromWrapper, hermesCheckoutFromWrapper, readHermesWrapper } from './distribution.js';
+import { ACTIVATE_HERMES_DEPENDENCIES, hermesSourceInstall } from '../launch/source-install.js';
+import { readHermesWrapper } from './distribution.js';
 
 // Use the native model.options implementation without gateway startup's MCP discovery or orphan sweep.
 // -I excludes cwd/PYTHONPATH; only the checkout named by the selected executable is added.
@@ -62,13 +63,13 @@ export function createHermesModelService(options: NativeModelProbeOptions = {}):
       const probe = nativeProbeOptions(resolveHermesExecutable(options.executable), context, env);
       const version = await nativeVersion(probe);
       const wrapper = await readHermesWrapper(probe.executable, env);
-      const python = wrapper ? hermesPythonFromWrapper(wrapper) : undefined;
-      const checkout = wrapper ? hermesCheckoutFromWrapper(wrapper) : undefined;
-      if (!python || !checkout) throw new NativeProbeError('unsupported');
+      const install = wrapper && hermesSourceInstall(wrapper);
+      if (!install) throw new NativeProbeError('unsupported');
+      const source = install.managed ? ACTIVATE_HERMES_DEPENDENCIES + SCRIPT : SCRIPT;
       const response = await runNativeCommand({
         ...probe,
-        executable: python,
-        args: ['-I', '-B', '-c', SCRIPT, checkout],
+        executable: install.python,
+        args: ['-I', '-B', '-c', source, install.checkout],
       });
       return {
         status: 'available',

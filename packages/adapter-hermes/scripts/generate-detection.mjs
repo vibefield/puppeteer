@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Write the adapter detection projection from the Hermes canonical ground truth, whose embedded
- * manifest names the candidate version. The release date comes from that version's own banner.
+ * manifest names the candidate version. The semantic tag supersedes the legacy date in its banner.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,7 +15,7 @@ const banner = new RegExp(detection.versionPattern).exec(detection.versionOutput
 if (!banner || banner[1] !== version) {
   throw new Error(`ground-truth banner ${detection.versionOutput} does not identify Hermes ${version}`);
 }
-const releaseDate = banner[2];
+const releaseTag = groundTruth.evidenceIndex.sourceReferences[0].tag.replace(/^v/, '');
 
 const flags = detection.launchFlags ?? {};
 const source = `/**
@@ -25,7 +25,7 @@ const source = `/**
  */
 
 export const HERMES_SURFACE_VERSION = '${version}';
-export const HERMES_RELEASE_TAG = '${releaseDate}';
+export const HERMES_RELEASE_TAG = '${releaseTag}';
 export const HERMES_DEFAULT_EXECUTABLE = ${JSON.stringify(detection.executables?.[0] ?? 'hermes')};
 export const HERMES_EXECUTABLE_ENV = ${JSON.stringify(detection.envVar ?? 'PUPPETEER_HERMES_BIN')};
 export const HERMES_HOME_ENV = ${JSON.stringify(detection.isolatedHomeEnv ?? 'HERMES_HOME')};

@@ -49,7 +49,8 @@ import type {
 import { SignInServiceIdSchema } from '@vibefield/puppeteer-core';
 import { resolveHermesExecutable } from '../detection.js';
 import { HERMES_HOME_ENV, HERMES_PYTHON_ENV } from '../generated/detection.js';
-import { hermesPythonFromWrapper, readHermesWrapper, type HermesWrapperRead } from './distribution.js';
+import { ACTIVATE_HERMES_DEPENDENCIES, hermesSourceInstall } from '../launch/source-install.js';
+import { readHermesWrapper, type HermesWrapperRead } from './distribution.js';
 
 /** Hermes's native root variable; also the provider's launch allow-list entry. */
 export const HERMES_PROFILE_ROOT_VARIABLE = HERMES_HOME_ENV;
@@ -448,16 +449,22 @@ export function createHermesProfileService(options: HermesProfileServiceOptions 
 
   // The interpreter of the install the host chose: its wrapper names it.
   // HERMES_PYTHON is Hermes's own override, for an install without that wrapper.
-  const interpreter = async (): Promise<string | undefined> => {
-    if (options.python) return options.python;
+  const interpreter = async (): Promise<{ python: string; args: readonly string[] } | undefined> => {
+    if (options.python) return { python: options.python, args: IDENTITY_PROBE_ARGS };
     try {
       const wrapper = await readWrapper(executable, ambient);
-      const python = wrapper === undefined ? undefined : hermesPythonFromWrapper(wrapper);
-      if (python) return python;
+      const install = wrapper && hermesSourceInstall(wrapper);
+      if (install) {
+        const args = install.managed
+          ? ['-I', '-B', '-c', ACTIVATE_HERMES_DEPENDENCIES + IDENTITY_SCRIPT, install.checkout]
+          : IDENTITY_PROBE_ARGS;
+        return { python: install.python, args };
+      }
     } catch {
       // An unreadable wrapper names nothing.
     }
-    return text(ambient[HERMES_PYTHON_ENV]);
+    const python = text(ambient[HERMES_PYTHON_ENV]);
+    return python ? { python, args: IDENTITY_PROBE_ARGS } : undefined;
   };
 
   return {
@@ -486,11 +493,11 @@ export function createHermesProfileService(options: HermesProfileServiceOptions 
       };
     },
     async verify(profile: AgentProfile): Promise<ProfileIdentity | ProfileFailure> {
-      const python = await interpreter();
-      if (!python) return unavailable('the interpreter the `hermes` wrapper execs could not be found');
+      const probe = await interpreter();
+      if (!probe) return unavailable('the interpreter the `hermes` wrapper execs could not be found');
       let stdout: string;
       try {
-        stdout = (await exec(python, IDENTITY_PROBE_ARGS, { env: probeEnvironment(profile) })).stdout;
+        stdout = (await exec(probe.python, probe.args, { env: probeEnvironment(profile) })).stdout;
       } catch {
         return unavailable("Hermes's account helpers could not be run");
       }

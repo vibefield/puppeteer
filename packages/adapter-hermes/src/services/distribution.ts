@@ -22,14 +22,12 @@ import type {
   InstallRecipe,
   UpdateRecipe,
 } from '@vibefield/puppeteer-core';
+import { hermesSourceInstall } from '../launch/source-install.js';
 import { parseHermesVersion } from '../detection.js';
 import { HERMES_VERSION_FLAG } from '../generated/detection.js';
 
 const HERMES_COMMANDS = ['hermes'];
 const MAX_WRAPPER_BYTES = 8 * 1024;
-/** `exec "<checkout>/venv/bin/python" …` in the installer's wrapper script: the interpreter, then the checkout. */
-const HERMES_VENV_PATTERN = /(?:^|["'\s])(([^"'\s]+)[/\\]venv[/\\]bin[/\\]python[0-9.]*)(?=["'\s]|$)/mu;
-
 /** Injected process execution so unit tests never run a real binary. `env` is the environment the run is handed. */
 export type HermesDistributionExec = (
   file: string,
@@ -62,15 +60,15 @@ export const HERMES_DISTRIBUTION_PROVIDER: DistributionProvider = {
   brewNames: [],
   // Where the probed install's wrapper lives (2026-09-22); the install script puts this directory on PATH.
   installDirectories: ['.local/bin'],
-  // Mirrors packages/surface/vendors/hermes/upstream.json: the tag carries the
-  // calendar release and the title carries the semantic version.
+  // Mirrors packages/surface/vendors/hermes/upstream.json: the same product title spans
+  // both the historical calendar tags and the current semantic version tags.
   detectors: [
     {
       kind: 'github-release',
       id: 'github-stable',
       channel: 'stable',
       url: 'https://api.github.com/repos/NousResearch/hermes-agent/releases?per_page=30',
-      tagPattern: '^v(\\d{4}\\.\\d{1,2}\\.\\d{1,2})$',
+      tagPattern: '^v(\\d+\\.\\d+\\.\\d+)$',
       titlePattern: 'v(\\d+\\.\\d+\\.\\d+)',
       prerelease: false,
     },
@@ -139,14 +137,12 @@ function isHermesCommandName(value: string): boolean {
 
 /** The checkout the wrapper script execs, or undefined when it is not that wrapper. */
 export function hermesCheckoutFromWrapper(wrapper: string): string | undefined {
-  if (!wrapper.startsWith('#!')) return undefined;
-  return HERMES_VENV_PATTERN.exec(wrapper)?.[2];
+  return hermesSourceInstall(wrapper)?.checkout;
 }
 
 /** The interpreter the wrapper script execs, or undefined when it is not that wrapper. */
 export function hermesPythonFromWrapper(wrapper: string): string | undefined {
-  if (!wrapper.startsWith('#!')) return undefined;
-  return HERMES_VENV_PATTERN.exec(wrapper)?.[1];
+  return hermesSourceInstall(wrapper)?.python;
 }
 
 /**

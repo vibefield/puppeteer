@@ -75,7 +75,8 @@ export class HermesGatewayNormalizer {
           base,
         );
       case 'message.start': {
-        const started = this.turn.start();
+        const started = this.turn.start(parsed.payload);
+        if (!started) return this.record([], base);
         this.conversation.start();
         return this.record(started.events, { ...base, turnId: started.turnId });
       }
