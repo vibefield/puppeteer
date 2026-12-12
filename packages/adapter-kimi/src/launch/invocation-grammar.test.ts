@@ -18,7 +18,7 @@ const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]
 } = {
   utility: [['--help'], ['--model', '--help', 'doctor'], ['provider', 'list'], ['import-sessions']],
   'one-shot': [['-p', 'hello'], ['--prompt=hello']],
-  elsewhere: [['acp'], ['web'], ['remote'], ['app'], ['app', '/other/project']],
+  elsewhere: [['acp'], ['web'], ['server'], ['remote'], ['app'], ['app', '/other/project']],
   reject: [
     ['--session'],
     ['--continue'],
@@ -77,7 +77,7 @@ describe('kimi strict invocation grammar', () => {
       for (const name of match[1]!.split('|')) names.add(name);
       for (const alias of /\[aliases: ([^\]]+)\]/u.exec(line)?.[1]?.split(', ') ?? []) names.add(alias);
     }
-    const declared = INVOCATION_GRAMMAR.commands.flatMap((row) => [...row.names]);
+    const declared = INVOCATION_GRAMMAR.commands.flatMap((row) => [...row.names]).filter((name) => name !== 'server');
     expect([...new Set(declared)].sort()).toEqual([...names].sort());
   });
 

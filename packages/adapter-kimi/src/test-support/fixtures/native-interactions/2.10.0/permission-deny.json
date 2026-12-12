@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "scenario": "permission-deny",
+  "startedAt": "2026-12-12T19:35:36.201Z",
+  "completedAt": "2026-12-12T19:35:40.691Z",
+  "platform": "linux-x64",
+  "artifactSha256": "sha256:065a41113b5d7f917e3a9d67314d0ba3620f79fcfd9b2ed29071293918083b14",
+  "scope": "selected durable records from the native TUI; not a promotion receipt",
+  "records": [
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "step.begin",
+        "uuid": "1e9eb548-2be5-4f3e-ab1a-6df4ebfd25bd",
+        "turnId": "0",
+        "step": 1
+      },
+      "time": 1797104140050
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "content.part",
+        "uuid": "1774a9ba-3143-49e5-9bf8-3e72745081c6",
+        "turnId": "0",
+        "step": 1,
+        "stepUuid": "1e9eb548-2be5-4f3e-ab1a-6df4ebfd25bd",
+        "block": 0,
+        "part": {
+          "type": "think",
+          "think": "Returning the requested controlled marker. ",
+          "reasoningKey": "reasoning_content"
+        },
+        "startedAt": 1797104140103,
+        "durationMs": 0
+      },
+      "time": 1797104140160
+    },
+    {
+      "type": "interaction.request",
+      "agentId": "main",
+      "id": "approval_94103177-a757-471f-b647-866b176f5ece",
+      "kind": "approval",
+      "toolCallId": "call_live_interaction",
+      "request": {
+        "id": "approval_94103177-a757-471f-b647-866b176f5ece",
+        "sessionId": "session_16e2aa0e-4627-46e3-ab3d-cad51d844fb4",
+        "agentId": "main",
+        "turnId": 0,
+        "toolCallId": "call_live_interaction",
+        "toolName": "Bash",
+        "action": "<redacted:action>",
+        "display": {
+          "kind": "command",
+          "command": "rm -rf '<redacted:root>/workspace/scratch'",
+          "cwd": "<redacted:root>/workspace",
+          "description": "Remove the disposable test scratch directory",
+          "language": "bash"
+        }
+      },
+      "time": 1797104140332
+    },
+    {
+      "type": "interaction.resolved",
+      "agentId": "main",
+      "id": "approval_94103177-a757-471f-b647-866b176f5ece",
+      "response": {
+        "decision": "rejected"
+      },
+      "time": 1797104140467
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "tool.call",
+        "uuid": "0f7a3780-5c47-4e4b-b3c6-57f936f01bbc",
+        "turnId": "0",
+        "step": 1,
+        "stepUuid": "1e9eb548-2be5-4f3e-ab1a-6df4ebfd25bd",
+        "toolCallId": "call_live_interaction",
+        "callIndex": 0,
+        "name": "Bash",
+        "args": {
+          "command": "rm -rf '<redacted:root>/workspace/scratch'",
+          "description": "Remove the disposable test scratch directory"
+        },
+        "argsRaw": "{\"command\":\"rm -rf '<redacted:root>/workspace/scratch'\",\"description\":\"Remove the disposable test scratch directory\"}",
+        "display": {
+          "kind": "command",
+          "command": "rm -rf '<redacted:root>/workspace/scratch'",
+          "cwd": "<redacted:root>/workspace",
+          "description": "Remove the disposable test scratch directory",
+          "language": "bash"
+        }
+      },
+      "time": 1797104140483
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "tool.result",
+        "parentUuid": "0f7a3780-5c47-4e4b-b3c6-57f936f01bbc",
+        "toolCallId": "call_live_interaction",
+        "result": {
+          "output": "Tool \"Bash\" was not run because the user rejected the approval request.",
+          "isError": true
+        }
+      },
+      "time": 1797104140485
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "content.part",
+        "uuid": "dd9a6de4-b4bb-4216-be75-026c7553d07d",
+        "turnId": "0",
+        "step": 2,
+        "stepUuid": "b787a82c-51d9-46c7-a2e1-bea6ba957ff5",
+        "block": 0,
+        "part": {
+          "type": "think",
+          "think": "Returning the requested controlled marker. ",
+          "reasoningKey": "reasoning_content"
+        },
+        "startedAt": 1797104140542,
+        "durationMs": 0
+      },
+      "time": 1797104140612
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "content.part",
+        "uuid": "9c0535ee-4c6e-4588-8827-7227fe3d3141",
+        "turnId": "0",
+        "step": 2,
+        "stepUuid": "b787a82c-51d9-46c7-a2e1-bea6ba957ff5",
+        "block": 1,
+        "part": {
+          "type": "text",
+          "text": "SURFACE_KIMI_TUI_OK"
+        },
+        "startedAt": 1797104140559,
+        "durationMs": 14
+      },
+      "time": 1797104140612
+    },
+    {
+      "type": "turn.ended",
+      "agentId": "main",
+      "turnId": 0,
+      "reason": "completed",
+      "durationMs": 581,
+      "replyModel": {
+        "provider": "openai",
+        "model": "puppeteer-kimi-live"
+      },
+      "modelSteps": [
+        {
+          "model": "puppeteer-kimi-live",
+          "provider": "openai",
+          "isKfc": false,
+          "step": 1,
+          "role": "step"
+        },
+        {
+          "model": "puppeteer-kimi-live",
+          "provider": "openai",
+          "isKfc": false,
+          "step": 2,
+          "role": "step"
+        }
+      ],
+      "continuation": "none",
+      "time": 1797104140615
+    }
+  ]
+}

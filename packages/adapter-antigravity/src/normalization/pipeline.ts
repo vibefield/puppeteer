@@ -22,14 +22,14 @@ import { antigravityWorkspaceOperation } from './workspace.js';
 export class AntigravityTranscriptNormalizer {
   private currentTurnId: string | undefined;
   private readonly pending = new Map<string, AntigravityToolFact[]>();
-  // The latest planner step's requested tools in request order, for 1.4.12's
+  // The latest planner step's requested tools in request order, for 1.4.12+
   // GENERIC results. A GENERIC step names no tool, so it joins only the oldest
   // outstanding call, and only when that call is a command (the captured
   // link). The writer records a step's results before the next planner step or
   // prompt, so either one closes the window.
   private readonly outstanding: AntigravityToolFact[] = [];
-  private shape: AntigravityJournalShape | undefined;
-  /** The journal shape proven so far; undefined until a record proves 1.4.12. */
+  private shape: Exclude<AntigravityJournalShape, '1.1.20'> | undefined;
+  /** The journal shape proven so far; undefined until a record proves 1.4.12 or later. */
   journalShape(): AntigravityJournalShape | undefined {
     return this.shape;
   }
@@ -62,23 +62,23 @@ export class AntigravityTranscriptNormalizer {
       const turnId = `turn:${step}`;
       this.currentTurnId = turnId;
       // A new prompt ends the previous turn: its unresolved calls can no
-      // longer receive a GENERIC result. A 1.4.12 journal drops them from the
+      // longer receive a GENERIC result. A 1.4.12+ journal drops them from the
       // typed queues too; 1.1.x keeps its original late-result behaviour.
       this.outstanding.length = 0;
-      if (this.shape === '1.4.12') this.pending.clear();
+      if (this.shape !== undefined) this.pending.clear();
       return finish([antigravityTurnStarted(turnId, antigravityPrompt(body.content))], 'mapped', turnId);
     }
     if (type === 'PLANNER_RESPONSE') {
       const turnId = this.currentTurnId ?? `turn:${step}`;
       const events: AgentEvent[] = [];
       const shape = antigravityJournalShape(body);
-      if (shape) this.shape = shape;
+      if (shape === '1.4.12') this.shape ??= shape;
       // Calls an earlier planner step left unanswered keep their typed queues
       // but can no longer receive a GENERIC result.
-      if (this.shape === '1.4.12') this.outstanding.length = 0;
+      if (this.shape !== undefined) this.outstanding.length = 0;
       if (Array.isArray(body.tool_calls)) {
         for (const [index, value] of body.tool_calls.entries()) {
-          const fact = antigravityToolFact(step, index, turnId, value, this.shape === '1.4.12');
+          const fact = antigravityToolFact(step, index, turnId, value, this.shape !== undefined);
           if (!fact) continue;
           this.outstanding.push(fact);
           if (fact.expectedType) {
@@ -122,7 +122,10 @@ export class AntigravityTranscriptNormalizer {
     let fact = queue?.shift();
     if (queue?.length === 0) this.pending.delete(type);
     if (fact) this.resolveOutstanding(fact);
-    else if (type === 'GENERIC' && this.shape === '1.4.12') fact = this.genericResult();
+    else if (type === 'GENERIC' && this.shape !== undefined) {
+      fact = this.genericResult();
+      if (fact && Number.isInteger(body.exit_code)) this.shape = '1.5.30';
+    }
     if (fact) {
       const tool = antigravityToolResult(fact, body);
       const failed = tool.type === 'tool:failed';

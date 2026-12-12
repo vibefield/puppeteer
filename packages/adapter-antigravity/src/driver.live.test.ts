@@ -33,7 +33,7 @@ describe.runIf(process.env.ANTIGRAVITY_LIVE === '1')('Antigravity adapter throug
     try {
       expect(await detectAntigravityInstallation(executable, { env })).toMatchObject({
         exactTarget: true,
-        version: '1.1.20',
+        version: '1.5.30',
       });
       session = await createAntigravityTuiSession({
         cwd,

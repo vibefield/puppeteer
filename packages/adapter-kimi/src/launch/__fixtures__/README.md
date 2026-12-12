@@ -1,5 +1,13 @@
 # kimi invocation grammar evidence
 
+`kimi-help-2.10.0.txt` comes from the official linux-x64 executable on
+2026-12-12 in an isolated home (SHA-256
+`065a41113b5d7f917e3a9d67314d0ba3620f79fcfd9b2ed29071293918083b14`).
+The root help no longer lists `server`. Release source
+`apps/kimi-code/src/cli/sub/web/index.ts` at
+`1597e9c3553f7e1cebbf534717275237f39da741` still registers it as a hidden
+server command, so it continues to pass through as externally driven.
+
 `kimi-help-2.4.1.txt` was captured 2026-11-03 from the official linux-x64
 release executable, version 2.4.1 (SHA-256
 `f2b3634c17b604e5b0f0c578b6a787fd01bcafb40a3c0dd62203ae14ff2ea068`), using

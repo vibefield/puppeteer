@@ -24,9 +24,9 @@ const groundTruth = JSON.parse(
 
 describe('Grok detection contract', () => {
   it('accepts only the complete native version identity', () => {
-    expect(parseGrokVersion('grok 1.0.70 (f50904eaee6c)\n')).toEqual({
-      version: '1.0.70',
-      revision: 'f50904eaee6c',
+    expect(parseGrokVersion('grok 1.0.106 (f5c6f2a85b5a)\n')).toEqual({
+      version: '1.0.106',
+      revision: 'f5c6f2a85b5a',
     });
     expect(parseGrokVersion('grok 1.0.0 (3cd0d0cbcebe) [stable]\n')).toEqual({
       version: '1.0.0',
@@ -52,8 +52,8 @@ describe('Grok detection contract', () => {
     expect(resolveGrokExecutable('/exact/grok', { PUPPETEER_GROK_BIN: '/env/grok' })).toBe('/exact/grok');
     expect(resolveGrokExecutable(undefined, { PUPPETEER_GROK_BIN: '/env/grok' })).toBe('/env/grok');
     expect(resolveGrokExecutable(undefined, {})).toBe('grok');
-    expect(GROK_SURFACE_VERSION).toBe('1.0.70');
-    expect(GROK_SURFACE_REVISION).toBe('f50904eaee6c');
+    expect(GROK_SURFACE_VERSION).toBe('1.0.106');
+    expect(GROK_SURFACE_REVISION).toBe('f5c6f2a85b5a');
     expect(GROK_ADAPTER_CAPABILITIES).toMatchObject({
       executionMode: 'native-tui',
       observationLevel: 'native-log',

@@ -388,6 +388,16 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
       extensions: createPiExtensionService({ ...chosen(resolved.pi), ...homeOption, ...envOption }),
     },
   };
+  // Use the same profile-bound paths for preparation, creation and continuation capture.
+  const piLaunchFor = (cwd: string, profile: AgentProfile | undefined, agentOptions: unknown) =>
+    withProfileBinding(
+      'pi',
+      cwd,
+      profile,
+      services.pi.profiles,
+      normalizePiNativeInvocation,
+      agentOptions as PiProviderOptions | undefined,
+    );
   const claudeLaunchFor = async (
     resume: string | undefined,
     title: string | undefined,
@@ -1018,6 +1028,7 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
           title,
           host,
           executable: launch?.executable ?? resolved.opencode,
+          experimentalV2DataHome: launch?.experimentalV2DataHome,
           env: launch?.env,
           agent: launch?.agent,
           model: launch?.model,
@@ -1044,6 +1055,7 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
           title,
           host,
           executable: launch?.executable ?? resolved.opencode,
+          experimentalV2DataHome: launch?.experimentalV2DataHome,
           env: launch?.env,
           agent: launch?.agent,
           model: launch?.model,
@@ -1201,6 +1213,7 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
           executable: launch?.executable ?? resolved.copilot,
           env: launch?.env,
           copilotHome: launch?.copilotHome,
+          sandbox: launch?.sandbox,
           model: launch?.model,
           effort: launch?.effort,
           mode: launch?.mode,
@@ -1229,6 +1242,7 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
           executable: launch?.executable ?? resolved.copilot,
           env: launch?.env,
           copilotHome: launch?.copilotHome,
+          sandbox: launch?.sandbox,
           model: launch?.model,
           effort: launch?.effort,
           mode: launch?.mode,
@@ -1256,30 +1270,19 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
           nativeInvocation: {
             classifies: true,
             commands: [{ name: 'pi', executable: resolved.pi ?? 'pi' }],
-            environmentVariables: ['PI_CODING_AGENT_DIR', 'PI_CODING_AGENT_SESSION_DIR'],
+            environmentVariables: ['PI_CODING_AGENT_DIR', 'PI_CODING_AGENT_SESSION_DIR', 'HOME'],
             imposter: { state: 'isolated-root' },
           },
         },
         normalizeInvocation: normalizePiNativeInvocation,
         continuation: {
-          capture: ({ agentOptions, cwd }) =>
-            capturePiContinuationState(agentOptions as PiProviderOptions | undefined, cwd),
+          capture: ({ agentOptions, cwd, profile }) =>
+            capturePiContinuationState(piLaunchFor(cwd, profile, agentOptions), cwd),
           restore: (state) => restorePiContinuationState(state, { imposterExecutable: options.imposterExecutable }),
         },
       },
       createSession: ({ cwd, resume, title, host, agentOptions, profile, environment }) => {
-        const launch = withLaunchEnvironment(
-          withProfileBinding(
-            'pi',
-            cwd,
-            profile,
-            services.pi.profiles,
-            normalizePiNativeInvocation,
-            agentOptions as PiProviderOptions | undefined,
-          ),
-          environment,
-          ['env'],
-        );
+        const launch = withLaunchEnvironment(piLaunchFor(cwd, profile, agentOptions), environment, ['env']);
         return createPiTuiSession({
           cwd,
           resume,
@@ -1297,14 +1300,7 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
         });
       },
       prepareSession: ({ cwd, resume, title, host, agentOptions, profile }) => {
-        const launch = withProfileBinding(
-          'pi',
-          cwd,
-          profile,
-          services.pi.profiles,
-          normalizePiNativeInvocation,
-          agentOptions as PiProviderOptions | undefined,
-        );
+        const launch = piLaunchFor(cwd, profile, agentOptions);
         return preparePiTuiSession({
           cwd,
           resume,

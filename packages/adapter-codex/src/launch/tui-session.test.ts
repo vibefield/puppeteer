@@ -661,6 +661,27 @@ describe('Codex TUI preparation', () => {
       expect(fakes.tapDispose).toHaveBeenCalledOnce();
     });
 
+    it('keeps the active thread during Codex title and recap requests, even while a real move waits', async () => {
+      const { followThread } = movingObserver('thread-1');
+      const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });
+      const reader = fakes.tapServerReader!;
+      fakes.tapClientMessage!({ id: 7, method: 'thread/start', params: { ephemeral: true, threadSource: 'user' } });
+      for (const threadSource of ['thread_title', 'system']) {
+        fakes.tapClientMessage!({
+          id: threadSource,
+          method: 'thread/start',
+          params: { ephemeral: true, threadSource },
+        });
+        reader.message({ id: threadSource, result: { thread: { id: 'hidden' } } });
+      }
+      expect(reader.waiting()).toBe(true);
+      expect(followThread).not.toHaveBeenCalled();
+      reader.message({ id: 7, result: { thread: { id: 'thread-new' } } });
+      expect(followThread).toHaveBeenCalledExactlyOnceWith({ id: 'thread-new' }, 'new');
+      expect(reader.waiting()).toBe(false);
+      await prepared.dispose();
+    });
+
     it('drops a request answered with an error, reads no other answer, and forgets the oldest of many', async () => {
       const { followThread } = movingObserver('thread-1');
       const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });

@@ -142,6 +142,23 @@ describe('Claude invocation grammar: the classes', () => {
     }
   });
 
+  it('rejects accept-program only in the ambiguous command position (2.1.332 prompt, 2.1.346 utility)', () => {
+    for (const argv of [
+      ['accept-program'],
+      ['--verbose', 'accept-program', '/usr/bin/git'],
+      ['--', 'accept-program'],
+    ]) {
+      expect(read(...argv), argv.join(' ')).toMatchObject({ status: 'rejected', argument: 'accept-program' });
+    }
+    expect(read('--bare', 'accept-program')).toEqual(read('--bare'));
+    expect(kind('-p', 'accept-program')).toBe('one-shot');
+    expect(read('--model', 'accept-program')).toMatchObject({ status: 'accepted', model: 'accept-program' });
+    expect(read('explain', 'accept-program')).toMatchObject({
+      status: 'accepted',
+      prompt: ['explain', 'accept-program'],
+    });
+  });
+
   it('elsewhere: a session that does not live in this terminal', () => {
     for (const argv of [
       ['--bg', 'write the tests'],
@@ -169,6 +186,7 @@ describe('Claude invocation grammar: the classes', () => {
     for (const argv of [
       ['-p', 'what is 2+2'],
       ['--print', 'what is 2+2'],
+      ['--allow-account-switch', '--print', '--resume', 'work', 'q'],
       ['--output-format', 'json', '-p', 'q'],
       ['-p', '--session-id', 'x', 'q'],
       ['-p', '--bare', 'q'],

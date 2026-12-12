@@ -84,6 +84,15 @@ export class CopilotSessionNormalizer {
       return finish([...session, ...model, ...effort], 'mapped');
     }
 
+    if (type === 'assistant.turn_start') {
+      const internal = copilotString(data.turnId);
+      const interaction = copilotString(data.interactionId) ?? actor.currentInteractionId;
+      if (internal && interaction) boundedSet(actor.internalTurns, internal, interaction);
+      // Copilot 1.0.125 identifies the offered tool mode at the root turn boundary.
+      const events = agentId ? [] : (normalizeCopilotMode(type, data) ?? []);
+      return finish(events, events.length ? 'mapped' : 'no-output', interaction);
+    }
+
     const direct =
       normalizeCopilotEnvironment(type, data) ??
       normalizeCopilotMode(type, data) ??
@@ -111,12 +120,6 @@ export class CopilotSessionNormalizer {
         'mapped',
         interactionId,
       );
-    }
-    if (type === 'assistant.turn_start') {
-      const internal = copilotString(data.turnId);
-      const interaction = copilotString(data.interactionId) ?? actor.currentInteractionId;
-      if (internal && interaction) boundedSet(actor.internalTurns, internal, interaction);
-      return finish([], 'no-output', interaction);
     }
     if (type === 'assistant.reasoning') {
       const key = copilotString(data.reasoningId) ?? actor.currentInteractionId ?? entryId;

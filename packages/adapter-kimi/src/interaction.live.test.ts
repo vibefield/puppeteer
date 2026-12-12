@@ -123,7 +123,7 @@ describe.runIf(live)('Kimi native TUI interactions (live)', () => {
               expect.objectContaining({ type: 'turn.cancel', reason: 'user_cancelled' }),
             );
             expect(records()).toContainEqual(
-              expect.objectContaining({ type: 'turn.step.interrupted', reason: 'aborted' }),
+              expect.objectContaining({ type: 'interruptionReminder.requested', ownerPromptId: expect.any(String) }),
             );
             expect(
               projection.envelopes.filter(({ event }) => event.type === 'turn:completed').map(({ event }) => event),
@@ -137,8 +137,7 @@ describe.runIf(live)('Kimi native TUI interactions (live)', () => {
               'interaction.resolved',
               'turn.prompt',
               'turn.cancel',
-              'turn.step.start',
-              'turn.step.interrupted',
+              'interruptionReminder.requested',
               'prompt.aborted',
               'turn.ended',
               'context.append_loop_event',

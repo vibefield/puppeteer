@@ -1,9 +1,14 @@
 import { readNativeInvocationArguments, type NativeInvocationGrammar } from '@vibefield/puppeteer-core';
 
 /** Native help and parser evidence: __fixtures__/README.md. Unknown arity is a refusal. */
-export const INVOCATION_GRAMMAR_VERSION = '1.0.105';
+export const INVOCATION_GRAMMAR_VERSION = '1.0.125';
 export const INVOCATION_GRAMMAR = {
   options: [
+    { names: ['--decision'], arity: 'one', passthrough: 'one-shot' },
+    { names: ['--choice'], arity: 'one', reason: 'requires --decision choice' },
+    { names: ['--blind'], arity: 'none', reason: 'the managed launch cannot preserve blind evaluation' },
+    { names: ['--extension-preload'], arity: 'one', reason: 'the managed launch cannot preserve this option' },
+    { names: ['--sandbox'], arity: 'none', mapped: '--sandbox' },
     {
       names: ['--help', '-h'],
       arity: 'none',
@@ -281,6 +286,7 @@ export const INVOCATION_GRAMMAR = {
     },
     {
       names: ['--plain-diff'],
+      hidden: 'unlisted in 1.0.125, still accepted by the native parser',
       arity: 'none',
       reason: 'the managed launch cannot preserve this option',
     },
@@ -397,12 +403,14 @@ export const INVOCATION_GRAMMAR = {
     {
       // Help: "Start a headless Mission Control environment (no local listener unless --host-ahp is also set)".
       names: ['--host-environment'],
+      hidden: 'unlisted in 1.0.125, still accepted by the native parser',
       arity: 'one',
       passthrough: 'elsewhere',
       reason: 'starts a headless Mission Control environment, not a session in this terminal',
     },
     {
       names: ['--host-compute-id'],
+      hidden: 'unlisted in 1.0.125, still accepted by the native parser',
       arity: 'one',
       reason: 'the managed launch cannot preserve this option',
     },

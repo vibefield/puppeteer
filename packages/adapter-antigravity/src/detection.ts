@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-export const ANTIGRAVITY_SURFACE_VERSION = '1.1.20';
+export const ANTIGRAVITY_SURFACE_VERSION = '1.5.30';
 export const ANTIGRAVITY_EXECUTABLE_ENV = 'PUPPETEER_ANTIGRAVITY_BIN';
 export function resolveAntigravityExecutable(explicit?: string, environment: NodeJS.ProcessEnv = process.env): string {
   return explicit ?? environment[ANTIGRAVITY_EXECUTABLE_ENV] ?? 'agy';

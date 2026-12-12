@@ -31,12 +31,12 @@ import { createPendingControlSession } from './control-session.js';
 
 // The committed, sanitized 1.0.70 census captures (binary-only evidence; see
 // packages/surface/vendors/grok/findings.md).
-const CAPTURES = join(dirname(fileURLToPath(import.meta.url)), '../../../surface/vendors/grok/captures/grok@1.0.70');
+const CAPTURES = join(dirname(fileURLToPath(import.meta.url)), '../../../surface/vendors/grok/captures');
 
 type UsageUpsert = Extract<MonitorFamilyUpdate, { family: 'usage'; operation: 'upsert' }>;
 
-function capture(scenario: string, file = 'acp-controller.jsonl'): CapturedAcpFrame[] {
-  return readAcpCapture(join(CAPTURES, scenario, file));
+function capture(scenario: string, file = 'acp-controller.jsonl', version = '1.0.70'): CapturedAcpFrame[] {
+  return readAcpCapture(join(CAPTURES, `grok@${version}`, scenario, file));
 }
 
 function notifications(frames: readonly CapturedAcpFrame[], sessionUpdate: string) {
@@ -267,9 +267,10 @@ function usageUpserts(batches: readonly AdapterMonitorObservationBatch[]): Usage
   );
 }
 
-describe('Grok control path over the 1.0.70 captures', () => {
+describe.each(['1.0.70', '1.0.106'])('Grok control path over the %s captures', (version) => {
+  const fromRelease = (scenario: string, file?: string) => capture(scenario, file, version);
   it('identifies every unsigned live response and reconciles each turn exactly (viewer-session)', async () => {
-    const frames = capture('viewer-session');
+    const frames = fromRelease('viewer-session');
     const { sessionId, batches } = await replayControl(frames, 5);
     const responses = notifications(frames, 'response_completed');
     const turnTotals = notifications(frames, 'turn_completed').map(
@@ -295,7 +296,7 @@ describe('Grok control path over the 1.0.70 captures', () => {
   });
 
   it('attributes a subagent child’s usage and turn to its actor, keyed by child_session_id (subagent)', async () => {
-    const frames = capture('subagent');
+    const frames = fromRelease('subagent');
     const { sessionId, batches } = await replayControl(frames, 1);
     const [spawned] = notifications(frames, 'subagent_spawned');
     const [finished] = notifications(frames, 'subagent_finished');
@@ -304,7 +305,7 @@ describe('Grok control path over the 1.0.70 captures', () => {
     expect(childSessionId).not.toBe(sessionId);
     // Grok's own session accounting (usage.json) includes the child's model calls.
     const sessionUsage = (
-      readFileSync(join(CAPTURES, 'subagent', 'state.jsonl'), 'utf8')
+      readFileSync(join(CAPTURES, `grok@${version}`, 'subagent', 'state.jsonl'), 'utf8')
         .split('\n')
         .filter(Boolean)
         .map((line) => JSON.parse(line) as { method: string; params: Record<string, unknown> })
@@ -343,19 +344,18 @@ describe('Grok control path over the 1.0.70 captures', () => {
   });
 
   it('ends the root’s turn with the root’s own assistant text, never its child’s (subagent)', async () => {
-    const { envelopes } = await replayControl(capture('subagent'), 1);
+    const { envelopes } = await replayControl(fromRelease('subagent'), 1);
     const ends = envelopes.flatMap(({ event }) => (event.type === 'turn:completed' ? [event] : []));
-    // acp-controller.jsonl: the root streams two message chunks (lines 33–34); before its prompt answers
-    // (line 50) the leader forwards the child's two (lines 42–43) under the child's sessionId.
+    // The leader forwards the child's chunks under a separate session before the root prompt answers.
     expect(ends.map(({ lastAssistantMessage }) => lastAssistantMessage)).toEqual(['<redacted:text>'.repeat(2)]);
   });
 
   it('keeps replayed session/load history out of live usage (subagent resume)', async () => {
-    const live = capture('subagent');
+    const live = fromRelease('subagent');
     const sessionId = live.find(({ message }) => message.id === 2 && message.result !== undefined)!.message.result as {
       sessionId: string;
     };
-    const { batches } = await replayControl(capture('subagent', 'acp-resume.jsonl'), 0, sessionId.sessionId);
+    const { batches } = await replayControl(fromRelease('subagent', 'acp-resume.jsonl'), 0, sessionId.sessionId);
     expect(usageUpserts(batches)).toEqual([]);
     expect(monitor(batches).usage.cumulativeTokens).toBeUndefined();
   });

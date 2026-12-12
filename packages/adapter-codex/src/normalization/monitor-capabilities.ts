@@ -1,6 +1,6 @@
 import type { ObservationCapability } from '@vibefield/puppeteer-core/monitor-spi';
 
-export const CODEX_CONTRACT = 'codex-app-server@0.166.0';
+export const CODEX_CONTRACT = 'codex-app-server@0.177.3';
 
 /**
  * Capability claims are deliberately narrower than the generated schema.

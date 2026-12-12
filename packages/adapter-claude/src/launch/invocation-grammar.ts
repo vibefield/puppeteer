@@ -16,12 +16,12 @@
  * Every row is evidence-bound to one CLI version: the census test holds the table to the
  * captured `claude --help` in both directions. Evidence per row, and the probes behind the
  * classes: packages/surface/vendors/claude/findings.md §7 (2.1.283) with its 2.1.308 changes, and
- * probes/claude@2.1.308/invocation-grammar.json; 2.1.311 changes no row (only the purge description),
- * re-verified in probes/claude@2.1.311/invocation-grammar.json.
+ * the 2.1.332 and 2.1.346 invocation-grammar.json probes. The grammar covers the newest CLI even
+ * when the stable channel's hook registry lags it.
  */
 
 /** The Claude Code version whose grammar this table is. */
-export const CLAUDE_INVOCATION_GRAMMAR_VERSION = '2.1.311';
+export const CLAUDE_INVOCATION_GRAMMAR_VERSION = '2.1.346';
 
 /**
  * Commander's arity, read from the help's usage column: `none` (a flag), `one` (`<value>`: always
@@ -76,7 +76,8 @@ export type ClaudeSubcommandDispatch = 'command' | 'first-argument' | 'after-ski
 export interface ClaudeSubcommandRow {
   /** The name, then its aliases. */
   readonly names: readonly string[];
-  readonly class: 'utility' | 'elsewhere';
+  /** A versionless invocation cannot safely dispatch a command that another release reads as a prompt. */
+  readonly class: 'utility' | 'elsewhere' | 'rejected';
   readonly why: string;
   readonly dispatch: readonly ClaudeSubcommandDispatch[];
   /** Present only when the help does not list the subcommand: the evidence that the CLI accepts it. */
@@ -92,6 +93,7 @@ export const CLAUDE_OPTIONS: readonly ClaudeOptionRow[] = [
   { names: ['--add-dir'], arity: 'variadic', class: 'carried', why: 'more directories the tools may reach' },
   { names: ['--agent'], arity: 'one', class: 'carried', why: 'the agent the session runs as' },
   { names: ['--agents'], arity: 'one', class: 'carried', why: 'custom agents for the session' },
+  { names: ['--allow-account-switch'], arity: 'none', class: 'print-only', why: PRINT_ONLY },
   {
     names: ['--allow-dangerously-skip-permissions'],
     arity: 'none',
@@ -337,6 +339,12 @@ const BACKGROUND_HOUSEKEEPING = 'it manages background sessions and starts none 
 
 /** Every subcommand the CLI dispatches at {@link CLAUDE_INVOCATION_GRAMMAR_VERSION}, in the help's order. */
 export const CLAUDE_SUBCOMMANDS: readonly ClaudeSubcommandRow[] = [
+  {
+    names: ['accept-program'],
+    class: 'rejected',
+    why: 'Claude Code 2.1.332 reads it as a prompt and 2.1.346 runs it as a command',
+    dispatch: ['command'],
+  },
   { names: ['agents'], class: 'utility', why: BACKGROUND_HOUSEKEEPING, dispatch: ['command'] },
   {
     names: ['attach'],
@@ -444,7 +452,8 @@ export const CLAUDE_SUBCOMMANDS: readonly ClaudeSubcommandRow[] = [
     'edit-sandbox-settings',
     'edit-chrome-settings',
     'design-login',
-    // 2.1.308: requires --json and reads its request on stdin (static drop-worktree-registrations; R07).
+    // 2.1.332 and 2.1.346 read this as a prompt (R07). Keep the older VS Code utility a
+    // passthrough: the typed argv does not tell us whether the installed CLI still runs it.
     'drop-worktree-registrations',
   ].map((name): ClaudeSubcommandRow => ({
     names: [name],
@@ -741,8 +750,9 @@ function entryReading(rule: ClaudeEntryRule, argv: readonly string[]): ClaudeInv
         : match.subcommand === 'background-verb'
           ? argv[backgroundVerbIndex(argv)]
           : argv.find((token) => !SKIP_PERMISSION_FLAGS.has(token));
-    const row = position === undefined ? undefined : SUBCOMMANDS_BY_NAME.get(position);
-    return row?.dispatch.includes(match.subcommand) ? passthrough(row.class, row.why) : undefined;
+    if (position === undefined) return undefined;
+    const row = SUBCOMMANDS_BY_NAME.get(position);
+    return row?.dispatch.includes(match.subcommand) ? readSubcommand(row, position) : undefined;
   }
   let matched: boolean;
   if ('argvIs' in match) {
@@ -822,6 +832,11 @@ function scanBeforeParse(argv: readonly string[]): { print: boolean; connect: bo
 interface Refusal {
   readonly reason: string;
   readonly argument: string;
+}
+
+function readSubcommand(row: ClaudeSubcommandRow, argument: string, earlier?: Refusal): ClaudeInvocationReading {
+  if (row.class === 'rejected') return { status: 'rejected', ...(earlier ?? { argument, reason: row.why }) };
+  return passthrough(row.class, row.why);
 }
 
 /** What one option token took: the tokens as typed, the spelling used, and the value when it has one. */
@@ -924,7 +939,7 @@ class ClaudeCommandLineReader {
   private operand(token: string): ClaudeInvocationReading | undefined {
     if (this.operands.length === 0 && this.subcommandsRegistered) {
       const subcommand = SUBCOMMANDS_BY_NAME.get(token);
-      if (subcommand?.dispatch.includes('command')) return passthrough(subcommand.class, subcommand.why);
+      if (subcommand?.dispatch.includes('command')) return readSubcommand(subcommand, token, this.refusals[0]);
     }
     this.operands.push(token);
     return undefined;

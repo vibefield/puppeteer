@@ -1,6 +1,6 @@
 import type { ObservationCapability } from '@vibefield/puppeteer-core/monitor-spi';
 
-export const PI_CONTRACT = 'pi-session@3+surface@1.5.0';
+export const PI_CONTRACT = 'pi-session@3+surface@1.10.0';
 export const PI_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
   {
     family: 'status',
@@ -10,7 +10,7 @@ export const PI_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     source: 'pi-session-jsonl',
     contractVersion: PI_CONTRACT,
     limitations: [
-      'A user prompt is durable once Pi appends it (1.5.0 creates the journal at the first user or assistant message), which can lag terminal submission.',
+      'A user prompt is durable once Pi appends it (1.10.0 creates the journal at the first user or assistant message), which can lag terminal submission.',
     ],
   },
   {

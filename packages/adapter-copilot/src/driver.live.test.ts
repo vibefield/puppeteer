@@ -31,7 +31,7 @@ describe.runIf(process.env.COPILOT_LIVE === '1')('Copilot adapter through the re
     try {
       expect(await detectCopilotInstallation(executable, { env })).toMatchObject({
         exactTarget: true,
-        version: '1.0.105',
+        version: '1.0.125',
       });
       session = await createCopilotTuiSession({
         cwd,

@@ -21,7 +21,7 @@ export const ACP_SESSION_UPDATE_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * xAI extension kinds the pinned 1.0.70 census captured from the running
+ * xAI extension kinds the pinned 1.0.106 census captured from the running
  * binary (verified-headless in the ground truth, on the live ACP notification
  * or the durable log). Retained records of these kinds are authoritative; a
  * kind known only from the public mirror or binary strings is retained as

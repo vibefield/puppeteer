@@ -9,7 +9,7 @@ complete -c grok -n "__fish_grok_needs_command" -a "plugin" -d 'Manage plugins a
 complete -c grok -n "__fish_grok_needs_command" -a "memory" -d 'Manage cross-session memory'
 complete -c grok -n "__fish_grok_needs_command" -a "models" -d 'List available models and exit'
 complete -c grok -n "__fish_grok_needs_command" -a "sessions" -d 'List, search, or restore sessions'
-complete -c grok -n "__fish_grok_needs_command" -a "usage" -d 'Print persisted token and cost usage for a session'
+complete -c grok -n "__fish_grok_needs_command" -a "usage" -d 'Print your plan\'s usage limit, or a session\'s persisted token and cost usage'
 complete -c grok -n "__fish_grok_needs_command" -a "setup" -d 'Fetch and install managed configuration'
 complete -c grok -n "__fish_grok_needs_command" -a "wrap" -d 'Run any command with local clipboard support'
 complete -c grok -n "__fish_grok_needs_command" -a "export" -d 'Export a session transcript as Markdown'

@@ -11,6 +11,9 @@
  * provider is no longer configured, and `turn/start` or `thread/resume` on a loaded
  * thread after the configuration changed. 0.164.0 adopted the saved provider instead.
  *
+ * 0.177.3 retains a thread's saved provider after the default changes. Missing
+ * providers still fail on resume, and older servers can still report mismatch.
+ *
  * Retrying cannot clear any of the three: they last until the person changes the
  * configuration. So the refusal is decoded from `data` alone — never from the
  * server's text — and carried as the adapter's own launch refusal.

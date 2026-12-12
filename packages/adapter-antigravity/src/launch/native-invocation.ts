@@ -16,14 +16,16 @@ const StateSchema = z
     message: 'imposter continuation state requires dataRoot',
     path: ['dataRoot'],
   });
+const EFFORTS = ['none', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+const MODES = ['default', 'accept-edits', 'auto', 'plan'] as const;
 export interface AntigravityNativeInvocationOptions {
   executable?: string | undefined;
   env?: Record<string, string> | undefined;
   antigravityHome?: string | undefined;
   dataRoot?: string | undefined;
   model?: string | undefined;
-  effort?: 'low' | 'medium' | 'high' | undefined;
-  mode?: 'default' | 'accept-edits' | 'plan' | undefined;
+  effort?: (typeof EFFORTS)[number] | undefined;
+  mode?: (typeof MODES)[number] | undefined;
   skipPermissions?: boolean | undefined;
   sandbox?: boolean | undefined;
   agent?: string | undefined;
@@ -83,9 +85,9 @@ export function normalizeAntigravityNativeInvocation(
     const value = field ? (inlineValue ?? argv[++index]) : undefined;
     if (!field || !value || value.startsWith('-') || options[field] !== undefined)
       return { status: 'rejected', reason: REJECTED, argument };
-    if (field === 'effort' && !['low', 'medium', 'high'].includes(value))
+    if (field === 'effort' && !EFFORTS.some((effort) => effort === value))
       return { status: 'rejected', reason: REJECTED, argument };
-    if (field === 'mode' && !['default', 'accept-edits', 'plan'].includes(value))
+    if (field === 'mode' && !MODES.some((mode) => mode === value))
       return { status: 'rejected', reason: REJECTED, argument };
     (options as Record<string, unknown>)[field] = value;
   }

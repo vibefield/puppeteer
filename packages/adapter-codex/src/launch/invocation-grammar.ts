@@ -1,6 +1,6 @@
 /**
  * Codex's own CLI grammar as data, and the one walker that reads a typed argv the
- * way clap reads it (codex-cli 0.164.0).
+ * way clap reads it (codex-cli 0.177.3).
  *
  * Each row says what an option or subcommand IS for a managed launch: a utility, a
  * one-shot or an agent elsewhere (a passthrough, which every host runs as typed), a
@@ -8,8 +8,7 @@
  * strict host shows the person `why`). The census (`invocation-grammar.test.ts`)
  * holds every row to the help captured in `__fixtures__/`, and the probes the rows
  * cite are recorded under packages/surface/vendors/codex/probes/codex@0.157.1/ and
- * re-run on 0.164.0 under probes/codex@0.164.0/ (the same answers but for version
- * strings and one feature's stage, plus the new `migrate-nfs-db`; README there).
+ * re-run on 0.177.3 under probes/codex@0.177.3/ (findings C10).
  *
  * The managed launch is not the typed command with flags added: the adapter starts a
  * private app-server, starts the thread itself, and the terminal runs
@@ -22,7 +21,7 @@
 import type { AgentNativeInvocationPassthroughKind } from '@vibefield/puppeteer-core';
 
 /** The codex release whose help the table and its census fixtures were captured from. */
-export const CODEX_GRAMMAR_VERSION = '0.164.0';
+export const CODEX_GRAMMAR_VERSION = '0.177.3';
 
 /** `flag`: no value. `value`: exactly one (`<VALUE>`). `values`: one or more (`<VALUE>...`). */
 export type CodexArity = 'flag' | 'value' | 'values';
@@ -46,7 +45,7 @@ export type CodexLanding =
   /** The resume picker's own selector, passed to the TUI as typed (today's `resume --last` / `--all`). */
   | 'selector';
 
-export type CodexOptionClass = 'help' | 'version' | 'carried' | 'rejected';
+export type CodexOptionClass = 'help' | 'version' | 'elsewhere' | 'carried' | 'rejected';
 
 export interface CodexOptionRow {
   readonly names: readonly string[];
@@ -61,7 +60,7 @@ export interface CodexOptionRow {
   readonly landing?: CodexLanding;
   /** Rejected: the one clause a person reads. Otherwise: why the row lands where it does. */
   readonly why: string;
-  /** The probes that settle the row (record: probes/codex@0.157.1/README.md; re-run in probes/codex@0.164.0). */
+  /** The probes that settle the row (record: probes/codex@0.157.1/README.md; re-run in probes/codex@0.177.3). */
   readonly evidence: readonly string[];
 }
 
@@ -75,6 +74,8 @@ export interface CodexSubcommandRow {
   readonly hiddenAliases?: Readonly<Record<string, string>>;
   /** Present when the help does not list the subcommand at all: the probe that found it. */
   readonly hidden?: string;
+  /** Commands absent from the linux-x64 fixture but passed through on earlier or other native builds. */
+  readonly absentFromLinuxHelp?: 'macos-windows' | 'legacy';
   readonly class: CodexSubcommandClass;
   readonly why: string;
 }
@@ -133,6 +134,22 @@ export const CODEX_OPTIONS: readonly CodexOptionRow[] = [
     class: 'rejected',
     why: `it makes codex refuse settings it does not recognize, ${NOT_YET}`,
     evidence: ['unprobed: a config.toml with an unknown field, typed vs managed, must fail the same way'],
+  },
+  {
+    names: ['--cloud'],
+    arity: 'flag',
+    repeatable: false,
+    class: 'elsewhere',
+    why: 'it opens a session on Codex Cloud',
+    evidence: ['0.177.3 help', 'cloud_options.rs'],
+  },
+  {
+    names: ['--env'],
+    arity: 'value',
+    repeatable: false,
+    class: 'rejected',
+    why: 'it selects a saved Codex Cloud environment and requires --cloud',
+    evidence: ['0.177.3 help', 'cloud_options.rs'],
   },
   {
     names: ['-i', '--image'],
@@ -331,13 +348,19 @@ export const CODEX_SUBCOMMANDS: readonly CodexSubcommandRow[] = [
   { name: 'plugin', aliases: [], class: 'utility', why: 'it manages plugins' },
   { name: 'app-server', aliases: [], class: 'elsewhere', why: 'it runs a server other clients drive' },
   { name: 'remote-control', aliases: [], class: 'elsewhere', why: "it manages codex's shared server" },
-  { name: 'app', aliases: [], class: 'elsewhere', why: 'it opens the desktop app' },
+  {
+    name: 'app',
+    aliases: [],
+    absentFromLinuxHelp: 'macos-windows',
+    class: 'elsewhere',
+    why: 'it opens the desktop app',
+  },
   { name: 'completion', aliases: [], class: 'utility', why: 'it prints shell completions' },
   { name: 'update', aliases: [], class: 'utility', why: 'it updates codex' },
   { name: 'doctor', aliases: [], class: 'utility', why: 'it diagnoses the installation' },
   { name: 'sandbox', aliases: [], class: 'utility', why: 'it runs a command in a sandbox' },
   { name: 'debug', aliases: [], class: 'utility', why: 'it runs debugging tools' },
-  { name: 'apply', aliases: ['a'], class: 'utility', why: 'it applies the latest diff' },
+  { name: 'apply', aliases: ['a'], absentFromLinuxHelp: 'legacy', class: 'utility', why: 'it applies the latest diff' },
   { name: 'resume', aliases: [], class: 'session', why: 'it resumes an interactive session' },
   { name: 'queue', aliases: [], class: 'utility', why: 'it queues a message for an existing session' },
   { name: 'archive', aliases: [], class: 'utility', why: 'it archives a saved session' },
@@ -353,6 +376,7 @@ export const CODEX_SUBCOMMANDS: readonly CodexSubcommandRow[] = [
   },
   {
     name: 'cloud',
+    absentFromLinuxHelp: 'legacy',
     aliases: [],
     hiddenAliases: { 'cloud-tasks': 'parse batch3: `codex cloud-tasks --help` prints the cloud help' },
     class: 'elsewhere',
@@ -376,16 +400,23 @@ export const CODEX_SUBCOMMANDS: readonly CodexSubcommandRow[] = [
     why: 'it runs an internal proxy',
   },
   {
+    name: 'git-credential',
+    aliases: [],
+    hidden: 'parse batch8: `codex git-credential --help` prints the credential-helper help',
+    class: 'utility',
+    why: 'it runs a Git credential helper',
+  },
+  {
     name: 'stdio-to-uds',
     aliases: [],
-    hidden: 'parse batch3: `codex stdio-to-uds --help` prints "Internal: relay stdio to a Unix domain socket"',
+    absentFromLinuxHelp: 'legacy',
     class: 'utility',
     why: 'it runs an internal relay',
   },
   {
     name: 'tcp-tunnel',
     aliases: [],
-    hidden: 'parse batch3: `codex tcp-tunnel --help` prints "Internal: forward a local TCP socket …"',
+    hidden: 'parse batch3: `codex tcp-tunnel --help` prints "Internal: forward SSH stdio or a local TCP socket …"',
     class: 'utility',
     why: 'it runs an internal tunnel',
   },
@@ -579,6 +610,9 @@ export function readCodexInvocation(argv: readonly string[]): CodexInvocationRea
     }
   }
 
+  // A cloud launch belongs to Codex itself. Let help and one-shot commands above take precedence.
+  const cloud = options.find(({ row }) => row.class === 'elsewhere');
+  if (cloud) return { kind: 'passthrough', passthrough: 'elsewhere', reason: cloud.row.why };
   if (clapError) return { kind: 'rejected', ...clapError };
   return {
     kind: 'session',

@@ -5,8 +5,10 @@ import { antigravityRecord } from './types.js';
  * counts to PLANNER_RESPONSE and renames run_command's argument to
  * `CommandLine`; no 1.1.x journal carries either. A record that proves
  * neither leaves the shape undecided, which keeps the 1.1.20 behaviour.
+ * Only a correlated GENERIC with an explicit exit code distinguishes the
+ * 1.5.30 command result from the earlier journal, so the pipeline promotes it.
  */
-export type AntigravityJournalShape = '1.1.20' | '1.4.12';
+export type AntigravityJournalShape = '1.1.20' | '1.4.12' | '1.5.30';
 
 const PLANNER_TOKEN_FIELDS = ['input_tokens', 'cache_read_tokens', 'output_tokens'] as const;
 

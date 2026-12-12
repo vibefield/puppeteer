@@ -36,16 +36,15 @@ export class KimiLivePtyHost implements AgentHost {
       record.exited = true;
       resolveExit();
     });
+    const trustPrompt = () =>
+      record.output.includes('Trust this project?') || record.output.includes('Trust this folder?');
     await waitFor(
-      () =>
-        record.exited ||
-        record.output.includes('Trust this folder?') ||
-        record.output.includes('Welcome to Kimi Code!'),
+      () => record.exited || trustPrompt() || record.output.includes('Welcome to Kimi Code!'),
       'Kimi native startup gate',
       15_000,
     );
     if (record.exited) throw new Error(`Kimi TUI exited during startup:\n${record.output}`);
-    if (record.output.includes('Trust this folder?') && !record.output.includes('Welcome to Kimi Code!')) {
+    if (trustPrompt() && !record.output.includes('Welcome to Kimi Code!')) {
       // This is the test user's explicit security decision. The adapter does
       // not auto-trust workspaces; production users make it in the native TUI.
       terminal.write('\r');

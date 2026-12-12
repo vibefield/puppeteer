@@ -30,6 +30,7 @@ const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]
     ['-p', 'hello'],
     ['--prompt=hello', '--allow-tool', 'read', 'write'],
     ['workflow', 'run', 'x'],
+    ['--choice', 'version', '--choice', 'help', '--decision', 'choice', '-p', 'select'],
   ],
   elsewhere: [
     ['--acp'],
@@ -46,6 +47,9 @@ const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]
     ['--session-id', '../bad'],
     ['--model', '--help'],
     ['--trust-folder'],
+    ['--blind', '--model', 'example'],
+    ['--extension-preload', 'version'],
+    ['--sandbox=false'],
     ['--sync-session'],
     ['--sync-session=off'],
     ['--host-compute-id', 'x'],
@@ -53,6 +57,7 @@ const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]
     ['--no-remote-export'],
   ],
   mapped: [
+    [['--sandbox'], { sandbox: true }],
     [
       ['--model=example', '-nwork'],
       {

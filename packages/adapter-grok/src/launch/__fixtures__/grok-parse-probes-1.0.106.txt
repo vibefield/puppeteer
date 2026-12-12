@@ -1,5 +1,5 @@
-$ grok --print
-error: a value is required for '--single <PROMPT>' but none was supplied
+$ grok --print --prompt-file unused
+error: the argument '--single [<PROMPT>]' cannot be used with '--prompt-file <PATH>'
 [exit 2]
 
 $ grok --effort
@@ -31,17 +31,17 @@ error: a value is required for '--deny <RULE>' but none was supplied
 [exit 2]
 
 $ grok --system-prompt
-error: a value is required for '--system-prompt-override <PROMPT>' but none was supplied
+error: a value is required for '--system-prompt <PROMPT_OR_PATH>' but none was supplied
 [exit 2]
 
 $ grok --mode
 error: a value is required for '--mode <MODE>' but none was supplied
-  [possible values: ask]
+  [possible values: ask, plan]
 [exit 2]
 
 $ grok --mode x
 error: invalid value 'x' for '--mode <MODE>'
-  [possible values: ask]
+  [possible values: ask, plan]
 [exit 2]
 
 $ grok --add-dir

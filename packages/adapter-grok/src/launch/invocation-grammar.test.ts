@@ -73,7 +73,7 @@ function probedCanonical(): Map<string, string> {
   const canonical = new Map<string, string>();
   for (const block of fixture('parse-probes').split('\n\n')) {
     const argv = /^\$ grok (\S+)/mu.exec(block)?.[1]?.split('=')[0];
-    const target = /^error: .* for '(--[A-Za-z][A-Za-z0-9-]*)/mu.exec(block)?.[1];
+    const target = /^error: (?:.* for|the argument) '(--[A-Za-z][A-Za-z0-9-]*)/mu.exec(block)?.[1];
     if (argv && target) canonical.set(argv, target);
   }
   return canonical;
@@ -125,6 +125,17 @@ const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]
   ],
   'one-shot': [
     ['-p', 'hi'],
+    ['-p'],
+    ['--single'],
+    ['--print'],
+    ['--memory-flush', '--single'],
+    ['--memory-flush', '-c'],
+    ['--continue', '--memory-flush'],
+    ['--memory-flush', '-r'],
+    ['--resume', '12d0dc19-d256-482a-95b6-f6b0273c7e0a', '--memory-flush'],
+    ['--memory-flush', '--resume=previous-work'],
+    ['--no-memory', '--system-prompt-file', 'instructions.md', '-p'],
+    ['--mode', 'plan', '--single'],
     ['--prompt-json', '[]'],
     ['--print', 'hi'],
     ['--effort', 'high', '-p', 'x'],
@@ -149,6 +160,15 @@ const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]
   reject: [
     ['--leader-socket', '/tmp/foreign'],
     ['--fork-session'],
+    ['--memory-flush'],
+    ['--memory-flush', '-c', 'interactive prompt'],
+    ['--memory-flush', '-r', 'previous-work', '--', 'interactive prompt'],
+    ['--memory-flush', '--model=--continue'],
+    ['--continue', '--model=--memory-flush'],
+    ['--no-memory'],
+    ['--system-prompt-file', 'instructions.md'],
+    ['--system-prompt', 'instructions.md'],
+    ['--resume=-2'],
     ['dashboard'],
     ['hello'],
     ['--model', '--help'],
@@ -180,7 +200,7 @@ const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]
 describe(`grok ${INVOCATION_GRAMMAR_VERSION} strict invocation grammar`, () => {
   it('accounts for every public root option, alias, and arity in the captured native help, in both directions', () => {
     const help = helpOptions(fixture('help'));
-    expect(help).toHaveLength(42);
+    expect(help).toHaveLength(46);
     const problems: string[] = [];
     for (const option of help) {
       const row = rowFor(option.names[0]!);
@@ -277,7 +297,7 @@ describe(`grok ${INVOCATION_GRAMMAR_VERSION} strict invocation grammar`, () => {
         .map((option) => ({ names: [...option.names].sort(), arity: option.arity }))
         .sort((a, b) => a.names[0]!.localeCompare(b.names[0]!)),
     );
-    expect(fixture('leader-worker-help').split('\n')[0]).toBe('Run the same commands as `grok worker`');
+    expect(helpCommands(fixture('leader-worker-help'))).toContain('controller');
   });
 
   for (const kind of ['utility', 'one-shot', 'elsewhere'] as const) {

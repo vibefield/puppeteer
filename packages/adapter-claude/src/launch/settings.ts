@@ -5,7 +5,9 @@
  * consumers and tests so documentation-backed hooks cannot be mistaken for
  * runtime captures. Matcher-gated and behavior-replacing hooks stay explicit.
  *
- * A `timeout-blocks` hook (PreModelSwitch) is wired only when a caller selects it: an empty answer
+ * A `timeout-blocks` hook is wired only when a caller selects it. On 2.1.332+, a missed
+ * PreSkillShellCommand callback can block an inline command in Code Mode. Earlier versions
+ * warn on an unknown hook at startup. For PreModelSwitch, an empty answer
  * preserves the native switch, and the bridge acknowledges before it fans out, but an answer that
  * misses the hook's timeout blocks the switch — never a default observer's trade. PostModelSwitch
  * (passive) is the default model-switch rail.

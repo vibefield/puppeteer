@@ -28,6 +28,15 @@ describe('registry coverage', () => {
 });
 
 describe('ClaudeHookNormalizer against captured fixtures', () => {
+  it('keeps an inline skill command native because its id names no transcript tool call', () => {
+    const [command] = loadHookFixtures('PreSkillShellCommand');
+    expect(command).toMatchObject({ tool_name: 'Bash', invoked_by: 'user', tool_use_id: expect.any(String) });
+    expect(normalizeOne(command as ClaudeHookPayload).events).toEqual([
+      { type: 'adapter:native-event', adapter: 'claude-code', nativeType: 'PreSkillShellCommand' },
+      expect.objectContaining({ type: 'mode:updated', mode: { raw: 'default', normalized: 'Manual' } }),
+    ]);
+  });
+
   it('normalizes every fixture payload without throwing, extracting the envelope', () => {
     const normalizer = new ClaudeHookNormalizer();
     for (const record of loadHookFixtures()) {
@@ -835,7 +844,7 @@ describe('permission correlation (no native request id)', () => {
     expect(normalizer.pendingPermissionRequests()).toHaveLength(0);
   });
 
-  it('replays the 2.1.308 TUI lane with no request pending past the next prompt and no refused call running', () => {
+  it('replays the captured TUI lane with no request pending past the next prompt and no refused call running', () => {
     const normalizer = new ClaudeHookNormalizer();
     const resolved: Array<{ seq: number; requestId: string; outcome: string }> = [];
     let requested: { seq: number; requestId: string } | undefined;
@@ -866,16 +875,28 @@ describe('permission correlation (no native request id)', () => {
         monitor = reduceMonitorAccumulator(monitor, translateAgentEventEnvelope({ ...run, envelope })).state;
       }
     };
-    for (const { seq, record } of loadOrderedHookLane('interactive')) {
+    const lane = loadOrderedHookLane('interactive');
+    const permission = lane.find(({ record }) => record.hook_event_name === 'PermissionRequest')!;
+    const refused = lane.find(
+      ({ record }) => record.hook_event_name === 'PreToolUse' && record.prompt_id === permission.record.prompt_id,
+    )!;
+    const nextPrompt = lane.find(
+      ({ seq, record }) => seq > permission.seq && record.hook_event_name === 'UserPromptSubmit',
+    )!;
+    expect(refused.record.tool_name).toBe('Bash');
+    expect(refused.seq).toBeLessThan(permission.seq);
+    for (const { seq, record } of lane) {
       const result = normalizer.normalize(record as ClaudeHookPayload);
       for (const settled of result.settled ?? []) publish(seq, record.session_id, settled);
       publish(seq, record.session_id, result);
-      // The Bash call the person Esc'd at its dialog (seq 30, 31) never ran: the next prompt (seq 34) closes it.
-      if (seq >= 30) {
-        const open = [...monitor.runtime.entries.values()].some((entry) => entry.key === 'tool:toolu_a11a5ed0ba');
-        expect(open, `the refused call's activity after seq ${seq}`).toBe(seq < 34);
+      // The lane presses Esc at the only Bash permission prompt. The next turn closes the unrun call.
+      if (seq >= refused.seq) {
+        const open = [...monitor.runtime.entries.values()].some(
+          (entry) => entry.key === `tool:${refused.record.tool_use_id}`,
+        );
+        expect(open, `the refused call's activity after seq ${seq}`).toBe(seq < nextPrompt.seq);
       }
-      if (seq === 41 || seq === 44 || seq === 55) {
+      if (seq > nextPrompt.seq && record.hook_event_name === 'Stop') {
         const state = projectAgentMonitorState(monitor);
         expect(state.status, `status after the Stop at seq ${seq}`).toBe('idle');
         expect(state.activity, `activity after the Stop at seq ${seq}`).toBeUndefined();
@@ -894,9 +915,8 @@ describe('permission correlation (no native request id)', () => {
         ).toEqual([]);
       }
     }
-    // The lane's Esc at the Bash prompt (seq 31): no Stop follows, the next prompt (seq 34) closes it.
-    expect(requested?.seq).toBe(31);
-    expect(resolved).toEqual([{ seq: 34, requestId: requested!.requestId, outcome: 'unknown' }]);
+    expect(requested?.seq).toBe(permission.seq);
+    expect(resolved).toEqual([{ seq: nextPrompt.seq, requestId: requested!.requestId, outcome: 'unknown' }]);
   });
 
   it('resolves an evicted request before bounding the permission queue', () => {

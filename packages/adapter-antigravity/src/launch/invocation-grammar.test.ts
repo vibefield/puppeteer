@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { AgentNativeInvocation, NativeInvocationOption } from '@vibefield/puppeteer-core';
+import { buildAntigravityTuiArgs } from '../driver.js';
 import { INVOCATION_GRAMMAR, INVOCATION_GRAMMAR_VERSION } from './invocation-grammar.js';
 import { normalizeAntigravityNativeInvocation as normalize } from './native-invocation.js';
 
@@ -16,11 +17,30 @@ const invoke = (argv: string[], implementation: AgentNativeInvocation['implement
 const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]> & {
   mapped: [string[], Record<string, unknown>][];
 } = {
-  utility: [['--help'], ['--version'], ['models'], ['mcp', 'list']],
+  utility: [
+    ['--help'],
+    ['--version'],
+    ['models'],
+    ['mcp', 'list'],
+    ['conversations', 'list'],
+    ['login'],
+    ['logout'],
+    ['usage', '--json'],
+  ],
   'one-shot': [['-p', 'hi'], ['--print=hi'], ['--prompt', 'hi']],
-  elsewhere: [['remote-control', 'start'], ['mic-serve']],
-  reject: [['--prompt-interactive', 'hi'], ['--continue'], ['--log-file', 'foreign.log'], ['--conversation', '..']],
+  elsewhere: [['remote-control', 'start'], ['mic-serve'], ['acp'], ['--remote-agent', '--project', 'id']],
+  reject: [
+    ['--prompt-interactive', 'hi'],
+    ['--continue'],
+    ['--log-file', 'foreign.log'],
+    ['--conversation', '..'],
+    ['--settings', '{}'],
+    ['--resume', '../escape'],
+    ['-r', 'one', '--conversation', 'two'],
+  ],
   mapped: [
+    [['--effort=none', '--mode=auto'], { effort: 'none', mode: 'auto' }],
+    [['--effort', 'max'], { effort: 'max' }],
     [
       ['--model=example', '--sandbox'],
       {
@@ -84,6 +104,20 @@ describe('antigravity strict invocation grammar', () => {
       argument: expect.any(String),
       reason: expect.any(String),
     });
+  });
+  it.each(['--resume', '-r'])('preserves %s with current mode and effort through launch', (alias) => {
+    const result = invoke([alias, 'conversation-1', '--mode', 'auto', '--effort', 'xhigh']);
+    expect(result).toMatchObject({ status: 'accepted', resume: 'conversation-1' });
+    if (result.status === 'accepted') {
+      expect(buildAntigravityTuiArgs({ ...result.options, resume: result.resume })).toEqual([
+        '--effort',
+        'xhigh',
+        '--mode',
+        'auto',
+        '--conversation',
+        'conversation-1',
+      ]);
+    }
   });
   it('does not invent a version alias', () =>
     expect(invoke(['-v'])).toMatchObject({ status: 'rejected', argument: '-v' }));

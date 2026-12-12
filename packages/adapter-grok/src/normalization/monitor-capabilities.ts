@@ -1,9 +1,9 @@
 import type { ObservationCapability } from '@vibefield/puppeteer-core/monitor-spi';
 
-export const GROK_CONTRACT = 'grok-native@1.0.70+acp@1.2.1';
+export const GROK_CONTRACT = 'grok-native@1.0.106+acp@2.15.0';
 
 /**
- * Claims follow the pinned Grok 1.0.70 Surface (a binary-only census: no
+ * Claims follow the pinned Grok 1.0.106 Surface (a binary-only census: no
  * public source exists for this release), not the locally installed binary.
  * Mirror- or binary-string-only shapes are parsed opportunistically but stay
  * degraded until a matching runtime capture promotes them.
@@ -68,7 +68,7 @@ export const GROK_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     source: 'grok-model-changed-extension',
     contractVersion: GROK_CONTRACT,
     limitations: [
-      'reasoning_effort exists in mirror source but not in the pinned 1.0.70 census; model_changed carried model_id only.',
+      'reasoning_effort exists in mirror source but not in the pinned 1.0.106 census; model_changed carried model_id only.',
     ],
   },
   {
@@ -79,7 +79,7 @@ export const GROK_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     source: 'grok-argv-and-acp-current-mode',
     contractVersion: GROK_CONTRACT,
     limitations: [
-      'Configured permission/sandbox posture is intent; current ACP mode updates were not captured at 1.0.70.',
+      'Configured permission/sandbox posture is intent; current ACP mode updates were not captured at 1.0.106.',
     ],
   },
   {

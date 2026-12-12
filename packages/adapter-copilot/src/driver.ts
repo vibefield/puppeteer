@@ -20,6 +20,7 @@ export interface CreateCopilotTuiSessionOptions extends AgentTuiSessionOptions {
   effort?: string | undefined;
   title?: string | undefined;
   mode?: 'interactive' | 'plan' | 'autopilot' | undefined;
+  sandbox?: boolean | undefined;
   allowAll?: boolean | undefined;
   agent?: string | undefined;
   context?: string | undefined;
@@ -40,7 +41,7 @@ export interface PreparedCopilotTuiSession {
 export function buildCopilotTuiArgs(
   options: Pick<
     CreateCopilotTuiSessionOptions,
-    'resume' | 'title' | 'model' | 'effort' | 'mode' | 'allowAll' | 'agent' | 'context'
+    'resume' | 'title' | 'model' | 'effort' | 'mode' | 'sandbox' | 'allowAll' | 'agent' | 'context'
   >,
   sessionId: string,
 ): string[] {
@@ -48,6 +49,7 @@ export function buildCopilotTuiArgs(
   if (options.model) args.push('--model', options.model);
   if (options.effort) args.push('--reasoning-effort', options.effort);
   if (options.mode) args.push('--mode', options.mode);
+  if (options.sandbox) args.push('--sandbox');
   if (options.allowAll) args.push('--allow-all');
   if (options.agent) args.push('--agent', options.agent);
   if (options.context) args.push('--context', options.context);

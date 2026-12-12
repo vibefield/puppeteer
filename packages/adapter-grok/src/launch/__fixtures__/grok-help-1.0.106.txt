@@ -1,18 +1,18 @@
 Grok Build TUI
 
-Usage: grok [OPTIONS] [PROMPT] [COMMAND]
+Usage: grok [OPTIONS] [PROMPT]... [COMMAND]
 
 Arguments:
-  [PROMPT]
+  [PROMPT]...
           Initial prompt for the interactive session.
 
-          For example, `grok "fix the bug"` or `grok --worktree=feat "create this feature"`.
+          For example, `grok "fix the bug"` or `grok --worktree=feat "create this feature"`. Several words are joined with spaces. Where no terminal can show the UI, the prompt runs headless, as with `-p`.
 
 Options:
       --add-dir <DIR>
-          Also work in this folder, beside the working directory (repeatable).
+          Also work in this folder, in addition to the working directory (repeatable).
 
-          A relative path starts from the working directory. A resumed session keeps the folders it was created with. Refused if the folder isn't trusted or the agent works only in its working directory.
+          A relative path starts from the working directory. A resumed session keeps the folders it was created with. Refused if the folder isn't trusted, if all the folders share one parent, or if the agent works only in its cwd.
 
       --agent <NAME>
           Agent name or definition file path
@@ -45,12 +45,12 @@ Options:
           Disable web search and web fetch tools
 
       --disallowed-tools <TOOLS>
-          Built-in tools to remove (comma-separated)
+          Built-in tools to remove (comma-separated, repeatable; the lists join)
 
       --fork-session
           When resuming, create a new session ID instead of reusing the original.
 
-          Applies to `--resume` / `--continue`. `--session-id` can set the new ID.
+          Applies to `--resume` / `--continue`; ignored with a warning without them. `--session-id` can set the new ID.
 
       --fullscreen
           Open in the standard fullscreen TUI for this session.
@@ -63,7 +63,7 @@ Options:
       --include-partial-messages
           Emit incremental text and thinking deltas alongside whole messages.
 
-          The deltas are `stream_event` lines. Only affects `--output-format streaming-messages-json`.
+          The deltas are `stream_event` lines; in `stream-json`, `assistant` lines. Only affects `--output-format streaming-messages-json` and `stream-json`.
 
       --json-schema <SCHEMA>
           JSON Schema for structured output.
@@ -73,13 +73,18 @@ Options:
       --leader-socket <PATH>
           Use a custom leader socket path instead of the default `~/.grok/leader.sock`.
 
-          A local/branch build can thus run an isolated leader without colliding with the default one already running on the machine. Name it `~/.grok/leader-*.sock` to keep `grok leader list/kill` able to find it; any other location works but won't be auto-discovered. In Grok Build unified, PATH is the leader's own socket, and its shared daemon listens beside it at `PATH.daemon`
+          A local/branch build can thus run an isolated leader without colliding with the default one already running on the machine. Name it `~/.grok/leader-*.sock` to keep `grok leader list/kill` able to find it; any other location works but won't be auto-discovered. When the leader runs a shared daemon, the daemon listens beside PATH at `PATH.daemon`
 
   -m, --model <MODEL>
           Model ID to use
 
       --max-turns <N>
           Maximum number of agent turns
+
+      --memory-flush
+          Wait for memory capture before a headless run exits.
+
+          With a resumed session and no prompt, the run only waits for capture.
 
       --minimal
           Experimental: scrollback-native rendering.
@@ -88,6 +93,9 @@ Options:
 
       --no-alt-screen
           Run inline instead of using the terminal alternate screen
+
+      --no-memory
+          Disable cross-session memory for this process
 
       --no-plan
           Disable plan mode
@@ -106,11 +114,14 @@ Options:
           - json
           - streaming-json:          NDJSON: one ACP session update per line, the agent's native format
           - streaming-messages-json: NDJSON in the Anthropic Messages API wire format
+          - stream-json:             NDJSON events: `system`, `user`, `assistant`, `thinking`, `tool_call`, `retry` and `result` lines
 
           [default: plain]
 
-  -p, --single <PROMPT>
-          Single-turn prompt. Prints the response to stdout and exits
+  -p, --single [<PROMPT>]
+          Single-turn prompt. Prints the response to stdout and exits.
+
+          The prompt words around it and the values of a repeated `-p` are joined to it. With no words at all, the prompt is read from stdin.
 
       --permission-mode <MODE>
           Permission mode
@@ -126,7 +137,7 @@ Options:
   -r, --resume [<SESSION_ID_OR_TITLE>]
           Resume a session by ID or title, or the most recent if omitted.
 
-          Non-ID values match session titles for the current directory, ignoring letter case; UUID-shaped values always mean IDs. Without an exact match, the same words joined by any separators also match: quote "fix login bug" or write fix-login-bug. Among duplicate titles a sole renamed match wins; otherwise the resume fails as ambiguous.
+          --resume=-N is the Nth most recent session for the current directory. Other non-ID values match session titles there, ignoring letter case; UUID-shaped values always mean IDs. Without an exact match, the same words joined by any separators also match: quote "fix login bug" or write fix-login-bug. Among duplicate titles a sole renamed match wins; otherwise the resume fails as ambiguous.
 
       --reasoning-effort <EFFORT>
           Reasoning effort for reasoning models
@@ -147,15 +158,25 @@ Options:
           For a **new** conversation the id must be a valid UUID and must not already exist under the target session directory. With `--resume`/`--continue`, only valid together with `--fork-session` (names the forked session). Does not resume existing sessions, use `--resume` / `--continue` instead.
 
       --sandbox <PROFILE>
-          Sandbox profile for filesystem and network access
+          Sandbox profile for filesystem and network access, or `enabled` / `disabled`
 
           [env: GROK_SANDBOX=]
 
+      --system-prompt <PROMPT_OR_PATH>
+          Override the agent's system prompt with a file's text, or with the value itself.
+
+          A value that names a regular file that can be read gives that file's text: UTF-8, at most 512 KiB, not blank. Any other value is the system prompt as written. A value that looks like a path (a path separator and no whitespace) and names no file, or that names something that is not a readable file, gets a warning on stderr. `--system-prompt-override` takes the same text and never reads a file.
+
+      --system-prompt-file <PATH>
+          Override the agent's system prompt with the text of a file
+
       --system-prompt-override <PROMPT>
-          Override the agent's system prompt (compat alias: --system-prompt)
+          Override the agent's system prompt.
+
+          The value is the text itself and is never read as a file, as a `--system-prompt` value can be.
 
       --tools <TOOLS>
-          Built-in tools to allow (comma-separated)
+          Built-in tools to allow (comma-separated, repeatable; the lists join)
 
   -v, --version
           Print version
@@ -196,7 +217,7 @@ Commands:
   setup        Fetch and install managed configuration
   trace        Export or upload session trace data
   update       Check for updates or install a specific version
-  usage        Print persisted token and cost usage for a session
+  usage        Print your plan's usage limit, or a session's persisted token and cost usage
   version      Print version information [aliases: v]
   worker       Run this machine as a Cursor private worker
   worktree     Manage git worktrees

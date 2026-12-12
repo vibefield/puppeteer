@@ -15,6 +15,39 @@ describe('Codex native usage pricing', () => {
       contextTokens: 60,
     });
   });
+  it('separates new cache writes from reads and ordinary input across cumulative samples', () => {
+    const previous = codexUsageCounter({
+      totalTokens: 19,
+      inputTokens: 12,
+      cachedInputTokens: 4,
+      cacheWriteInputTokens: 3,
+      outputTokens: 7,
+    })!;
+    const current = codexUsageCounter({
+      totalTokens: 38,
+      inputTokens: 24,
+      cachedInputTokens: 8,
+      cacheWriteInputTokens: 6,
+      outputTokens: 14,
+    })!;
+    expect(codexUsagePricing(current, previous, model, true, previous)).toEqual({
+      ...model,
+      inputTokens: 5,
+      cacheReadTokens: 4,
+      cacheCreationTokens: 3,
+      outputTokens: 7,
+      contextTokens: 12,
+    });
+    expect(
+      codexUsagePricing(current, previous, model, true, { ...previous, written: 0 }).contextTokens,
+    ).toBeUndefined();
+    for (const written of [2, 12]) {
+      expect(codexUsagePricing({ ...current, written }, previous, model, true, previous).gap).toBe(
+        'incomplete-buckets',
+      );
+    }
+    expect(codexUsageCounter({ totalTokens: 19, cacheWriteInputTokens: -1 })).toBeUndefined();
+  });
   it('does not price an initial counter, a reset, or an ambiguous model change', () => {
     const current = { total: 100, input: 80, cached: 40, output: 20 };
     expect(codexUsagePricing(current, undefined, model, true, current).gap).toBe('baseline');

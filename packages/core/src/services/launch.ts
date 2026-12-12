@@ -192,7 +192,16 @@ export type AgentNativeInvocationPassthroughKind = z.infer<typeof AgentNativeInv
  * carry; `argument` is the first token the adapter could not carry.
  */
 export type AgentNativeInvocationResolution<Options = unknown> =
-  | { status: 'accepted'; resume?: string; options?: Options }
+  | {
+      status: 'accepted';
+      resume?: string;
+      options?: Options;
+      /**
+       * The complete account binding after resolving native options that override the shell.
+       * Used only to match a profile. Omit when the shell environment already describes the binding.
+       */
+      profileBinding?: Readonly<Record<string, string>>;
+    }
   | { status: 'passthrough'; kind: AgentNativeInvocationPassthroughKind; reason: string }
   | { status: 'rejected'; reason: string; argument?: string };
 

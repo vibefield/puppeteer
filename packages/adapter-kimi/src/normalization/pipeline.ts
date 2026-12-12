@@ -59,8 +59,15 @@ export class KimiWireNormalizer {
     if (type === 'turn.prompt') {
       this.turn.bufferPrompt(body);
       return result([], 'buffered', {
-        explanation: 'Kimi persists the prompt before its native turn id; step.begin releases the correlation.',
+        explanation: 'A prompt can be blocked before step.begin confirms a turn.',
       });
+    }
+    if (type === 'prompt.completed' || type === 'prompt.aborted') this.turn.discardPrompt(body.promptId);
+    if (
+      (type === 'llm.request' && body.kind === 'prediction') ||
+      (type === 'usage.record' && body.usageScope === 'prediction')
+    ) {
+      return result([kimiNativeEvent(type)], 'retained-native');
     }
     if (type === 'context.append_loop_event') return this.normalizeLoopEvent(body, input, base);
     if (type === 'turn.ended') return this.completeTurn(body, type, result);
@@ -129,6 +136,7 @@ export class KimiWireNormalizer {
     if (!turnId) return result([kimiNativeEvent(nativeType)], 'retained-native');
     if (this.turn.isTerminal(turnId)) return result([], 'no-output', { turnId });
     const events = this.turn.startIfNeeded(turnId);
+    events.push(...(normalizeKimiModel(nativeType, body) ?? []));
     events.push(...this.reasoning.complete(turnId));
     const assistant = this.conversation.complete(turnId);
     events.push(...assistant.events);

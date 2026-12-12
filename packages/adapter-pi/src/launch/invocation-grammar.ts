@@ -1,7 +1,7 @@
 import { readNativeInvocationArguments, type NativeInvocationGrammar } from '@vibefield/puppeteer-core';
 
 /** Native help and parser evidence: __fixtures__/README.md. Unknown arity is a refusal. */
-export const INVOCATION_GRAMMAR_VERSION = '1.5.0';
+export const INVOCATION_GRAMMAR_VERSION = '1.10.0';
 export const INVOCATION_GRAMMAR = {
   shortClusters: false,
   commandFirst: true,
@@ -63,6 +63,11 @@ export const INVOCATION_GRAMMAR = {
       names: ['--name', '-n'],
       arity: 'one',
       mapped: '--name',
+    },
+    {
+      names: ['--agent-dir'],
+      arity: 'one',
+      mapped: '--agent-dir',
     },
     {
       names: ['--session-dir'],
@@ -256,4 +261,25 @@ export const INVOCATION_GRAMMAR = {
   ],
 } as const satisfies NativeInvocationGrammar;
 
-export const readInvocation = (argv: readonly string[]) => readNativeInvocationArguments(argv, INVOCATION_GRAMMAR);
+// Pi extracts --agent-dir before recognizing commands, so it may precede
+// e.g. `auth` without making that word a positional prompt.
+export function readInvocation(argv: readonly string[]) {
+  const remaining: string[] = [];
+  let agentDir: string | undefined;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]!;
+    if (arg === '--') {
+      remaining.push(...argv.slice(index));
+      break;
+    }
+    if (arg !== '--agent-dir') {
+      remaining.push(arg);
+      continue;
+    }
+    agentDir = argv[++index];
+    if (!agentDir)
+      return { status: 'rejected' as const, argument: arg, reason: 'Pi requires a directory with --agent-dir' };
+  }
+  const result = readNativeInvocationArguments(remaining, INVOCATION_GRAMMAR);
+  return result.status === 'accepted' ? { ...result, agentDir } : result;
+}

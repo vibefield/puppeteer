@@ -9,6 +9,23 @@ const record = (type: string, data: Record<string, unknown>, id = type) => ({
   timestamp: '2026-08-25T00:00:00Z',
 });
 describe('Copilot session normalization', () => {
+  it('reads the 1.0.125 root turn mode without losing interaction correlation or adopting child modes', () => {
+    const normalizer = new CopilotSessionNormalizer();
+    const turn = record('assistant.turn_start', { turnId: '0', interactionId: 'root', agentMode: 'interactive' });
+    expect(normalizer.normalize(turn).events).toEqual([
+      {
+        type: 'mode:updated',
+        intent: 'observed',
+        modeKind: 'provider-session',
+        mode: { raw: 'interactive', normalized: 'interactive' },
+      },
+    ]);
+    expect(normalizer.normalize({ ...turn, agentId: 'child' }).events).toEqual([]);
+    expect(normalizer.normalize(record('assistant.message', { turnId: '0', content: 'answer' })).turnId).toBe('root');
+    expect(normalizer.normalize(record('assistant.turn_end', { turnId: '0' })).events).toEqual([
+      { type: 'turn:completed', turnId: 'root' },
+    ]);
+  });
   it('collapses model response cycles into one user interaction turn', () => {
     const normalizer = new CopilotSessionNormalizer();
     expect(

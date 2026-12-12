@@ -1,13 +1,15 @@
 # antigravity invocation grammar evidence
 
-Captured 2026-09-28 from the installed native CLI, version 1.2.12, using
+Captured 2026-12-12 from Antigravity 1.5.30 for Linux x64 using
 `--version` and `--help`. These fixtures describe the command parser, not session
 state inferred from terminal text. Machine-specific diagnostics are omitted;
 trailing whitespace is normalized.
 The bidirectional option and command census checks each public spelling against
 the grammar table. The matrix separately checks classification and mapping.
 
-The native executable is `agy`. `parse-probes.json` records read-only parser
+The release [artifact identity](../../../../surface/vendors/antigravity/references/antigravity@1.5.30/artifact.json) pins the executable. Probes of `--resume`, `-r` and `--settings` each required a value. `--remote-agent=bad` produced an invalid boolean diagnostic. The utility shortcuts below were rechecked with 1.5.30.
+
+The older `parse-probes.json` records 1.2.12 read-only parser
 probes with an isolated home and no model prompts submitted. Raw `--help`, `-h`,
 and `--version` tokens are recognized before parsing, even as a would-be value or
 after `--`. `--model=--help` is not that raw utility token. `-v` is not a version
@@ -22,6 +24,7 @@ in the exact-token entry check, so inline spellings cannot earn passthrough.
 Other actual boolean options retain their native equals syntax.
 
 References:
+
 - https://antigravity.google/docs/cli/headless/
 - https://antigravity.google/docs/cli/reference/
 

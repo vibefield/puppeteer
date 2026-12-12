@@ -4,6 +4,7 @@ export interface CodexUsageCounter {
   total: number;
   input?: number | undefined;
   cached?: number | undefined;
+  written?: number | undefined;
   output?: number | undefined;
   reasoning?: number | undefined;
 }
@@ -14,17 +15,20 @@ export function codexUsageCounter(value: Record<string, unknown> | undefined): C
     return typeof candidate === 'number' && Number.isSafeInteger(candidate) && candidate >= 0 ? candidate : undefined;
   };
   const total = count('totalTokens');
-  if (total === undefined) return undefined;
+  // Older app-servers omit cache writes. The 0.177.3 TokenUsageBreakdown schema defaults them to zero.
+  const written = value?.cacheWriteInputTokens === undefined ? 0 : count('cacheWriteInputTokens');
+  if (total === undefined || written === undefined) return undefined;
   return {
     total,
     input: count('inputTokens'),
     cached: count('cachedInputTokens'),
+    written,
     output: count('outputTokens'),
     reasoning: count('reasoningOutputTokens'),
   };
 }
 
-/** Cached input and reasoning output are subsets in the native Codex contract. */
+/** Cache reads and writes are disjoint subsets of input, as in Codex's Counts::reported (findings C10). */
 export function codexUsagePricing(
   current: CodexUsageCounter,
   previous: CodexUsageCounter | undefined,
@@ -42,22 +46,25 @@ export function codexUsagePricing(
   };
   const input = delta('input');
   const cached = delta('cached');
+  const written = (current.written ?? 0) - (previous.written ?? 0);
   const output = delta('output');
   if (
     input === undefined ||
     cached === undefined ||
     output === undefined ||
-    cached > input ||
+    written < 0 ||
+    cached + written > input ||
     input + output !== current.total - previous.total
   )
     return { ...model, gap: 'incomplete-buckets' };
   // Only a delta equal to the last request proves the prompt size for context tiers.
-  const singleRequest = last?.input === input && last.cached === cached && last.output === output;
+  const singleRequest =
+    last?.input === input && last.cached === cached && (last.written ?? 0) === written && last.output === output;
   return {
     ...model,
-    inputTokens: input - cached,
+    inputTokens: input - cached - written,
     cacheReadTokens: cached,
-    cacheCreationTokens: 0,
+    cacheCreationTokens: written,
     outputTokens: output,
     ...(singleRequest ? { contextTokens: input } : {}),
   };

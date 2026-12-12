@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ACP_SESSION_UPDATE_KINDS, GROK_RUNTIME_VERIFIED_UPDATES, grokExtensionEvents } from './adapter.js';
+import { grokRecordTimestamp } from './types.js';
 import { GrokUpdateNormalizer } from './pipeline.js';
 
 interface GroundTruthEvent {
@@ -31,6 +32,20 @@ function durable(method: string, update: Record<string, unknown>, promptId = 'pr
     params: { sessionId: 'grok-session', update, _meta: { promptId, agentTimestampMs: 1_784_669_125_000 } },
   };
 }
+
+describe('Grok 1.0.106 durable clocks', () => {
+  it('keeps agent time first, then microseconds, then legacy seconds', () => {
+    const record = { timestamp: 1_797_103_520, timestamp_us: 1_797_103_520_793_499 };
+    expect(grokRecordTimestamp(record)).toBe(new Date(1_797_103_520_793).toISOString());
+    expect(grokRecordTimestamp({ ...record, params: { _meta: { agentTimestampMs: 1_797_103_520_790 } } })).toBe(
+      new Date(1_797_103_520_790).toISOString(),
+    );
+    expect(grokRecordTimestamp({ ...record, timestamp_us: 123 })).toBe(new Date(1_797_103_520_000).toISOString());
+    expect(grokRecordTimestamp({ ...record, timestamp_us: Number.NaN })).toBe(
+      new Date(1_797_103_520_000).toISOString(),
+    );
+  });
+});
 
 describe('Grok extension provenance and confidence', () => {
   it('labels exactly the runtime-verified xAI kinds of the selected ground truth authoritative', () => {

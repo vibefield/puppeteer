@@ -7,12 +7,12 @@ import {
 
 /**
  * Native help and parser evidence: __fixtures__/README.md, and the probes the
- * hidden rows cite under packages/surface/vendors/grok/probes/grok@1.0.70/
+ * hidden rows cite under packages/surface/vendors/grok/probes/grok@1.0.106/
  * (`parse-probes.txt` names each alias's canonical option in clap's own parse
  * error; `completions.fish` lists every root option and its arity). Unknown
  * arity is a refusal.
  */
-export const INVOCATION_GRAMMAR_VERSION = '1.0.70';
+export const INVOCATION_GRAMMAR_VERSION = '1.0.106';
 
 const NOT_PRESERVED = 'the managed launch cannot preserve this option';
 const COMPAT_ALIAS = 'compat alias documented in the native help description; parse-probes.txt names its option';
@@ -69,7 +69,7 @@ const OPTIONS = [
   },
   {
     names: ['--single', '-p'],
-    arity: 'one',
+    arity: 'optional',
     passthrough: 'one-shot',
   },
   {
@@ -150,6 +150,16 @@ const OPTIONS = [
     reason: NOT_PRESERVED,
   },
   {
+    names: ['--system-prompt'],
+    arity: 'one',
+    reason: NOT_PRESERVED,
+  },
+  {
+    names: ['--system-prompt-file'],
+    arity: 'one',
+    reason: NOT_PRESERVED,
+  },
+  {
     names: ['--system-prompt-override'],
     arity: 'one',
     reason: NOT_PRESERVED,
@@ -191,6 +201,16 @@ const OPTIONS = [
   },
   {
     names: ['--include-partial-messages'],
+    arity: 'none',
+    reason: NOT_PRESERVED,
+  },
+  {
+    names: ['--memory-flush'],
+    arity: 'none',
+    reason: NOT_PRESERVED,
+  },
+  {
+    names: ['--no-memory'],
     arity: 'none',
     reason: NOT_PRESERVED,
   },
@@ -249,9 +269,9 @@ const OPTIONS = [
   // the option parse-probes.txt names, and the census holds it to that row.
   {
     names: ['--print'],
-    arity: 'one',
+    arity: 'optional',
     passthrough: 'one-shot',
-    hidden: 'docs.x.ai alias of -p; parse-probes.txt: `grok --print` requires a value for --single',
+    hidden: 'docs.x.ai alias of -p; parse-probes.txt: `--print --prompt-file unused` conflicts with --single',
   },
   {
     names: ['--yolo', '--dangerously-skip-permissions'],
@@ -283,16 +303,10 @@ const OPTIONS = [
     reason: NOT_PRESERVED,
     hidden: COMPAT_ALIAS,
   },
-  {
-    names: ['--system-prompt'],
-    arity: 'one',
-    reason: NOT_PRESERVED,
-    hidden: COMPAT_ALIAS,
-  },
-  // Options 1.0.70 accepts for headless and daemon sessions only. An
+  // Options 1.0.106 accepts for headless and daemon sessions only. An
   // interactive session cannot carry them; beside a one-shot they pass through.
   {
-    // parse-probes.txt: its only value is `ask` (read-only questions and answers).
+    // parse-probes.txt: accepts `ask` and `plan`.
     names: ['--mode'],
     arity: 'one',
     reason: NOT_PRESERVED,
@@ -344,7 +358,7 @@ const OPTIONS = [
 
 /**
  * `grok leader` manages leader processes, except `leader worker`, which runs
- * the same Cursor private-worker commands as `grok worker`. The group's own
+ * the in-leader Cursor private worker. The group's own
  * options change nothing a managed launch carries, so `mapped: null` consumes
  * them (and their values) and the subcommand decides.
  */
@@ -439,6 +453,12 @@ export const GROK_COMMANDS: readonly GrokCommandRow[] = [
 export const INVOCATION_GRAMMAR = {
   options: OPTIONS,
   commands: GROK_COMMANDS,
+  classifyOptions(options, hasOperand) {
+    // With a prompt Grok may open the TUI. A promptless resume only waits for memory capture.
+    if (hasOperand || !options.some(({ name }) => name === '--memory-flush')) return undefined;
+    if (!options.some(({ option }) => option.mapped === '--continue' || option.mapped === '--resume')) return undefined;
+    return { status: 'passthrough', kind: 'one-shot', reason: 'Grok waits for memory capture on a resumed session' };
+  },
 } as const satisfies NativeInvocationGrammar;
 
 export const readInvocation = (argv: readonly string[]) => readNativeInvocationArguments(argv, INVOCATION_GRAMMAR);

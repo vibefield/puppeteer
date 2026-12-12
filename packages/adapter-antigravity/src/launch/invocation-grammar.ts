@@ -1,7 +1,7 @@
 import { readNativeInvocationArguments, type NativeInvocationGrammar } from '@vibefield/puppeteer-core';
 
 /** Native help and parser evidence: __fixtures__/README.md. Unknown arity is a refusal. */
-export const INVOCATION_GRAMMAR_VERSION = '1.2.12';
+export const INVOCATION_GRAMMAR_VERSION = '1.5.30';
 export const INVOCATION_GRAMMAR = {
   optionLikeValues: true,
   shortClusters: false,
@@ -18,7 +18,7 @@ export const INVOCATION_GRAMMAR = {
       mapped: '--agent',
     },
     {
-      names: ['--conversation'],
+      names: ['--conversation', '--resume', '-r'],
       arity: 'one',
       mapped: '--conversation',
     },
@@ -68,6 +68,16 @@ export const INVOCATION_GRAMMAR = {
       reason: 'the managed launch cannot preserve this option',
     },
     {
+      names: ['--remote-agent'],
+      arity: 'none',
+      passthrough: 'elsewhere',
+    },
+    {
+      names: ['--settings'],
+      arity: 'one',
+      reason: 'the managed launch cannot preserve per-session settings',
+    },
+    {
       names: ['--remote-control'],
       arity: 'none',
       reason: 'the managed launch cannot preserve this option',
@@ -110,6 +120,10 @@ export const INVOCATION_GRAMMAR = {
   ],
   commands: [
     {
+      names: ['acp'],
+      passthrough: 'elsewhere',
+    },
+    {
       names: ['agent'],
       passthrough: 'utility',
     },
@@ -122,11 +136,19 @@ export const INVOCATION_GRAMMAR = {
       passthrough: 'utility',
     },
     {
+      names: ['conversations'],
+      passthrough: 'utility',
+    },
+    {
       names: ['help'],
       passthrough: 'utility',
     },
     {
       names: ['install'],
+      passthrough: 'utility',
+    },
+    {
+      names: ['login', 'logout'],
       passthrough: 'utility',
     },
     {
@@ -147,6 +169,10 @@ export const INVOCATION_GRAMMAR = {
     },
     {
       names: ['update'],
+      passthrough: 'utility',
+    },
+    {
+      names: ['usage'],
       passthrough: 'utility',
     },
     {

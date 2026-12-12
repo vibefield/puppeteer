@@ -44,8 +44,8 @@ describe('generateHookSettings', () => {
     expect(settings.hooks.PreModelSwitch).toBeUndefined();
     expect(settings.hooks.PostModelSwitch).toBeDefined();
     expect(verifiedHookEvents().length).toBeLessThan(supportedHookEvents().length);
-    // FileChanged (matcher-required), WorktreeCreate (response-required), PreModelSwitch (timeout-blocks).
-    expect(defaultHookEvents().length).toBe(supportedHookEvents().length - 3);
+    expect(settings.hooks.PreSkillShellCommand).toBeUndefined();
+    expect(defaultHookEvents().length).toBe(supportedHookEvents().length - 4);
     for (const block of Object.values(settings.hooks)) {
       expect(block).toHaveLength(1);
       expect(block[0]!.hooks).toHaveLength(1);
@@ -175,6 +175,13 @@ describe('generateHookSettings', () => {
     expect(() =>
       generateHookSettings({ ...OPTS, events: [getHookSpec('FileChanged')!], matchers: { FileChanged: ' ' } }),
     ).toThrow(/must be non-empty/);
+  });
+
+  it('requires explicit selection of the 2.1.332 skill hook that may block a command in Code Mode', () => {
+    const skill = getHookSpec('PreSkillShellCommand')!;
+    expect(skill).toMatchObject({ registration: 'timeout-blocks', confidence: 'verified-interactive' });
+    const settings = generateHookSettings({ ...OPTS, events: [skill] });
+    expect(settings.hooks.PreSkillShellCommand).toEqual([{ hooks: [expect.objectContaining({ type: 'http' })] }]);
   });
 
   it('wires PreModelSwitch only when selected, with its native 30 s timeout', () => {

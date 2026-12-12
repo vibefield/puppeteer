@@ -1,8 +1,8 @@
 import type { ObservationCapability } from '@vibefield/puppeteer-core/monitor-spi';
 
-export const KIMI_CONTRACT = 'kimi-wire@1.5+surface@2.4.1';
+export const KIMI_CONTRACT = 'kimi-wire@1.5+surface@2.10.0';
 
-/** Claims are bounded by the pinned 2.4.1 Surface and its exact release source. */
+/** Claims are bounded by the pinned 2.10.0 Surface and its exact release source. */
 export const KIMI_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
   {
     family: 'status',
@@ -11,7 +11,7 @@ export const KIMI_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     latency: 'file-flush',
     source: 'kimi-wire-journals',
     contractVersion: KIMI_CONTRACT,
-    limitations: ['Structured question choices are exact-source-backed but not pinned-runtime verified.'],
+    limitations: ['The native TUI survey covers a single question with one selected choice.'],
   },
   {
     family: 'usage',
@@ -30,8 +30,8 @@ export const KIMI_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     source: 'kimi-usage-record',
     contractVersion: KIMI_CONTRACT,
     limitations: [
-      'Request input occupancy is exact, but the durable wire exposes no context capacity.',
-      // Source still declares llm.request.maxTokens, but no 2.4.1 capture persists it.
+      'Input occupancy requires an explicit cache-read count, which can be absent. Capacity is unavailable.',
+      // Source still declares llm.request.maxTokens, but no 2.10.0 capture persists it.
       'llm.request.maxTokens, when persisted, is a completion limit and is never treated as context capacity.',
       'Real-time context-window percentage is unavailable.',
     ],
@@ -41,18 +41,20 @@ export const KIMI_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     support: 'supported',
     actorScope: 'current-actors',
     latency: 'file-flush',
-    source: 'kimi-profile-bind-and-llm-request',
+    source: 'kimi-profile-bind-llm-request-and-turn-ended',
     contractVersion: KIMI_CONTRACT,
-    limitations: ['profile.bind is configured alias evidence; llm.request is the applied provider model.'],
+    limitations: [
+      'profile.bind gives the configured alias. turn.ended.replyModel identifies the reply when llm.request is absent.',
+    ],
   },
   {
     family: 'effort',
-    support: 'supported',
+    support: 'degraded',
     actorScope: 'current-actors',
     latency: 'file-flush',
     source: 'kimi-profile-bind-and-llm-request',
     contractVersion: KIMI_CONTRACT,
-    limitations: ['Applied changes become visible at the next llm.request boundary.'],
+    limitations: ['Applied effort is available only when llm.request persists the field.'],
   },
   {
     family: 'mode',
@@ -62,7 +64,7 @@ export const KIMI_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     source: 'kimi-permission-and-plan-mode-records',
     contractVersion: KIMI_CONTRACT,
     limitations: [
-      'auto is runtime verified by the print-mode census; manual and yolo are exact-source-backed.',
+      'The print-mode census covers auto and the native TUI survey covers manual. Yolo has source evidence only.',
       'Plan-mode transitions are exact-source-backed but not pinned-runtime verified.',
       'Kimi has no verified Accept Edit mode equivalent.',
     ],

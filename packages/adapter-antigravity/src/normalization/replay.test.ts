@@ -46,6 +46,33 @@ describe('Antigravity 1.1.x replay is unchanged by the 1.4.12 migration', () => 
   });
 });
 
+describe('Antigravity 1.5.30 captured journals', () => {
+  it.each([
+    ['tool-use', 0, 'tool:completed'],
+    ['usage', 0, 'tool:completed'],
+    ['tool-failure', 3, 'tool:failed'],
+  ] as const)('reads the structured command exit in %s even with status DONE', (scenario, exitCode, event) => {
+    const records = journal(`antigravity@1.5.30/${scenario}/events.jsonl`);
+    expect(records[2]).toMatchObject({ type: 'GENERIC', status: 'DONE', exit_code: exitCode });
+    const { normalizer, normalized } = replay(records);
+    expect(normalized[2]!.events).toMatchObject([{ type: event, tool: 'run_command', toolCallId: 'step:1:tool:0' }]);
+    expect(events(normalized).at(-1)?.type).toBe('turn:completed');
+    expect(normalizer.journalShape()).toBe('1.5.30');
+    const batch = antigravityCapabilitiesBatch('s', 't', 3, normalizer.journalShape());
+    expect(batch.producer.contractVersion).toBe('antigravity-transcript@1.5.30');
+    expect(batch.capabilities?.find(({ family }) => family === 'usage')?.support).toBe('unsupported');
+  });
+
+  it.each([
+    ['basic-chat', 1],
+    ['resume', 2],
+  ] as const)('keeps the shared planner contract for %s', (scenario, turns) => {
+    const { normalizer, normalized } = replay(journal(`antigravity@1.5.30/${scenario}/events.jsonl`));
+    expect(normalizer.journalShape()).toBe('1.4.12');
+    expect(events(normalized).filter(({ type }) => type === 'turn:completed')).toHaveLength(turns);
+  });
+});
+
 describe('Antigravity 1.4.12 captured journals', () => {
   it('joins the GENERIC command result to the run_command call (tool-use)', () => {
     const { normalizer, normalized } = replay(journal('antigravity@1.4.12/tool-use/events.jsonl'));
@@ -198,6 +225,24 @@ describe('Antigravity 1.4.12 raw transcript shapes (from Rosetta fixtures)', () 
       tool_calls: [{ name: 'view_file', args: { AbsolutePath: '"/a"' } }],
     });
     expect(request.events[0]).toMatchObject({ input: { AbsolutePath: '/a' }, presentation: { detail: '/a' } });
+  });
+
+  it.each([
+    ['view_file', 'AbsolutePath', 'VIEW_FILE'],
+    ['list_dir', 'DirectoryPath', 'LIST_DIRECTORY'],
+  ])('joins the %s result to its own call after a command in the same journal', (name, key, type) => {
+    const normalizer = new AntigravityTranscriptNormalizer();
+    normalizer.normalize(USER(0));
+    normalizer.normalize({ ...RAW_PLANNER, tool_calls: [{ name: 'run_command', args: DECODED }] });
+    normalizer.normalize({ ...RAW_GENERIC, exit_code: 0 });
+    const request = normalizer.normalize({
+      ...RAW_PLANNER,
+      step_index: 3,
+      tool_calls: [{ name, args: { [key]: '"/a"' } }],
+    });
+    expect(request.events[0]).toMatchObject({ input: { [key]: '/a' } });
+    const result = normalizer.normalize({ type, step_index: 4, status: 'DONE', content: 'ok' });
+    expect(result.events[0]).toMatchObject({ type: 'tool:completed', tool: name, toolCallId: 'step:3:tool:0' });
   });
 
   it('keeps real-typed string arguments that happen to parse as JSON', () => {

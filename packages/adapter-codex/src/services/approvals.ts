@@ -1,14 +1,14 @@
 /**
  * Server-request responses, per the vendor's own generated schema
  * (`codex app-server generate-json-schema`, reverified against codex-cli
- * 0.150.0 by the pinned hermetic approval census on 2026-08-27).
+ * 0.177.3 by the pinned hermetic approval census on 2026-12-12).
  *
  * `CodexApprovalDecision` ('approved' | 'denied') stays the ABSTRACT contract
  * callers program against. What changed is that it is no longer written to the
- * wire verbatim: codex has four different response shapes across its eleven
+ * wire verbatim: codex has four different response shapes across its ten
  * server requests, and the abstract word is valid in almost none of them.
  *
- *   'approved' is legal on 2 of 11 — the deprecated `execCommandApproval` /
+ *   'approved' is legal on 2 of 10 — the deprecated `execCommandApproval` /
  *   `applyPatchApproval` pair, via `ReviewDecision`.
  *   'denied' is legal on ZERO. The legacy pair spells denial as the OBJECT
  *   `{denied:{rejection}}`; the current pair spells it `"decline"`.
@@ -93,7 +93,6 @@ const CAPABILITY_METHODS = new Set([
   'mcpServer/elicitation/request',
   'attestation/generate',
   'account/chatgptAuthTokens/refresh',
-  'currentTime/read',
 ]);
 
 /**

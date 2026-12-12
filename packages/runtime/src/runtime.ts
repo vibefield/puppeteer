@@ -1075,8 +1075,8 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
   }
 
   /**
-   * Attribute a native shell invocation to an account profile from the launch
-   * environment alone.
+   * Match the adapter's effective account binding, falling back to the shell
+   * environment when the invocation does not override it.
    *
    * A managed profile matches when every one of its binding variables is
    * present with its own value. An environment that carries none of this
@@ -1088,13 +1088,16 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
    * one a run can be prepared under. One registry read answers both.
    */
   async function attributeInvocationProfile(
-    providerId: string,
-    environment: Record<string, string>,
+    invocation: AgentNativeInvocation,
+    profileBinding?: Readonly<Record<string, string>>,
   ): Promise<{ profileId?: string; account?: AgentProfile }> {
+    const { providerId } = invocation;
+    const environment = profileBinding ?? invocation.environment;
     const entry = profileRegistryProviders.get(providerId);
     if (!entry || !entry.provider.support.supported) return {};
     const managed = await (await profileRuntime()).registry.managed(providerId);
-    const bindingNames = new Set<string>();
+    // An explicit binding still names a custom root when no managed profiles exist yet.
+    const bindingNames = new Set(Object.keys(profileBinding ?? {}));
     for (const profile of managed) {
       const binding = entry.service.bindingEnvironment(profile);
       const names = Object.keys(binding);
@@ -3453,13 +3456,13 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
           };
       }
       const { invocation, provider, resolution: normalized } = classified;
-      // A typed launch runs under the active account its launch environment
+      // A typed launch runs under the active account its effective binding
       // names, as a spawn that named the account would: the provider is handed
       // that profile. One registry read attributes it; a registry that cannot
       // be read leaves the launch unattributed, as before, and is reported.
       let attribution: { profileId?: string; account?: AgentProfile } = {};
       try {
-        attribution = await attributeInvocationProfile(invocation.providerId, invocation.environment);
+        attribution = await attributeInvocationProfile(invocation, normalized.profileBinding);
       } catch (error) {
         report(error);
       }
