@@ -114,7 +114,9 @@ it.skipIf(!python || process.platform === 'win32')(
         cwd: root,
         hermesHome: home,
         resume: 'stored',
-        env: { SESSION_HOME: home, HERMES_HOME: owner },
+        // Homebrew's Python (the macOS runner's python3) rewrites sys.executable to its own opt path unless
+        // PYTHONEXECUTABLE is set, which hides the store's tools path that the boot script finds the owner by.
+        env: { SESSION_HOME: home, HERMES_HOME: owner, PYTHONEXECUTABLE: interpreter },
         host: { spawnTerminal: vi.fn(), automateTerminal: vi.fn() },
       });
       try {
