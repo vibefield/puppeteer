@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.18](https://github.com/vibefield/puppeteer/compare/v0.4.17...v0.4.18) (2026-12-14)
+
+
+### Features
+
+* **adapters:** support current agent CLIs and ACP SDK 2.15.0 ([#140](https://github.com/vibefield/puppeteer/issues/140)) ([84f4826](https://github.com/vibefield/puppeteer/commit/84f48260b05372ff900339c89843902634ec1216))
+
 ## [0.4.17](https://github.com/vibefield/puppeteer/compare/v0.4.16...v0.4.17) (2026-11-28)
 
 
