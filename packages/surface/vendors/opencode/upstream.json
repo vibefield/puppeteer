@@ -26,21 +26,25 @@
     "artifacts": {
       "darwin-arm64": {
         "urls": ["https://registry.npmjs.org/opencode-darwin-arm64/-/opencode-darwin-arm64-${version}.tgz"],
+        "urlsByMajor": { "2": ["https://registry.npmjs.org/@opencode/cli-darwin-arm64/-/cli-darwin-arm64-${version}.tgz"] },
         "format": "tar.gz",
         "executableBasenames": ["opencode"]
       },
       "darwin-x64": {
         "urls": ["https://registry.npmjs.org/opencode-darwin-x64/-/opencode-darwin-x64-${version}.tgz"],
+        "urlsByMajor": { "2": ["https://registry.npmjs.org/@opencode/cli-darwin-x64/-/cli-darwin-x64-${version}.tgz"] },
         "format": "tar.gz",
         "executableBasenames": ["opencode"]
       },
       "linux-x64": {
         "urls": ["https://registry.npmjs.org/opencode-linux-x64/-/opencode-linux-x64-${version}.tgz"],
+        "urlsByMajor": { "2": ["https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-${version}.tgz"] },
         "format": "tar.gz",
         "executableBasenames": ["opencode"]
       },
       "windows-x64": {
         "urls": ["https://registry.npmjs.org/opencode-windows-x64/-/opencode-windows-x64-${version}.tgz"],
+        "urlsByMajor": { "2": ["https://registry.npmjs.org/@opencode/cli-windows-x64/-/cli-windows-x64-${version}.tgz"] },
         "format": "tar.gz",
         "executableBasenames": ["opencode.exe"]
       }

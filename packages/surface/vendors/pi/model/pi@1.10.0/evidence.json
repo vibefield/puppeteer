@@ -1,0 +1,93 @@
+{
+  "evidenceVersion": 2,
+  "vendor": "pi",
+  "vendorVersion": "1.10.0",
+  "artifacts": [
+    {
+      "id": "pi-1.10.0-rosetta-fixture-corpus",
+      "kind": "controlled-fixture-corpus",
+      "versionOutput": "1.10.0",
+      "platform": "linux-x64",
+      "capturedAt": "2026-12-12T19:28:30.745Z",
+      "integrity": {
+        "status": "verified",
+        "sha256": "sha256:0e253092fecb72b4a27d8674507fccd84abd46c3b18dc7b1d51c5d187f0d6a83"
+      }
+    },
+    {
+      "id": "pi-1.10.0-linux-x64",
+      "artifactKind": "release-bundle",
+      "platform": "linux-x64",
+      "versionOutput": "1.10.0",
+      "integrity": {
+        "status": "verified",
+        "sha256": "sha256:a23d297234e5c096c6d740b5e5288838ffef1edcd140ae750516037fd43fc390"
+      }
+    }
+  ],
+  "sourceReferences": [
+    {
+      "repository": "https://github.com/earendil-works/pi",
+      "revision": "v1.10.0",
+      "relation": "exact-release"
+    }
+  ],
+  "records": [
+    {
+      "id": "pi-captures",
+      "path": "packages/surface/vendors/pi/captures/pi@1.10.0",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "543cdd19dbef390ba18684be786996c1f257107d4d00b76fcb1e8b4095506c64"
+    },
+    {
+      "id": "pi-references",
+      "path": "packages/surface/vendors/pi/references/pi@1.10.0",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "0a23c75f820adcf0a807b840d4fc13f17e2369cf92a6b22b952cb597e953803f"
+    },
+    {
+      "id": "agent-surface-model",
+      "kind": "model-tree",
+      "path": "packages/surface/vendors/pi/model/pi@1.10.0",
+      "exclude": [
+        "evidence.json"
+      ],
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "efbd7cbb55875d0daea3dd4a4e6a8e6608ff2beb7ac67fd430b1ac657befadda"
+    }
+  ],
+  "claims": [
+    {
+      "id": "pi-rosetta-runtime",
+      "kind": "runtime-capture",
+      "confidence": "verified-headless",
+      "record": "pi-captures",
+      "artifact": "pi-1.10.0-linux-x64",
+      "platform": "linux-x64",
+      "harness": "pi/census/release.py with pinned Rosetta mock-provider scenarios",
+      "capturedAt": "2026-12-12T19:28:30.745764+00:00",
+      "notes": "Type-preserving journals from the complete official release bundle, captured with the pinned Rosetta loopback scenarios in Docker with no external network. Source and observed-schema claims retain their original Rosetta corpus identity."
+    },
+    {
+      "id": "pi-rosetta-observed",
+      "kind": "generated-schema",
+      "confidence": "verified-headless",
+      "record": "pi-references",
+      "artifact": "pi-1.10.0-rosetta-fixture-corpus",
+      "sourceReference": 0,
+      "platform": "linux-x64",
+      "harness": "rosetta controlled mock-provider farm",
+      "capturedAt": "2026-12-12T19:28:30.745Z",
+      "notes": "Digest-pinned Rosetta record inventory whose occurrence count is non-zero. It proves occurrence; it proves retained shape only for records classified as fixture or observed rather than writer evidence. Counts and shapes come from the 1.10.0 writer and fixture sources only, not from the cumulative multi-release inventory."
+    },
+    {
+      "id": "pi-rosetta-contract",
+      "kind": "generated-schema",
+      "confidence": "unverified",
+      "record": "pi-references",
+      "artifact": "pi-1.10.0-rosetta-fixture-corpus",
+      "sourceReference": 0,
+      "notes": "Digest-pinned complete Rosetta stream/shape inventory for pi@1.10.0; writer-only and zero-occurrence records establish a reviewable contract lead, not runtime occurrence."
+    }
+  ]
+}

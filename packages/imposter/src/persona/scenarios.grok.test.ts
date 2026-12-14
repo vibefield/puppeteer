@@ -42,7 +42,11 @@ describe('Grok native scenarios', () => {
     });
   });
 
-  it('advertises the 1.0.70 initialize capabilities', () => {
+  it('includes the restored turn count in the 1.0.106 load result', () => {
+    expect(serve['session/load']?.result).toMatchObject({ _meta: { 'x.ai/session/turnCount': '$turnCount' } });
+  });
+
+  it('advertises the 1.0.106 initialize capabilities', () => {
     expect(serve.initialize?.result).toMatchObject({
       agentCapabilities: {
         loadSession: true,

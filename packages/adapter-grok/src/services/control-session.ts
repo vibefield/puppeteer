@@ -288,7 +288,7 @@ export function createPendingControlSession(
    */
   function promptFailed(acpTurnId: string, error: string | undefined, answered: boolean, timestamp: string): void {
     prompts.requestFailed(acpTurnId, error, answered);
-    // SDK 1.2.1 rejects a pending request with a non-RequestError only through close(), and then writes nothing more.
+    // Only a protocol RequestError proves the agent answered. A transport failure leaves delivery uncertain.
     if (!answered) degradeControl(new Error('Grok ACP control transport closed'), 'grok-control-closed');
     if (!observer) return;
     const code = 'grok-control-prompt-failed';

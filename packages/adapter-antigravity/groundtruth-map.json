@@ -3,7 +3,7 @@
   "provider": "antigravity",
   "adapterPackage": "@vibefield/puppeteer-adapter-antigravity",
   "groundTruth": "packages/surface/vendors/antigravity/groundtruth.json",
-  "groundTruthSha256": "36839174c5f4092d026e115d3c57c415be271db9e3a0e1032fc5ad89d15cdccf",
+  "groundTruthSha256": "8e6fc00182e76819c2b0665aef0cda08aec9c26ef482ecb43f93c4f22900d690",
   "semanticEvents": [
     "CHECKPOINT",
     "ERROR_MESSAGE",
@@ -16,12 +16,12 @@
   ],
   "observedOrControlledEvents": [],
   "unmapped": {
-    "count": 69,
-    "sha256": "fe5a9d3252b453ec42fccaf1eed26cc4ed62c9555bfa4f77ba2dfd024b969111",
+    "count": 72,
+    "sha256": "ca9496d7cf12895dd1a1bb9cc9b77d292a5d4780f369ae00fd52ff65d5e56b6c",
     "policy": "Not consumed by this adapter version. They remain provider-native ground truth and require explicit review when this lock changes."
   },
   "totals": {
-    "groundTruth": 77,
+    "groundTruth": 80,
     "semantic": 8,
     "observedOrControlled": 0
   }

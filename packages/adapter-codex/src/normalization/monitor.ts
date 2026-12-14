@@ -313,7 +313,7 @@ export class CodexMonitorEvidence {
       });
       if (usageStartsAtZero && !this.usageCounters.has(threadId)) {
         this.usageCounters.set(threadId, {
-          counter: { total: 0, input: 0, cached: 0, output: 0, reasoning: 0 },
+          counter: { total: 0, input: 0, cached: 0, written: 0, output: 0, reasoning: 0 },
           model: this.usageModelKey(threadId),
         });
       }
@@ -486,7 +486,7 @@ export class CodexMonitorEvidence {
         const duplicate =
           previous &&
           counter &&
-          (['total', 'input', 'cached', 'output'] as const).every(
+          (['total', 'input', 'cached', 'written', 'output'] as const).every(
             (field) => previous.counter[field] === counter[field],
           );
         if (duplicate && phase === 'live') {

@@ -7,8 +7,8 @@
  */
 
 import { PROTOCOL_VERSION } from '@agentclientprotocol/sdk';
-import type { Agent, Client, PromptRequest, PromptResponse, SessionConfigOption } from '@agentclientprotocol/sdk';
-import type { AcpConnector } from '../transport/connection.js';
+import type { PromptRequest, PromptResponse, SessionConfigOption } from '@agentclientprotocol/sdk';
+import type { AcpAgent as Agent, AcpClient as Client, AcpConnector } from '../transport/connection.js';
 
 export interface ScriptedAcpOptions {
   sessionId: string;

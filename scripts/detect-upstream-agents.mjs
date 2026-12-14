@@ -4,8 +4,10 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveArtifactDownload } from './download-agent-artifact.mjs';
 import { validateReleaseBundlePolicy } from './lib/release-bundle.mjs';
 import { validatePythonUvLockPolicy } from './lib/installed-console-contract.mjs';
+import { resolveSourceAcquisition } from './lib/source-acquisition.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -151,6 +153,17 @@ function validateAcquisition(label, config, issues) {
         issues.push(`${label}: acquisition has no artifact for ${platform}`);
         continue;
       }
+      if (artifact.urlsByMajor !== undefined) {
+        const overrides = artifact.urlsByMajor;
+        if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides) || !Object.keys(overrides).length) {
+          issues.push(`${label}: ${platform} has invalid major version overrides`);
+        } else {
+          for (const [major, templates] of Object.entries(overrides)) {
+            if (!/^(0|[1-9][0-9]*)$/.test(major)) issues.push(`${label}: invalid major version ${major}`);
+            validateUrlTemplates(`${label}: ${platform} v${major}`, templates, hosts, issues);
+          }
+        }
+      }
       if (artifact.bundle) {
         try {
           validateReleaseBundlePolicy(artifact.bundle, artifact.format);
@@ -180,6 +193,21 @@ function validateAcquisition(label, config, issues) {
     }
     validateSourceArchiveSpec(`${label}: sourceArchive`, acquisition.sourceArchive, hosts, issues);
     validateInstalledConsole(label, acquisition.installedConsole, acquisition.sourceArchive, issues);
+    const tags = new Set();
+    for (const [version, archive] of Object.entries(acquisition.archiveOnlyReleases ?? {})) {
+      const release = `${label}: archiveOnlyReleases ${version}`;
+      if (
+        !/^\d+\.\d+\.\d+$/.test(version) ||
+        !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(archive?.tag ?? '') ||
+        tags.has(archive.tag) ||
+        !/^sha256:[0-9a-f]{64}$/.test(archive.sha256 ?? '')
+      ) {
+        issues.push(`${release} requires an exact version, unique tag and SHA-256 digest`);
+        continue;
+      }
+      tags.add(archive.tag);
+      validateSourceArchiveSpec(release, { ...acquisition.sourceArchive, rootFiles: archive.rootFiles }, hosts, issues);
+    }
     return;
   }
   issues.push(`${label}: acquisition must use https-template or source-revision`);
@@ -423,7 +451,10 @@ function sourceReference(config, version, tag) {
 function acquisitionWorkItems(config, version, signalDigest, tag) {
   const expand = (template) => expandTemplate(template, version, tag);
   if (config.acquisition.strategy === 'source-revision') {
-    const archive = config.acquisition.sourceArchive;
+    const { sourceArchive: archive, installedConsole } = resolveSourceAcquisition(config.acquisition, {
+      version,
+      sourceReference: tag,
+    });
     return config.platforms.map((platform) => ({
       key: `${config.vendor}@${version}@${platform}@pending-${signalDigest}`,
       platform,
@@ -433,11 +464,10 @@ function acquisitionWorkItems(config, version, signalDigest, tag) {
         kind: 'source-archive',
         format: archive.format,
         urls: archive.urls.map(expand),
-        nextArtifact: {
-          kind: 'installed-console',
-          status: 'awaiting-source-install',
-          ...config.acquisition.installedConsole,
-        },
+        ...(archive.sha256 ? { rootFiles: archive.rootFiles, sha256: archive.sha256 } : {}),
+        nextArtifact: installedConsole
+          ? { kind: 'installed-console', status: 'awaiting-source-install', ...installedConsole }
+          : { kind: 'installed-console', status: 'awaiting-installed-console-policy' },
       },
     }));
   }
@@ -448,7 +478,7 @@ function acquisitionWorkItems(config, version, signalDigest, tag) {
     status: 'awaiting-artifact-acquisition',
     acquisition: {
       format: config.acquisition.artifacts[platform].format,
-      urls: config.acquisition.artifacts[platform].urls.map(expand),
+      urls: resolveArtifactDownload(config, platform, version, { tag }).urls,
     },
   }));
 }
@@ -513,13 +543,24 @@ export async function detectUpstreamAgents({
   ensureState(state);
   for (const { config } of loadUpstreamConfigs(repoRoot)) {
     const detections = [];
+    let acquisition;
     for (const detector of config.detectors) {
       try {
+        const release = await detectRelease(detector, fetchImpl, cache);
+        // A mismatched tag and title must not create work or advance release
+        // history. Keep acquisition failures local to this detector.
+        if (!acquisition && detector.channel === 'stable' && detector.authoritative) {
+          const tag = release.releaseIdentity?.tagName ?? null;
+          acquisition = {
+            sourceRelation: sourceReference(config, release.version, tag),
+            workItems: acquisitionWorkItems(config, release.version, release.signalDigest, tag),
+          };
+        }
         detections.push({
           id: detector.id,
           channel: detector.channel,
           authoritative: detector.authoritative === true,
-          ...(await detectRelease(detector, fetchImpl, cache)),
+          ...release,
           url: detector.url,
         });
       } catch (error) {
@@ -554,13 +595,6 @@ export async function detectUpstreamAgents({
     } else if (authoritative.version !== promoted.get(config.vendor)) {
       status = 'candidate';
     }
-    const releaseTag = authoritative?.releaseIdentity?.tagName ?? null;
-    const relation = authoritative?.version
-      ? sourceReference(config, authoritative.version, releaseTag)
-      : config.sourceRelation;
-    const workItems = authoritative?.version
-      ? acquisitionWorkItems(config, authoritative.version, authoritative.signalDigest, releaseTag)
-      : [];
     const agent = {
       vendor: config.vendor,
       promotedVersion: promoted.get(config.vendor) ?? null,
@@ -568,11 +602,11 @@ export async function detectUpstreamAgents({
       status,
       debounce: config.debounce,
       repository: config.repository,
-      sourceRelation: relation,
+      sourceRelation: acquisition?.sourceRelation ?? config.sourceRelation,
       signalDigest: authoritative?.signalDigest ?? null,
       platforms: config.platforms,
       analysis: config.analysis,
-      workItems,
+      workItems: acquisition?.workItems ?? [],
       detections,
     };
     const debounced = debounceAgent(agent, config.debounce, state, observedAt);

@@ -3,9 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PiSessionNormalizer } from './pipeline.js';
 
-/** The sanitized Pi 1.5.0 session journals (Surface evidence), one native entry per line. */
-const capturesRoot = fileURLToPath(new URL('../../../surface/vendors/pi/captures/pi@1.5.0/', import.meta.url));
-function journals(): { name: string; records: Record<string, unknown>[] }[] {
+/** The sanitized Pi session journals (Surface evidence), one native entry per line. */
+function journals(version: string): { name: string; records: Record<string, unknown>[] }[] {
+  const capturesRoot = fileURLToPath(new URL(`../../../surface/vendors/pi/captures/pi@${version}/`, import.meta.url));
   return readdirSync(capturesRoot, { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.jsonl'))
     .sort()
@@ -200,33 +200,36 @@ describe('Pi session normalization', () => {
     expect(events.map((event) => event.type)).toEqual(['context-window:invalidated', 'compaction:completed']);
   });
 
-  it('replays every 1.5.0 capture without opening a turn before the first user message', () => {
-    const captured = journals();
-    expect(captured.length).toBeGreaterThan(0);
-    let systemMessages = 0;
-    for (const { name, records } of captured) {
-      const normalizer = new PiSessionNormalizer();
-      let userSeen = false;
-      for (const record of records) {
-        const message = record.message as { role?: string } | undefined;
-        const result = normalizer.normalize(record);
-        if (message?.role === 'user') userSeen = true;
-        if (message?.role === 'system') {
-          systemMessages += 1;
-          expect(result.disposition, name).toBe('retained-native');
-          expect(result.events, name).toEqual([
-            { type: 'adapter:native-event', adapter: 'pi', nativeType: 'message:system' },
-          ]);
-        }
-        if (!userSeen) {
-          expect(result.turnId, `${name}: ${String(record.type)}`).toBeUndefined();
-          expect(
-            result.events.some((event) => event.type.startsWith('turn:')),
-            name,
-          ).toBe(false);
+  it.each(['1.5.0', '1.10.0'])(
+    'replays every %s capture without opening a turn before the first user message',
+    (version) => {
+      const captured = journals(version);
+      expect(captured.length).toBeGreaterThan(0);
+      let systemMessages = 0;
+      for (const { name, records } of captured) {
+        const normalizer = new PiSessionNormalizer();
+        let userSeen = false;
+        for (const record of records) {
+          const message = record.message as { role?: string } | undefined;
+          const result = normalizer.normalize(record);
+          if (message?.role === 'user') userSeen = true;
+          if (message?.role === 'system') {
+            systemMessages += 1;
+            expect(result.disposition, name).toBe('retained-native');
+            expect(result.events, name).toEqual([
+              { type: 'adapter:native-event', adapter: 'pi', nativeType: 'message:system' },
+            ]);
+          }
+          if (!userSeen) {
+            expect(result.turnId, `${name}: ${String(record.type)}`).toBeUndefined();
+            expect(
+              result.events.some((event) => event.type.startsWith('turn:')),
+              name,
+            ).toBe(false);
+          }
         }
       }
-    }
-    expect(systemMessages).toBeGreaterThan(0);
-  });
+      expect(systemMessages).toBeGreaterThan(0);
+    },
+  );
 });

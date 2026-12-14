@@ -165,6 +165,18 @@ export function codexThreadMoves(observer: () => Pick<CodexObserver, 'sessionId'
       const key = requestKey(request?.id);
       if (key === undefined) return;
       pending.delete(key);
+      // /side returns to a still-live parent without a thread/resume. The remote TUI
+      // forks an ephemeral user thread. Saved side chats have their own source.
+      if (move === 'fork' && (params?.ephemeral === true || params?.threadSource === 'tui_side_chat')) return;
+      // Codex 0.177.3 starts hidden threads to generate titles and recaps (findings C10).
+      // Their replies also name a new thread, but the user is still on the original turn.
+      if (
+        move === 'new' &&
+        params?.ephemeral === true &&
+        (params.threadSource === 'thread_title' || params.threadSource === 'system')
+      ) {
+        return;
+      }
       pending.set(key, move);
       if (pending.size > MAX_PENDING_MOVES) pending.delete(pending.keys().next().value as string);
     },

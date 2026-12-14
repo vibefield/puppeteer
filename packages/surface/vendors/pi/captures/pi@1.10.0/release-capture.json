@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "vendor": "pi",
+  "version": "1.10.0",
+  "platform": "linux-x64",
+  "startedAt": "2026-12-12T19:28:22.927679+00:00",
+  "capturedAt": "2026-12-12T19:28:30.745764+00:00",
+  "harness": "pi/census/release.py with pinned Rosetta mock-provider scenarios",
+  "rosettaRevision": "4282c44276d070958fbc442ca7a5b7021354aa5e",
+  "artifactSha256": "sha256:a23d297234e5c096c6d740b5e5288838ffef1edcd140ae750516037fd43fc390",
+  "entrySha256": "sha256:751cbf0ae60a3783a90c9490798cfdd79fa2e49fda1125ea8a87658af6a1b4f2",
+  "scenarios": [
+    "basic-chat",
+    "tool-use",
+    "resume",
+    "fork",
+    "error",
+    "compaction",
+    "usage"
+  ],
+  "sandbox": {
+    "kind": "docker-network-none",
+    "nonLoopbackRoutes": 0,
+    "publicDestinationErrno": 101
+  }
+}

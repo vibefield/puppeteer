@@ -3,8 +3,8 @@
   "manifest": {
     "asmVersion": 3,
     "vendor": "antigravity",
-    "vendorVersion": "1.1.20",
-    "generatedAt": "2026-08-28",
+    "vendorVersion": "1.5.30",
+    "generatedAt": "2026-12-12",
     "source": "Complete Rosetta rosetta-groundtruth/1 stream inventory plus type-preserving controlled native transcript journals.",
     "evidence": "evidence.json"
   },
@@ -15,7 +15,7 @@
     ],
     "envVar": "PUPPETEER_ANTIGRAVITY_BIN",
     "versionFlag": "--version",
-    "versionOutput": "1.1.20",
+    "versionOutput": "1.5.30",
     "versionPattern": "^(?:[^0-9]*[vV]?)?(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?).*$",
     "helpFlag": "--help",
     "dataRoot": "~/.gemini/antigravity-cli",
@@ -33,6 +33,13 @@
   },
   "channels": {
     "channels": {
+      "conversation-db": {
+        "kind": "native-state-sqlite",
+        "glob": "conversations/*.db*",
+        "discipline": "database",
+        "evidence": "writer",
+        "notes": "Durable conversation store. One WAL-mode SQLite file per conversation UUID plus -wal/-shm. Schema dump identity is conversations.db (UUID filenames collapsed). Tables: steps (blob payloads), trajectory_meta, gen_metadata, executor_metadata, parent_references, trajectory_metadata_blob, battle_mode_infos. Schema dump: sources/<version>.sqlite-schema.sql. USAGE SOURCE, snapshot-driven (the 1.1.20 transcript JSONL carries no token counts; from 1.4.12 every PLANNER_RESPONSE also carries input_tokens, cache_read_tokens and output_tokens): trajectory_meta.cascade_id is the brain conversation UUID (session identity; one cascade per store). steps.metadata is protobuf exa.cortex_pb.CortexStepMetadata: created_at#1 (google.protobuf.Timestamp), model_usage#9 (exa.codeium_common_pb.ModelUsageStats: input_tokens#2 excludes cache reads; output_tokens#3 = thinking_output_tokens#9 + response_output_tokens#10; cache_write_tokens#4 deprecated and always 0; cache_read_tokens#5; service_tier#13 string, empty so far; model#1 and api_provider#6 enums whose names are placeholders), generator_model#11 (Model enum), retry_infos#28 (attempts; 1 on checkpoint steps, 0 on planner steps). gen_metadata.data is exa.cortex_pb.CortexStepGeneratorMetadata: step_indices#2 names the steps the generation wrote; chat_model#1 (exa.cortex_pb.ChatModelMetadata) carries usage#4 = the sum of retry_infos#17 attempts, response_model#19 = the only served-model string on disk (absent from the 1.1.20 mock farm; in the 1.4.12 usage farm it holds gemini-3.1-pro-preview, the model the agent requested, which the mock echoes as modelVersion, so mock echo and request model cannot be told apart and a native capture is still owed), model_display_name#21; model_cost#5, credit_cost#13 and consumed_credits#18 are plan credits, not USD. Steps that no generation names (CHECKPOINT summarizer calls) have usage but no model string (seen in 1.1.20; 1.4.12 print mode writes no CHECKPOINT step). Field numbers and names come from the agy 1.2.9 FileDescriptorSet (sources/1.2.9.writer.json, facet protobuf); they decode every 1.1.20 fixture blob and the 2026-09-23 organic census with zero unknown fields. The agy 1.4.12 extraction (sources/1.4.12.writer.json) declares the same six messages field for field; their binding to these columns is not re-proven on 1.4.12 blobs. Payload columns (step_payload, executor_metadata, trajectory_metadata_blob) are never read."
+      },
       "transcript": {
         "kind": "native-log",
         "glob": "brain/*/.system_generated/logs/transcript.jsonl",
@@ -81,13 +88,6 @@
         "discipline": "rewrite_in_place",
         "evidence": "research",
         "notes": "Empty undelivered/ dir created on resume in 1.1.20. Promote when a file appears."
-      },
-      "conversation-db": {
-        "kind": "native-state-sqlite",
-        "glob": "conversations/*.db*",
-        "discipline": "database",
-        "evidence": "fixture",
-        "notes": "Durable conversation store. One WAL-mode SQLite file per conversation UUID plus -wal/-shm. Schema dump identity is conversations.db (UUID filenames collapsed). Tables: steps (blob payloads), trajectory_meta, gen_metadata, executor_metadata, parent_references, trajectory_metadata_blob, battle_mode_infos. Schema dump: sources/<version>.sqlite-schema.sql."
       },
       "conversation-summaries": {
         "kind": "native-state-sqlite",
@@ -256,111 +256,76 @@
         "discipline": "append_only",
         "evidence": "fixture",
         "notes": "Headless stream-json stdout — corroboration surface captured by the farm, not part of the agent data root."
+      },
+      "conversation-annotations": {
+        "kind": "native-state-text",
+        "glob": "annotations/*.pbtxt",
+        "discipline": "rewrite_in_place",
+        "evidence": "fixture",
+        "notes": "Protobuf-text per-conversation annotation (title). First written by the 1.4.12 print-mode farm; absent from 1.1.20. Inventory only; do not parse."
+      },
+      "jetbox-summaries": {
+        "kind": "native-state-text",
+        "glob": "jetbox_summaries_proto.pb",
+        "discipline": "rewrite_in_place",
+        "evidence": "fixture",
+        "notes": "Binary protobuf conversation summaries (id, title, timestamps, workspace URI). First written by the 1.4.12 print-mode farm; absent from 1.1.20. Inventory only; do not parse."
+      },
+      "step-output": {
+        "kind": "native-state-text",
+        "glob": "brain/*/.system_generated/steps/*/output.txt",
+        "discipline": "rewrite_in_place",
+        "evidence": "fixture",
+        "notes": "Plain-text command result for a tool step, keyed by step index (the GENERIC transcript step's content without its timestamp lines). First written by the 1.4.12 tool-use farm; absent from 1.1.20. Inventory only."
       }
     }
   },
   "evidenceIndex": {
     "evidenceVersion": 2,
     "vendor": "antigravity",
-    "vendorVersion": "1.1.20",
+    "vendorVersion": "1.5.30",
     "artifacts": [
       {
-        "id": "antigravity-1.1.20-rosetta-fixture-corpus",
+        "id": "antigravity-1.5.30-rosetta-fixture-corpus",
         "kind": "controlled-fixture-corpus",
-        "versionOutput": "1.1.20",
-        "platform": "darwin-arm64",
-        "capturedAt": "2026-08-25T05:10:43Z",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:83a5f3745b7f4cd37292760905762b8467a2a2acbb2857b39182bd855a5567c3"
-        }
-      },
-      {
-        "id": "antigravity-1.1.20-darwin-arm64",
-        "platform": "darwin-arm64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T09:44:18.145Z",
-        "versionOutput": "1.1.20",
-        "sourceUrl": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.1.20/agy_cli_mac_arm64.tar.gz",
-        "acquisitionKey": "antigravity@1.1.20@darwin-arm64@sha256:b454577f8531fcdf985c3cc2f9012904edfb4b0664e0edb9e237f6f345734e53",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:b454577f8531fcdf985c3cc2f9012904edfb4b0664e0edb9e237f6f345734e53"
-        }
-      },
-      {
-        "id": "antigravity-1.1.20-darwin-x64",
-        "platform": "darwin-x64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T09:44:18.304Z",
-        "versionOutput": "1.1.20",
-        "sourceUrl": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.1.20/agy_cli_mac_x64.tar.gz",
-        "acquisitionKey": "antigravity@1.1.20@darwin-x64@sha256:34a133764898d2c82cf9acd7434589723ba3da5af5cdfd5856d46cbe74d87681",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:34a133764898d2c82cf9acd7434589723ba3da5af5cdfd5856d46cbe74d87681"
-        }
-      },
-      {
-        "id": "antigravity-1.1.20-linux-x64",
+        "versionOutput": "1.5.30",
         "platform": "linux-x64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T09:44:18.511Z",
-        "versionOutput": "1.1.20",
-        "sourceUrl": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.1.20/agy_cli_linux_x64.tar.gz",
-        "acquisitionKey": "antigravity@1.1.20@linux-x64@sha256:d743ebe97c822b07d010a5a836804528119f926de9b136c9f5b2c0925fe710cb",
+        "capturedAt": "2026-12-12T19:27:30Z",
         "integrity": {
           "status": "verified",
-          "sha256": "sha256:d743ebe97c822b07d010a5a836804528119f926de9b136c9f5b2c0925fe710cb"
-        }
-      },
-      {
-        "id": "antigravity-1.1.20-windows-x64",
-        "platform": "windows-x64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T09:44:18.670Z",
-        "versionOutput": "1.1.20",
-        "sourceUrl": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.1.20/agy_cli_windows_x64.zip",
-        "acquisitionKey": "antigravity@1.1.20@windows-x64@sha256:98ce5e394600094bedcef0458ed47add891b46f2de237b5b9a1e03f8911ec305",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:98ce5e394600094bedcef0458ed47add891b46f2de237b5b9a1e03f8911ec305"
+          "sha256": "sha256:d6449590b6f954bcbc95ae0e20586c1d5538665210db188974c79558f1d4c137"
         }
       }
     ],
     "sourceReferences": [
       {
         "repository": "https://github.com/google-antigravity/antigravity-cli",
-        "revision": "1.1.20",
+        "revision": "1.5.30",
         "relation": "exact-release"
       }
     ],
     "records": [
       {
         "id": "antigravity-captures",
-        "path": "packages/surface/vendors/antigravity/captures/antigravity@1.1.20",
+        "path": "packages/surface/vendors/antigravity/captures/antigravity@1.5.30",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "0a4b423ca9ad40bba0b8234c5e436cdfab13307910361bdd6417e6cf9009c0b8"
+        "sha256": "e88f382f0f86c1beff5bcaf0ef86957f2d4a3ce31af099d63dd01134729bfac0"
       },
       {
         "id": "antigravity-references",
-        "path": "packages/surface/vendors/antigravity/references/antigravity@1.1.20",
+        "path": "packages/surface/vendors/antigravity/references/antigravity@1.5.30",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "83a6f10c717087b5b12a27598d8ccbc1cb6014279428f8dcc1b09af3fdfa6d46"
+        "sha256": "bd893326729315014605d15f55734280132ced90f1113646a02f27b5dc492ace"
       },
       {
         "id": "agent-surface-model",
         "kind": "model-tree",
-        "path": "packages/surface/vendors/antigravity/model/antigravity@1.1.20",
+        "path": "packages/surface/vendors/antigravity/model/antigravity@1.5.30",
         "exclude": [
           "evidence.json"
         ],
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "2ef96d30abf608ac431ee432f1a1f029b5b2cf11da5de11297cf3ba4a0617a07"
+        "sha256": "3cf0a4a6b8085a14c8ec2128fb78115d2ec80336f93c1f6fc5d9f2fdd46e91fe"
       }
     ],
     "claims": [
@@ -369,10 +334,10 @@
         "kind": "runtime-capture",
         "confidence": "verified-headless",
         "record": "antigravity-captures",
-        "artifact": "antigravity-1.1.20-rosetta-fixture-corpus",
-        "platform": "darwin-arm64",
+        "artifact": "antigravity-1.5.30-rosetta-fixture-corpus",
+        "platform": "linux-x64",
         "harness": "rosetta controlled mock-provider farm",
-        "capturedAt": "2026-08-25T05:10:43Z",
+        "capturedAt": "2026-12-12T19:27:30Z",
         "notes": "Type-preserving transcript native journal captures."
       },
       {
@@ -380,28 +345,28 @@
         "kind": "generated-schema",
         "confidence": "verified-headless",
         "record": "antigravity-references",
-        "artifact": "antigravity-1.1.20-rosetta-fixture-corpus",
+        "artifact": "antigravity-1.5.30-rosetta-fixture-corpus",
         "sourceReference": 0,
-        "platform": "darwin-arm64",
+        "platform": "linux-x64",
         "harness": "rosetta controlled mock-provider farm",
-        "capturedAt": "2026-08-25T05:10:43Z",
-        "notes": "Digest-pinned Rosetta record inventory whose occurrence count is non-zero. It proves occurrence; it proves retained shape only for records classified as fixture or observed rather than writer evidence."
+        "capturedAt": "2026-12-12T19:27:30Z",
+        "notes": "Digest-pinned Rosetta record inventory whose occurrence count is non-zero. It proves occurrence; it proves retained shape only for records classified as fixture or observed rather than writer evidence. Counts and shapes come from the 1.5.30 writer and fixture sources only, not from the cumulative multi-release inventory."
       },
       {
         "id": "antigravity-rosetta-contract",
         "kind": "generated-schema",
         "confidence": "unverified",
         "record": "antigravity-references",
-        "artifact": "antigravity-1.1.20-rosetta-fixture-corpus",
+        "artifact": "antigravity-1.5.30-rosetta-fixture-corpus",
         "sourceReference": 0,
-        "notes": "Digest-pinned complete Rosetta stream/shape inventory for antigravity@1.1.20; writer-only and zero-occurrence records establish a reviewable contract lead, not runtime occurrence."
+        "notes": "Digest-pinned complete Rosetta stream/shape inventory for antigravity@1.5.30; writer-only and zero-occurrence records establish a reviewable contract lead, not runtime occurrence."
       }
     ]
   },
   "events": [
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "bin:artifact",
       "nativeName": "bin/**/*",
       "channel": "bin",
@@ -423,7 +388,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "brain-scratch:artifact",
       "nativeName": "brain/*/scratch/**/*",
       "channel": "brain-scratch",
@@ -445,7 +410,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "builtin:artifact",
       "nativeName": "builtin/**/*",
       "channel": "builtin",
@@ -467,7 +432,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "changelog-cache:artifact",
       "nativeName": "cache/CHANGELOG.md",
       "channel": "changelog-cache",
@@ -489,7 +454,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "CHECKPOINT",
       "channel": "transcript",
       "channels": [
@@ -573,22 +538,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-runtime"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-runtime"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-runtime"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "fixture": "captures/antigravity@1.1.20/basic-chat/events.jsonl",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 8 retained observation(s); source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "cli-log:artifact",
       "nativeName": "cli.log",
       "channel": "cli-log",
@@ -610,7 +574,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "CONVERSATION_HISTORY",
       "channel": "transcript",
       "channels": [
@@ -686,21 +650,43 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 4 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
+      "event": "conversation-annotations:artifact",
+      "nativeName": "annotations/*.pbtxt",
+      "channel": "conversation-annotations",
+      "channels": [
+        "conversation-annotations"
+      ],
+      "transport": "file-artifact",
+      "direction": "agent-local",
+      "evidence": {
+        "existence": [
+          "antigravity-rosetta-contract"
+        ],
+        "shape": [
+          "antigravity-rosetta-contract"
+        ]
+      },
+      "confidence": "unverified",
+      "notes": "annotations/*.pbtxt; non-record native artifact tracked by the complete Rosetta stream inventory."
+    },
+    {
+      "surface": "antigravity",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-db:conversations.db:battle_mode_infos",
       "nativeName": "conversations.db:battle_mode_infos",
       "channel": "conversation-db",
@@ -737,11 +723,11 @@
         ]
       },
       "confidence": "unverified",
-      "notes": "conversations/*.db*; 0 retained observation(s); source evidence: fixture."
+      "notes": "conversations/*.db*; 0 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-db:conversations.db:executor_metadata",
       "nativeName": "conversations.db:executor_metadata",
       "channel": "conversation-db",
@@ -778,11 +764,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "conversations/*.db*; 11 retained observation(s); source evidence: fixture."
+      "notes": "conversations/*.db*; 6 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-db:conversations.db:gen_metadata",
       "nativeName": "conversations.db:gen_metadata",
       "channel": "conversation-db",
@@ -823,11 +809,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "conversations/*.db*; 57 retained observation(s); source evidence: fixture."
+      "notes": "conversations/*.db*; 9 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-db:conversations.db:parent_references",
       "nativeName": "conversations.db:parent_references",
       "channel": "conversation-db",
@@ -864,11 +850,11 @@
         ]
       },
       "confidence": "unverified",
-      "notes": "conversations/*.db*; 0 retained observation(s); source evidence: fixture."
+      "notes": "conversations/*.db*; 0 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-db:conversations.db:steps",
       "nativeName": "conversations.db:steps",
       "channel": "conversation-db",
@@ -924,11 +910,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "conversations/*.db*; 133 retained observation(s); source evidence: fixture."
+      "notes": "conversations/*.db*; 19 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-db:conversations.db:trajectory_meta",
       "nativeName": "conversations.db:trajectory_meta",
       "channel": "conversation-db",
@@ -973,11 +959,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "conversations/*.db*; 8 retained observation(s); source evidence: fixture."
+      "notes": "conversations/*.db*; 5 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-db:conversations.db:trajectory_metadata_blob",
       "nativeName": "conversations.db:trajectory_metadata_blob",
       "channel": "conversation-db",
@@ -1014,11 +1000,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "conversations/*.db*; 8 retained observation(s); source evidence: fixture."
+      "notes": "conversations/*.db*; 5 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-message-index:document",
       "nativeName": "brain/*/.system_generated/messages/read.json",
       "channel": "conversation-message-index",
@@ -1048,11 +1034,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/messages/read.json; 1 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/messages/read.json; 1 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-messages:document",
       "nativeName": "brain/*/.system_generated/messages/*.json",
       "channel": "conversation-messages",
@@ -1112,11 +1098,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/messages/*.json; 1 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/messages/*.json; 1 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-metadata:document",
       "nativeName": "cache/conversation_metadata.json",
       "channel": "conversation-metadata",
@@ -1210,18 +1196,18 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "cache/conversation_metadata.json; 1 retained observation(s); source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "cache/conversation_metadata.json; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "conversation-summaries:conversation_summaries.db:conversation_summaries",
       "nativeName": "conversation_summaries.db:conversation_summaries",
       "channel": "conversation-summaries",
@@ -1245,6 +1231,9 @@
           "conversation_id": {
             "type": "string"
           },
+          "group_id": {
+            "type": "string"
+          },
           "killed": {},
           "last_modified_time": {},
           "last_user_input_step_index": {
@@ -1264,6 +1253,7 @@
           "project_id": {
             "type": "string"
           },
+          "raw_summary": {},
           "source": {
             "type": "string"
           },
@@ -1280,7 +1270,10 @@
             "type": "string"
           },
           "workspace_uris": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -1288,6 +1281,7 @@
           "app_data_dir",
           "battle_id",
           "conversation_id",
+          "group_id",
           "killed",
           "last_modified_time",
           "last_user_input_step_index",
@@ -1321,11 +1315,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "conversation_summaries.db*; 3 retained observation(s); source evidence: fixture."
+      "notes": "conversation_summaries.db*; 5 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "crashes:artifact",
       "nativeName": "crashes/**/*",
       "channel": "crashes",
@@ -1347,7 +1341,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "default-project:artifact",
       "nativeName": "cache/default_project_id.txt",
       "channel": "default-project",
@@ -1369,7 +1363,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "ERROR_MESSAGE",
       "channel": "transcript",
       "channels": [
@@ -1461,21 +1455,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 2 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "farm:headless-stdout:init",
       "nativeName": "init",
       "channel": "farm:headless-stdout",
@@ -1542,6 +1536,7 @@
                     "list_browser_pages",
                     "list_dir",
                     "list_permissions",
+                    "list_plugin_accounts",
                     "list_resources",
                     "manage_inbox",
                     "manage_subagents",
@@ -1555,7 +1550,9 @@
                     "read_url_content",
                     "replace_file_content",
                     "run_command",
+                    "run_workflow",
                     "schedule",
+                    "search_marketplace",
                     "search_web",
                     "sed_file",
                     "send_command_input",
@@ -1646,6 +1643,7 @@
                     "list_browser_pages",
                     "list_dir",
                     "list_permissions",
+                    "list_plugin_accounts",
                     "list_resources",
                     "manage_inbox",
                     "manage_subagents",
@@ -1659,7 +1657,9 @@
                     "read_url_content",
                     "replace_file_content",
                     "run_command",
+                    "run_workflow",
                     "schedule",
+                    "search_marketplace",
                     "search_web",
                     "sed_file",
                     "send_command_input",
@@ -1706,11 +1706,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 4 retained observation(s); source evidence: fixture."
+      "notes": "<farm>/stdout*.jsonl; 6 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "farm:headless-stdout:result",
       "nativeName": "result",
       "channel": "farm:headless-stdout",
@@ -1883,11 +1883,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 4 retained observation(s); source evidence: fixture."
+      "notes": "<farm>/stdout*.jsonl; 6 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "farm:headless-stdout:step_update",
       "nativeName": "step_update",
       "channel": "farm:headless-stdout",
@@ -1922,7 +1922,6 @@
                 "type": "string",
                 "enum": [
                   "agent_response",
-                  "checkpoint",
                   "system_message",
                   "tool",
                   "user_input"
@@ -2040,7 +2039,6 @@
                 "type": "string",
                 "enum": [
                   "agent_response",
-                  "checkpoint",
                   "system_message",
                   "tool",
                   "user_input"
@@ -2146,11 +2144,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 15 retained observation(s); source evidence: fixture."
+      "notes": "<farm>/stdout*.jsonl; 23 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "GENERIC",
       "channel": "transcript",
       "channels": [
@@ -2164,6 +2162,9 @@
           "content": {
             "type": "string"
           },
+          "exit_code": {
+            "type": "number"
+          },
           "source": {
             "type": "string",
             "enum": [
@@ -2175,16 +2176,11 @@
             "enum": [
               "DONE"
             ]
-          },
-          "truncated_fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         },
         "required": [
           "content",
+          "exit_code",
           "source",
           "status"
         ],
@@ -2198,6 +2194,9 @@
           },
           "created_at": {
             "type": "string"
+          },
+          "exit_code": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -2214,12 +2213,6 @@
           "step_index": {
             "type": "number"
           },
-          "truncated_fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "type": {
             "type": "string",
             "enum": [
@@ -2230,6 +2223,7 @@
         "required": [
           "content",
           "created_at",
+          "exit_code",
           "source",
           "status",
           "step_index",
@@ -2246,21 +2240,22 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-runtime"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-runtime"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-runtime"
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 35 retained observation(s); source evidence: observed."
+      "fixture": "captures/antigravity@1.5.30/tool-failure/events.jsonl",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 3 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "history:<dynamic>",
       "nativeName": "<dynamic>",
       "channel": "history",
@@ -2338,21 +2333,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "history.jsonl; 3 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "history.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "history:<untyped>",
       "nativeName": "<untyped>",
       "channel": "history",
@@ -2410,21 +2405,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "history.jsonl; 1 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "history.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "implicit-protobuf:artifact",
       "nativeName": "implicit/*.pb",
       "channel": "implicit-protobuf",
@@ -2446,7 +2441,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "installation-id:artifact",
       "nativeName": "installation_id",
       "channel": "installation-id",
@@ -2468,7 +2463,29 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
+      "event": "jetbox-summaries:artifact",
+      "nativeName": "jetbox_summaries_proto.pb",
+      "channel": "jetbox-summaries",
+      "channels": [
+        "jetbox-summaries"
+      ],
+      "transport": "file-artifact",
+      "direction": "agent-local",
+      "evidence": {
+        "existence": [
+          "antigravity-rosetta-contract"
+        ],
+        "shape": [
+          "antigravity-rosetta-contract"
+        ]
+      },
+      "confidence": "unverified",
+      "notes": "jetbox_summaries_proto.pb; non-record native artifact tracked by the complete Rosetta stream inventory."
+    },
+    {
+      "surface": "antigravity",
+      "surfaceVersion": "1.5.30",
       "event": "jetski-state:artifact",
       "nativeName": "jetski_state.pbtxt",
       "channel": "jetski-state",
@@ -2490,7 +2507,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "knowledge:artifact",
       "nativeName": "knowledge/**/*",
       "channel": "knowledge",
@@ -2512,7 +2529,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "last-check:artifact",
       "nativeName": "last_check.timestamp",
       "channel": "last-check",
@@ -2534,7 +2551,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "last-conversations:document",
       "nativeName": "cache/last_conversations.json",
       "channel": "last-conversations",
@@ -2564,11 +2581,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "cache/last_conversations.json; 3 retained observation(s); source evidence: fixture."
+      "notes": "cache/last_conversations.json; 5 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "LIST_DIRECTORY",
       "channel": "transcript",
       "channels": [
@@ -2652,21 +2669,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 8 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "logs:artifact",
       "nativeName": "log/**/*",
       "channel": "logs",
@@ -2688,7 +2705,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "onboarding-cache:document",
       "nativeName": "cache/onboarding.json",
       "channel": "onboarding-cache",
@@ -2732,11 +2749,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "cache/onboarding.json; 3 retained observation(s); source evidence: fixture."
+      "notes": "cache/onboarding.json; 5 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "PLANNER_RESPONSE",
       "channel": "transcript",
       "channels": [
@@ -2747,8 +2764,23 @@
       "payloadSchema": {
         "type": "object",
         "properties": {
+          "cache_read_tokens": {
+            "type": "number"
+          },
           "content": {
             "type": "string"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "gemini-3.1-pro-low"
+            ]
+          },
+          "output_tokens": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -2762,9 +2794,6 @@
               "DONE"
             ]
           },
-          "thinking": {
-            "type": "string"
-          },
           "tool_calls": {
             "type": "array",
             "items": {
@@ -2772,42 +2801,9 @@
               "properties": {
                 "args": {
                   "type": "object",
-                  "properties": {
-                    "AbsolutePath": {
-                      "type": "string"
-                    },
-                    "commandLine": {
-                      "type": "string"
-                    },
-                    "DirectoryPath": {
-                      "type": "string"
-                    },
-                    "EndLine": {
-                      "type": "string"
-                    },
-                    "MaxDepth": {
-                      "type": "string"
-                    },
-                    "Pattern": {
-                      "type": "string"
-                    },
-                    "SearchDirectory": {
-                      "type": "string"
-                    },
-                    "StartLine": {
-                      "type": "string"
-                    },
-                    "toolAction": {
-                      "type": "string"
-                    },
-                    "toolSummary": {
-                      "type": "string"
-                    },
-                    "Type": {
-                      "type": "string"
-                    }
-                  },
-                  "additionalProperties": true
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 },
                 "name": {
                   "type": "string"
@@ -2817,17 +2813,50 @@
                 "args",
                 "name"
               ],
-              "additionalProperties": true
-            }
-          },
-          "truncated_fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
+              "additionalProperties": true,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "run_command"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "CommandLine": {
+                            "type": "string"
+                          },
+                          "toolSummary": {
+                            "type": "string"
+                          },
+                          "WaitMsBeforeAsync": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "CommandLine",
+                          "WaitMsBeforeAsync",
+                          "toolSummary"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
         },
         "required": [
+          "cache_read_tokens",
+          "input_tokens",
+          "model",
+          "output_tokens",
           "source",
           "status"
         ],
@@ -2836,11 +2865,26 @@
       "recordSchema": {
         "type": "object",
         "properties": {
+          "cache_read_tokens": {
+            "type": "number"
+          },
           "content": {
             "type": "string"
           },
           "created_at": {
             "type": "string"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "gemini-3.1-pro-low"
+            ]
+          },
+          "output_tokens": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -2857,9 +2901,6 @@
           "step_index": {
             "type": "number"
           },
-          "thinking": {
-            "type": "string"
-          },
           "tool_calls": {
             "type": "array",
             "items": {
@@ -2867,42 +2908,9 @@
               "properties": {
                 "args": {
                   "type": "object",
-                  "properties": {
-                    "AbsolutePath": {
-                      "type": "string"
-                    },
-                    "commandLine": {
-                      "type": "string"
-                    },
-                    "DirectoryPath": {
-                      "type": "string"
-                    },
-                    "EndLine": {
-                      "type": "string"
-                    },
-                    "MaxDepth": {
-                      "type": "string"
-                    },
-                    "Pattern": {
-                      "type": "string"
-                    },
-                    "SearchDirectory": {
-                      "type": "string"
-                    },
-                    "StartLine": {
-                      "type": "string"
-                    },
-                    "toolAction": {
-                      "type": "string"
-                    },
-                    "toolSummary": {
-                      "type": "string"
-                    },
-                    "Type": {
-                      "type": "string"
-                    }
-                  },
-                  "additionalProperties": true
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 },
                 "name": {
                   "type": "string"
@@ -2912,13 +2920,42 @@
                 "args",
                 "name"
               ],
-              "additionalProperties": true
-            }
-          },
-          "truncated_fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
+              "additionalProperties": true,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "run_command"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "CommandLine": {
+                            "type": "string"
+                          },
+                          "toolSummary": {
+                            "type": "string"
+                          },
+                          "WaitMsBeforeAsync": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "CommandLine",
+                          "WaitMsBeforeAsync",
+                          "toolSummary"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              ]
             }
           },
           "type": {
@@ -2929,7 +2966,11 @@
           }
         },
         "required": [
+          "cache_read_tokens",
           "created_at",
+          "input_tokens",
+          "model",
+          "output_tokens",
           "source",
           "status",
           "step_index",
@@ -2956,12 +2997,12 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/antigravity@1.1.20/basic-chat/events.jsonl",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 59 retained observation(s); source evidence: fixture."
+      "fixture": "captures/antigravity@1.5.30/basic-chat/events.jsonl",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 9 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "presence:artifact",
       "nativeName": "presence/*",
       "channel": "presence",
@@ -2983,7 +3024,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "RUN_COMMAND",
       "channel": "transcript",
       "channels": [
@@ -3075,22 +3116,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-runtime"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-runtime"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-runtime"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "fixture": "captures/antigravity@1.1.20/tool-use/events.jsonl",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 1 retained observation(s); source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "scratch:artifact",
       "nativeName": "scratch/**/*",
       "channel": "scratch",
@@ -3112,7 +3152,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "settings:document",
       "nativeName": "settings.json",
       "channel": "settings",
@@ -3155,11 +3195,33 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "settings.json; 3 retained observation(s); source evidence: fixture."
+      "notes": "settings.json; 5 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
+      "event": "step-output:artifact",
+      "nativeName": "brain/*/.system_generated/steps/*/output.txt",
+      "channel": "step-output",
+      "channels": [
+        "step-output"
+      ],
+      "transport": "file-artifact",
+      "direction": "agent-local",
+      "evidence": {
+        "existence": [
+          "antigravity-rosetta-contract"
+        ],
+        "shape": [
+          "antigravity-rosetta-contract"
+        ]
+      },
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/steps/*/output.txt; non-record native artifact tracked by the complete Rosetta stream inventory."
+    },
+    {
+      "surface": "antigravity",
+      "surfaceVersion": "1.5.30",
       "event": "SYSTEM_MESSAGE",
       "channel": "transcript",
       "channels": [
@@ -3253,12 +3315,12 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/antigravity@1.1.20/resume/events.jsonl",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 3 retained observation(s); source evidence: fixture."
+      "fixture": "captures/antigravity@1.5.30/resume/events.jsonl",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 1 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:CHECKPOINT",
       "nativeName": "CHECKPOINT",
       "channel": "transcript-chunks",
@@ -3351,21 +3413,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 8 retained observation(s); source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:CONVERSATION_HISTORY",
       "nativeName": "CONVERSATION_HISTORY",
       "channel": "transcript-chunks",
@@ -3450,21 +3512,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 4 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:ERROR_MESSAGE",
       "nativeName": "ERROR_MESSAGE",
       "channel": "transcript-chunks",
@@ -3565,21 +3627,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 2 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:GENERIC",
       "nativeName": "GENERIC",
       "channel": "transcript-chunks",
@@ -3597,6 +3659,9 @@
           "created_at": {
             "type": "string"
           },
+          "exit_code": {
+            "type": "number"
+          },
           "source": {
             "type": "string",
             "enum": [
@@ -3611,17 +3676,12 @@
           },
           "step_index": {
             "type": "number"
-          },
-          "truncated_fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         },
         "required": [
           "content",
           "created_at",
+          "exit_code",
           "source",
           "status",
           "step_index"
@@ -3637,6 +3697,9 @@
           "created_at": {
             "type": "string"
           },
+          "exit_code": {
+            "type": "number"
+          },
           "source": {
             "type": "string",
             "enum": [
@@ -3652,12 +3715,6 @@
           "step_index": {
             "type": "number"
           },
-          "truncated_fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "type": {
             "type": "string",
             "enum": [
@@ -3668,6 +3725,7 @@
         "required": [
           "content",
           "created_at",
+          "exit_code",
           "source",
           "status",
           "step_index",
@@ -3694,11 +3752,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 35 retained observation(s); source evidence: observed."
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 3 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:LIST_DIRECTORY",
       "nativeName": "LIST_DIRECTORY",
       "channel": "transcript-chunks",
@@ -3791,21 +3849,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 8 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:PLANNER_RESPONSE",
       "nativeName": "PLANNER_RESPONSE",
       "channel": "transcript-chunks",
@@ -3817,11 +3875,26 @@
       "payloadSchema": {
         "type": "object",
         "properties": {
+          "cache_read_tokens": {
+            "type": "number"
+          },
           "content": {
             "type": "string"
           },
           "created_at": {
             "type": "string"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "gemini-3.1-pro-low"
+            ]
+          },
+          "output_tokens": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -3838,9 +3911,6 @@
           "step_index": {
             "type": "number"
           },
-          "thinking": {
-            "type": "string"
-          },
           "tool_calls": {
             "type": "array",
             "items": {
@@ -3848,42 +3918,9 @@
               "properties": {
                 "args": {
                   "type": "object",
-                  "properties": {
-                    "AbsolutePath": {
-                      "type": "string"
-                    },
-                    "commandLine": {
-                      "type": "string"
-                    },
-                    "DirectoryPath": {
-                      "type": "string"
-                    },
-                    "EndLine": {
-                      "type": "string"
-                    },
-                    "MaxDepth": {
-                      "type": "string"
-                    },
-                    "Pattern": {
-                      "type": "string"
-                    },
-                    "SearchDirectory": {
-                      "type": "string"
-                    },
-                    "StartLine": {
-                      "type": "string"
-                    },
-                    "toolAction": {
-                      "type": "string"
-                    },
-                    "toolSummary": {
-                      "type": "string"
-                    },
-                    "Type": {
-                      "type": "string"
-                    }
-                  },
-                  "additionalProperties": true
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 },
                 "name": {
                   "type": "string"
@@ -3893,18 +3930,51 @@
                 "args",
                 "name"
               ],
-              "additionalProperties": true
-            }
-          },
-          "truncated_fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
+              "additionalProperties": true,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "run_command"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "CommandLine": {
+                            "type": "string"
+                          },
+                          "toolSummary": {
+                            "type": "string"
+                          },
+                          "WaitMsBeforeAsync": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "CommandLine",
+                          "WaitMsBeforeAsync",
+                          "toolSummary"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
         },
         "required": [
+          "cache_read_tokens",
           "created_at",
+          "input_tokens",
+          "model",
+          "output_tokens",
           "source",
           "status",
           "step_index"
@@ -3914,11 +3984,26 @@
       "recordSchema": {
         "type": "object",
         "properties": {
+          "cache_read_tokens": {
+            "type": "number"
+          },
           "content": {
             "type": "string"
           },
           "created_at": {
             "type": "string"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "gemini-3.1-pro-low"
+            ]
+          },
+          "output_tokens": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -3935,9 +4020,6 @@
           "step_index": {
             "type": "number"
           },
-          "thinking": {
-            "type": "string"
-          },
           "tool_calls": {
             "type": "array",
             "items": {
@@ -3945,42 +4027,9 @@
               "properties": {
                 "args": {
                   "type": "object",
-                  "properties": {
-                    "AbsolutePath": {
-                      "type": "string"
-                    },
-                    "commandLine": {
-                      "type": "string"
-                    },
-                    "DirectoryPath": {
-                      "type": "string"
-                    },
-                    "EndLine": {
-                      "type": "string"
-                    },
-                    "MaxDepth": {
-                      "type": "string"
-                    },
-                    "Pattern": {
-                      "type": "string"
-                    },
-                    "SearchDirectory": {
-                      "type": "string"
-                    },
-                    "StartLine": {
-                      "type": "string"
-                    },
-                    "toolAction": {
-                      "type": "string"
-                    },
-                    "toolSummary": {
-                      "type": "string"
-                    },
-                    "Type": {
-                      "type": "string"
-                    }
-                  },
-                  "additionalProperties": true
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 },
                 "name": {
                   "type": "string"
@@ -3990,13 +4039,42 @@
                 "args",
                 "name"
               ],
-              "additionalProperties": true
-            }
-          },
-          "truncated_fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
+              "additionalProperties": true,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "run_command"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "CommandLine": {
+                            "type": "string"
+                          },
+                          "toolSummary": {
+                            "type": "string"
+                          },
+                          "WaitMsBeforeAsync": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "CommandLine",
+                          "WaitMsBeforeAsync",
+                          "toolSummary"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              ]
             }
           },
           "type": {
@@ -4007,7 +4085,11 @@
           }
         },
         "required": [
+          "cache_read_tokens",
           "created_at",
+          "input_tokens",
+          "model",
+          "output_tokens",
           "source",
           "status",
           "step_index",
@@ -4034,11 +4116,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 59 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 9 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:RUN_COMMAND",
       "nativeName": "RUN_COMMAND",
       "channel": "transcript-chunks",
@@ -4139,21 +4221,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 1 retained observation(s); source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:SYSTEM_MESSAGE",
       "nativeName": "SYSTEM_MESSAGE",
       "channel": "transcript-chunks",
@@ -4256,11 +4338,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 3 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 1 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:USER_INPUT",
       "nativeName": "USER_INPUT",
       "channel": "transcript-chunks",
@@ -4363,11 +4445,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 11 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 6 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-chunks:VIEW_FILE",
       "nativeName": "VIEW_FILE",
       "channel": "transcript-chunks",
@@ -4460,21 +4542,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; 2 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:CHECKPOINT",
       "nativeName": "CHECKPOINT",
       "channel": "transcript-full-chunks",
@@ -4567,21 +4649,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 8 retained observation(s); source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:CONVERSATION_HISTORY",
       "nativeName": "CONVERSATION_HISTORY",
       "channel": "transcript-full-chunks",
@@ -4666,21 +4748,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 4 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:ERROR_MESSAGE",
       "nativeName": "ERROR_MESSAGE",
       "channel": "transcript-full-chunks",
@@ -4781,21 +4863,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 2 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:GENERIC",
       "nativeName": "GENERIC",
       "channel": "transcript-full-chunks",
@@ -4812,6 +4894,9 @@
           },
           "created_at": {
             "type": "string"
+          },
+          "exit_code": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -4832,6 +4917,7 @@
         "required": [
           "content",
           "created_at",
+          "exit_code",
           "source",
           "status",
           "step_index"
@@ -4846,6 +4932,9 @@
           },
           "created_at": {
             "type": "string"
+          },
+          "exit_code": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -4872,6 +4961,7 @@
         "required": [
           "content",
           "created_at",
+          "exit_code",
           "source",
           "status",
           "step_index",
@@ -4898,11 +4988,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 34 retained observation(s); source evidence: observed."
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 3 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:LIST_DIRECTORY",
       "nativeName": "LIST_DIRECTORY",
       "channel": "transcript-full-chunks",
@@ -4995,21 +5085,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 8 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:PLANNER_RESPONSE",
       "nativeName": "PLANNER_RESPONSE",
       "channel": "transcript-full-chunks",
@@ -5021,11 +5111,26 @@
       "payloadSchema": {
         "type": "object",
         "properties": {
+          "cache_read_tokens": {
+            "type": "number"
+          },
           "content": {
             "type": "string"
           },
           "created_at": {
             "type": "string"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "gemini-3.1-pro-low"
+            ]
+          },
+          "output_tokens": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -5042,9 +5147,6 @@
           "step_index": {
             "type": "number"
           },
-          "thinking": {
-            "type": "string"
-          },
           "tool_calls": {
             "type": "array",
             "items": {
@@ -5052,44 +5154,6 @@
               "properties": {
                 "args": {
                   "type": "object",
-                  "properties": {
-                    "AbsolutePath": {
-                      "type": "string"
-                    },
-                    "commandLine": {
-                      "type": "string"
-                    },
-                    "DirectoryPath": {
-                      "type": "string"
-                    },
-                    "EndLine": {
-                      "type": "number"
-                    },
-                    "MaxDepth": {
-                      "type": "number"
-                    },
-                    "Pattern": {
-                      "type": "string"
-                    },
-                    "SearchDirectory": {
-                      "type": "string"
-                    },
-                    "StartLine": {
-                      "type": "number"
-                    },
-                    "toolAction": {
-                      "type": "string"
-                    },
-                    "toolSummary": {
-                      "type": "string"
-                    },
-                    "Type": {
-                      "type": "string",
-                      "enum": [
-                        "directory"
-                      ]
-                    }
-                  },
                   "additionalProperties": true
                 },
                 "name": {
@@ -5100,12 +5164,51 @@
                 "args",
                 "name"
               ],
-              "additionalProperties": true
+              "additionalProperties": true,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "run_command"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "CommandLine": {
+                            "type": "string"
+                          },
+                          "toolSummary": {
+                            "type": "string"
+                          },
+                          "WaitMsBeforeAsync": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "CommandLine",
+                          "WaitMsBeforeAsync",
+                          "toolSummary"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
         },
         "required": [
+          "cache_read_tokens",
           "created_at",
+          "input_tokens",
+          "model",
+          "output_tokens",
           "source",
           "status",
           "step_index"
@@ -5115,11 +5218,26 @@
       "recordSchema": {
         "type": "object",
         "properties": {
+          "cache_read_tokens": {
+            "type": "number"
+          },
           "content": {
             "type": "string"
           },
           "created_at": {
             "type": "string"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "gemini-3.1-pro-low"
+            ]
+          },
+          "output_tokens": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -5136,9 +5254,6 @@
           "step_index": {
             "type": "number"
           },
-          "thinking": {
-            "type": "string"
-          },
           "tool_calls": {
             "type": "array",
             "items": {
@@ -5146,44 +5261,6 @@
               "properties": {
                 "args": {
                   "type": "object",
-                  "properties": {
-                    "AbsolutePath": {
-                      "type": "string"
-                    },
-                    "commandLine": {
-                      "type": "string"
-                    },
-                    "DirectoryPath": {
-                      "type": "string"
-                    },
-                    "EndLine": {
-                      "type": "number"
-                    },
-                    "MaxDepth": {
-                      "type": "number"
-                    },
-                    "Pattern": {
-                      "type": "string"
-                    },
-                    "SearchDirectory": {
-                      "type": "string"
-                    },
-                    "StartLine": {
-                      "type": "number"
-                    },
-                    "toolAction": {
-                      "type": "string"
-                    },
-                    "toolSummary": {
-                      "type": "string"
-                    },
-                    "Type": {
-                      "type": "string",
-                      "enum": [
-                        "directory"
-                      ]
-                    }
-                  },
                   "additionalProperties": true
                 },
                 "name": {
@@ -5194,7 +5271,42 @@
                 "args",
                 "name"
               ],
-              "additionalProperties": true
+              "additionalProperties": true,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "run_command"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "CommandLine": {
+                            "type": "string"
+                          },
+                          "toolSummary": {
+                            "type": "string"
+                          },
+                          "WaitMsBeforeAsync": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "CommandLine",
+                          "WaitMsBeforeAsync",
+                          "toolSummary"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              ]
             }
           },
           "type": {
@@ -5205,7 +5317,11 @@
           }
         },
         "required": [
+          "cache_read_tokens",
           "created_at",
+          "input_tokens",
+          "model",
+          "output_tokens",
           "source",
           "status",
           "step_index",
@@ -5232,11 +5348,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 59 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 9 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:RUN_COMMAND",
       "nativeName": "RUN_COMMAND",
       "channel": "transcript-full-chunks",
@@ -5337,21 +5453,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 1 retained observation(s); source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:SYSTEM_MESSAGE",
       "nativeName": "SYSTEM_MESSAGE",
       "channel": "transcript-full-chunks",
@@ -5454,11 +5570,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 3 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 1 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:USER_INPUT",
       "nativeName": "USER_INPUT",
       "channel": "transcript-full-chunks",
@@ -5561,11 +5677,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 11 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 6 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full-chunks:VIEW_FILE",
       "nativeName": "VIEW_FILE",
       "channel": "transcript-full-chunks",
@@ -5658,21 +5774,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; 2 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/chunks/transcript_full/*.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:CHECKPOINT",
       "nativeName": "CHECKPOINT",
       "channel": "transcript-full",
@@ -5765,21 +5881,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 8 retained observation(s); source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:CONVERSATION_HISTORY",
       "nativeName": "CONVERSATION_HISTORY",
       "channel": "transcript-full",
@@ -5864,21 +5980,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 4 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:ERROR_MESSAGE",
       "nativeName": "ERROR_MESSAGE",
       "channel": "transcript-full",
@@ -5979,21 +6095,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 2 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:GENERIC",
       "nativeName": "GENERIC",
       "channel": "transcript-full",
@@ -6010,6 +6126,9 @@
           },
           "created_at": {
             "type": "string"
+          },
+          "exit_code": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -6030,6 +6149,7 @@
         "required": [
           "content",
           "created_at",
+          "exit_code",
           "source",
           "status",
           "step_index"
@@ -6044,6 +6164,9 @@
           },
           "created_at": {
             "type": "string"
+          },
+          "exit_code": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -6070,6 +6193,7 @@
         "required": [
           "content",
           "created_at",
+          "exit_code",
           "source",
           "status",
           "step_index",
@@ -6096,11 +6220,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 35 retained observation(s); source evidence: observed."
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 3 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:LIST_DIRECTORY",
       "nativeName": "LIST_DIRECTORY",
       "channel": "transcript-full",
@@ -6193,21 +6317,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 8 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:PLANNER_RESPONSE",
       "nativeName": "PLANNER_RESPONSE",
       "channel": "transcript-full",
@@ -6219,11 +6343,26 @@
       "payloadSchema": {
         "type": "object",
         "properties": {
+          "cache_read_tokens": {
+            "type": "number"
+          },
           "content": {
             "type": "string"
           },
           "created_at": {
             "type": "string"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "gemini-3.1-pro-low"
+            ]
+          },
+          "output_tokens": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -6240,9 +6379,6 @@
           "step_index": {
             "type": "number"
           },
-          "thinking": {
-            "type": "string"
-          },
           "tool_calls": {
             "type": "array",
             "items": {
@@ -6250,44 +6386,6 @@
               "properties": {
                 "args": {
                   "type": "object",
-                  "properties": {
-                    "AbsolutePath": {
-                      "type": "string"
-                    },
-                    "commandLine": {
-                      "type": "string"
-                    },
-                    "DirectoryPath": {
-                      "type": "string"
-                    },
-                    "EndLine": {
-                      "type": "number"
-                    },
-                    "MaxDepth": {
-                      "type": "number"
-                    },
-                    "Pattern": {
-                      "type": "string"
-                    },
-                    "SearchDirectory": {
-                      "type": "string"
-                    },
-                    "StartLine": {
-                      "type": "number"
-                    },
-                    "toolAction": {
-                      "type": "string"
-                    },
-                    "toolSummary": {
-                      "type": "string"
-                    },
-                    "Type": {
-                      "type": "string",
-                      "enum": [
-                        "directory"
-                      ]
-                    }
-                  },
                   "additionalProperties": true
                 },
                 "name": {
@@ -6298,12 +6396,51 @@
                 "args",
                 "name"
               ],
-              "additionalProperties": true
+              "additionalProperties": true,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "run_command"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "CommandLine": {
+                            "type": "string"
+                          },
+                          "toolSummary": {
+                            "type": "string"
+                          },
+                          "WaitMsBeforeAsync": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "CommandLine",
+                          "WaitMsBeforeAsync",
+                          "toolSummary"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
         },
         "required": [
+          "cache_read_tokens",
           "created_at",
+          "input_tokens",
+          "model",
+          "output_tokens",
           "source",
           "status",
           "step_index"
@@ -6313,11 +6450,26 @@
       "recordSchema": {
         "type": "object",
         "properties": {
+          "cache_read_tokens": {
+            "type": "number"
+          },
           "content": {
             "type": "string"
           },
           "created_at": {
             "type": "string"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "gemini-3.1-pro-low"
+            ]
+          },
+          "output_tokens": {
+            "type": "number"
           },
           "source": {
             "type": "string",
@@ -6334,9 +6486,6 @@
           "step_index": {
             "type": "number"
           },
-          "thinking": {
-            "type": "string"
-          },
           "tool_calls": {
             "type": "array",
             "items": {
@@ -6344,44 +6493,6 @@
               "properties": {
                 "args": {
                   "type": "object",
-                  "properties": {
-                    "AbsolutePath": {
-                      "type": "string"
-                    },
-                    "commandLine": {
-                      "type": "string"
-                    },
-                    "DirectoryPath": {
-                      "type": "string"
-                    },
-                    "EndLine": {
-                      "type": "number"
-                    },
-                    "MaxDepth": {
-                      "type": "number"
-                    },
-                    "Pattern": {
-                      "type": "string"
-                    },
-                    "SearchDirectory": {
-                      "type": "string"
-                    },
-                    "StartLine": {
-                      "type": "number"
-                    },
-                    "toolAction": {
-                      "type": "string"
-                    },
-                    "toolSummary": {
-                      "type": "string"
-                    },
-                    "Type": {
-                      "type": "string",
-                      "enum": [
-                        "directory"
-                      ]
-                    }
-                  },
                   "additionalProperties": true
                 },
                 "name": {
@@ -6392,7 +6503,42 @@
                 "args",
                 "name"
               ],
-              "additionalProperties": true
+              "additionalProperties": true,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "run_command"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "CommandLine": {
+                            "type": "string"
+                          },
+                          "toolSummary": {
+                            "type": "string"
+                          },
+                          "WaitMsBeforeAsync": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "CommandLine",
+                          "WaitMsBeforeAsync",
+                          "toolSummary"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              ]
             }
           },
           "type": {
@@ -6403,7 +6549,11 @@
           }
         },
         "required": [
+          "cache_read_tokens",
           "created_at",
+          "input_tokens",
+          "model",
+          "output_tokens",
           "source",
           "status",
           "step_index",
@@ -6430,11 +6580,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 59 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 9 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:RUN_COMMAND",
       "nativeName": "RUN_COMMAND",
       "channel": "transcript-full",
@@ -6535,21 +6685,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 1 retained observation(s); source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:SYSTEM_MESSAGE",
       "nativeName": "SYSTEM_MESSAGE",
       "channel": "transcript-full",
@@ -6652,11 +6802,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 3 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 1 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:USER_INPUT",
       "nativeName": "USER_INPUT",
       "channel": "transcript-full",
@@ -6759,11 +6909,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 11 retained observation(s); source evidence: fixture."
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 6 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "transcript-full:VIEW_FILE",
       "nativeName": "VIEW_FILE",
       "channel": "transcript-full",
@@ -6856,21 +7006,21 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; 2 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript_full.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "undelivered-messages:artifact",
       "nativeName": "brain/*/.system_generated/messages/undelivered/**/*",
       "channel": "undelivered-messages",
@@ -6892,7 +7042,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "updater:artifact",
       "nativeName": "updater/**/*",
       "channel": "updater",
@@ -6914,7 +7064,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "USER_INPUT",
       "channel": "transcript",
       "channels": [
@@ -7008,12 +7158,12 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/antigravity@1.1.20/basic-chat/events.jsonl",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 11 retained observation(s); source evidence: fixture."
+      "fixture": "captures/antigravity@1.5.30/basic-chat/events.jsonl",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 6 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "user-uploaded:artifact",
       "nativeName": "brain/*/.user_uploaded/**/*",
       "channel": "user-uploaded",
@@ -7035,7 +7185,7 @@
     },
     {
       "surface": "antigravity",
-      "surfaceVersion": "1.1.20",
+      "surfaceVersion": "1.5.30",
       "event": "VIEW_FILE",
       "channel": "transcript",
       "channels": [
@@ -7119,17 +7269,17 @@
       },
       "evidence": {
         "existence": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "shape": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ],
         "carrier": [
-          "antigravity-rosetta-observed"
+          "antigravity-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "brain/*/.system_generated/logs/transcript.jsonl; 2 retained observation(s); source evidence: observed."
+      "confidence": "unverified",
+      "notes": "brain/*/.system_generated/logs/transcript.jsonl; no 1.5.30 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     }
   ],
   "behavior": {
@@ -7138,6 +7288,11 @@
     "description": "Every Rosetta stream is retained as a lane. Arrows are only asserted where committed transcript journals prove ordering.",
     "source": "Rosetta canonical inventory and controlled fixtures",
     "lanes": [
+      {
+        "id": "conversation-db",
+        "label": "conversation-db",
+        "description": "database sqlite: conversations/*.db*"
+      },
       {
         "id": "transcript",
         "label": "transcript",
@@ -7172,11 +7327,6 @@
         "id": "undelivered-messages",
         "label": "undelivered-messages",
         "description": "rewrite_in_place text: brain/*/.system_generated/messages/undelivered/**/*"
-      },
-      {
-        "id": "conversation-db",
-        "label": "conversation-db",
-        "description": "database sqlite: conversations/*.db*"
       },
       {
         "id": "conversation-summaries",
@@ -7297,699 +7447,26 @@
         "id": "farm:headless-stdout",
         "label": "farm:headless-stdout",
         "description": "append_only jsonl: <farm>/stdout*.jsonl"
+      },
+      {
+        "id": "conversation-annotations",
+        "label": "conversation-annotations",
+        "description": "rewrite_in_place text: annotations/*.pbtxt"
+      },
+      {
+        "id": "jetbox-summaries",
+        "label": "jetbox-summaries",
+        "description": "rewrite_in_place text: jetbox_summaries_proto.pb"
+      },
+      {
+        "id": "step-output",
+        "label": "step-output",
+        "description": "rewrite_in_place text: brain/*/.system_generated/steps/*/output.txt"
       }
     ],
     "nodes": [
       {
         "id": "event-001",
-        "event": "CHECKPOINT",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-runtime"
-          ],
-          "shape": [
-            "antigravity-rosetta-runtime"
-          ]
-        },
-        "lane": "transcript",
-        "order": 0,
-        "label": "CHECKPOINT"
-      },
-      {
-        "id": "event-002",
-        "event": "CONVERSATION_HISTORY",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript",
-        "order": 1,
-        "label": "CONVERSATION_HISTORY"
-      },
-      {
-        "id": "event-003",
-        "event": "ERROR_MESSAGE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript",
-        "order": 2,
-        "label": "ERROR_MESSAGE"
-      },
-      {
-        "id": "event-004",
-        "event": "GENERIC",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript",
-        "order": 3,
-        "label": "GENERIC"
-      },
-      {
-        "id": "event-005",
-        "event": "LIST_DIRECTORY",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript",
-        "order": 4,
-        "label": "LIST_DIRECTORY"
-      },
-      {
-        "id": "event-006",
-        "event": "PLANNER_RESPONSE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-runtime"
-          ],
-          "shape": [
-            "antigravity-rosetta-runtime"
-          ]
-        },
-        "lane": "transcript",
-        "order": 5,
-        "label": "PLANNER_RESPONSE"
-      },
-      {
-        "id": "event-007",
-        "event": "RUN_COMMAND",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-runtime"
-          ],
-          "shape": [
-            "antigravity-rosetta-runtime"
-          ]
-        },
-        "lane": "transcript",
-        "order": 6,
-        "label": "RUN_COMMAND"
-      },
-      {
-        "id": "event-008",
-        "event": "SYSTEM_MESSAGE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-runtime"
-          ],
-          "shape": [
-            "antigravity-rosetta-runtime"
-          ]
-        },
-        "lane": "transcript",
-        "order": 7,
-        "label": "SYSTEM_MESSAGE"
-      },
-      {
-        "id": "event-009",
-        "event": "USER_INPUT",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-runtime"
-          ],
-          "shape": [
-            "antigravity-rosetta-runtime"
-          ]
-        },
-        "lane": "transcript",
-        "order": 8,
-        "label": "USER_INPUT"
-      },
-      {
-        "id": "event-010",
-        "event": "VIEW_FILE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript",
-        "order": 9,
-        "label": "VIEW_FILE"
-      },
-      {
-        "id": "event-011",
-        "event": "transcript-full:CHECKPOINT",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 0,
-        "label": "CHECKPOINT"
-      },
-      {
-        "id": "event-012",
-        "event": "transcript-full:CONVERSATION_HISTORY",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 1,
-        "label": "CONVERSATION_HISTORY"
-      },
-      {
-        "id": "event-013",
-        "event": "transcript-full:ERROR_MESSAGE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 2,
-        "label": "ERROR_MESSAGE"
-      },
-      {
-        "id": "event-014",
-        "event": "transcript-full:GENERIC",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 3,
-        "label": "GENERIC"
-      },
-      {
-        "id": "event-015",
-        "event": "transcript-full:LIST_DIRECTORY",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 4,
-        "label": "LIST_DIRECTORY"
-      },
-      {
-        "id": "event-016",
-        "event": "transcript-full:PLANNER_RESPONSE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 5,
-        "label": "PLANNER_RESPONSE"
-      },
-      {
-        "id": "event-017",
-        "event": "transcript-full:RUN_COMMAND",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 6,
-        "label": "RUN_COMMAND"
-      },
-      {
-        "id": "event-018",
-        "event": "transcript-full:SYSTEM_MESSAGE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 7,
-        "label": "SYSTEM_MESSAGE"
-      },
-      {
-        "id": "event-019",
-        "event": "transcript-full:USER_INPUT",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 8,
-        "label": "USER_INPUT"
-      },
-      {
-        "id": "event-020",
-        "event": "transcript-full:VIEW_FILE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full",
-        "order": 9,
-        "label": "VIEW_FILE"
-      },
-      {
-        "id": "event-021",
-        "event": "transcript-chunks:CHECKPOINT",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 0,
-        "label": "CHECKPOINT"
-      },
-      {
-        "id": "event-022",
-        "event": "transcript-chunks:CONVERSATION_HISTORY",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 1,
-        "label": "CONVERSATION_HISTORY"
-      },
-      {
-        "id": "event-023",
-        "event": "transcript-chunks:ERROR_MESSAGE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 2,
-        "label": "ERROR_MESSAGE"
-      },
-      {
-        "id": "event-024",
-        "event": "transcript-chunks:GENERIC",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 3,
-        "label": "GENERIC"
-      },
-      {
-        "id": "event-025",
-        "event": "transcript-chunks:LIST_DIRECTORY",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 4,
-        "label": "LIST_DIRECTORY"
-      },
-      {
-        "id": "event-026",
-        "event": "transcript-chunks:PLANNER_RESPONSE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 5,
-        "label": "PLANNER_RESPONSE"
-      },
-      {
-        "id": "event-027",
-        "event": "transcript-chunks:RUN_COMMAND",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 6,
-        "label": "RUN_COMMAND"
-      },
-      {
-        "id": "event-028",
-        "event": "transcript-chunks:SYSTEM_MESSAGE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 7,
-        "label": "SYSTEM_MESSAGE"
-      },
-      {
-        "id": "event-029",
-        "event": "transcript-chunks:USER_INPUT",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 8,
-        "label": "USER_INPUT"
-      },
-      {
-        "id": "event-030",
-        "event": "transcript-chunks:VIEW_FILE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-chunks",
-        "order": 9,
-        "label": "VIEW_FILE"
-      },
-      {
-        "id": "event-031",
-        "event": "transcript-full-chunks:CHECKPOINT",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 0,
-        "label": "CHECKPOINT"
-      },
-      {
-        "id": "event-032",
-        "event": "transcript-full-chunks:CONVERSATION_HISTORY",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 1,
-        "label": "CONVERSATION_HISTORY"
-      },
-      {
-        "id": "event-033",
-        "event": "transcript-full-chunks:ERROR_MESSAGE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 2,
-        "label": "ERROR_MESSAGE"
-      },
-      {
-        "id": "event-034",
-        "event": "transcript-full-chunks:GENERIC",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 3,
-        "label": "GENERIC"
-      },
-      {
-        "id": "event-035",
-        "event": "transcript-full-chunks:LIST_DIRECTORY",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 4,
-        "label": "LIST_DIRECTORY"
-      },
-      {
-        "id": "event-036",
-        "event": "transcript-full-chunks:PLANNER_RESPONSE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 5,
-        "label": "PLANNER_RESPONSE"
-      },
-      {
-        "id": "event-037",
-        "event": "transcript-full-chunks:RUN_COMMAND",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 6,
-        "label": "RUN_COMMAND"
-      },
-      {
-        "id": "event-038",
-        "event": "transcript-full-chunks:SYSTEM_MESSAGE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 7,
-        "label": "SYSTEM_MESSAGE"
-      },
-      {
-        "id": "event-039",
-        "event": "transcript-full-chunks:USER_INPUT",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 8,
-        "label": "USER_INPUT"
-      },
-      {
-        "id": "event-040",
-        "event": "transcript-full-chunks:VIEW_FILE",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "transcript-full-chunks",
-        "order": 9,
-        "label": "VIEW_FILE"
-      },
-      {
-        "id": "event-041",
-        "event": "conversation-message-index:document",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "conversation-message-index",
-        "order": 0,
-        "label": "brain/*/.system_generated/messages/read.json"
-      },
-      {
-        "id": "event-042",
-        "event": "conversation-messages:document",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-observed"
-          ],
-          "shape": [
-            "antigravity-rosetta-observed"
-          ]
-        },
-        "lane": "conversation-messages",
-        "order": 0,
-        "label": "brain/*/.system_generated/messages/*.json"
-      },
-      {
-        "id": "event-043",
-        "event": "undelivered-messages:artifact",
-        "confidence": "unverified",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-contract"
-          ],
-          "shape": [
-            "antigravity-rosetta-contract"
-          ]
-        },
-        "lane": "undelivered-messages",
-        "order": 0,
-        "label": "brain/*/.system_generated/messages/undelivered/**/*"
-      },
-      {
-        "id": "event-044",
         "event": "conversation-db:conversations.db:battle_mode_infos",
         "confidence": "unverified",
         "evidence": {
@@ -8005,7 +7482,7 @@
         "label": "conversations.db:battle_mode_infos"
       },
       {
-        "id": "event-045",
+        "id": "event-002",
         "event": "conversation-db:conversations.db:executor_metadata",
         "confidence": "verified-headless",
         "evidence": {
@@ -8021,7 +7498,7 @@
         "label": "conversations.db:executor_metadata"
       },
       {
-        "id": "event-046",
+        "id": "event-003",
         "event": "conversation-db:conversations.db:gen_metadata",
         "confidence": "verified-headless",
         "evidence": {
@@ -8037,7 +7514,7 @@
         "label": "conversations.db:gen_metadata"
       },
       {
-        "id": "event-047",
+        "id": "event-004",
         "event": "conversation-db:conversations.db:parent_references",
         "confidence": "unverified",
         "evidence": {
@@ -8053,7 +7530,7 @@
         "label": "conversations.db:parent_references"
       },
       {
-        "id": "event-048",
+        "id": "event-005",
         "event": "conversation-db:conversations.db:steps",
         "confidence": "verified-headless",
         "evidence": {
@@ -8069,7 +7546,7 @@
         "label": "conversations.db:steps"
       },
       {
-        "id": "event-049",
+        "id": "event-006",
         "event": "conversation-db:conversations.db:trajectory_meta",
         "confidence": "verified-headless",
         "evidence": {
@@ -8085,7 +7562,7 @@
         "label": "conversations.db:trajectory_meta"
       },
       {
-        "id": "event-050",
+        "id": "event-007",
         "event": "conversation-db:conversations.db:trajectory_metadata_blob",
         "confidence": "verified-headless",
         "evidence": {
@@ -8099,6 +7576,694 @@
         "lane": "conversation-db",
         "order": 6,
         "label": "conversations.db:trajectory_metadata_blob"
+      },
+      {
+        "id": "event-008",
+        "event": "CHECKPOINT",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript",
+        "order": 0,
+        "label": "CHECKPOINT"
+      },
+      {
+        "id": "event-009",
+        "event": "CONVERSATION_HISTORY",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript",
+        "order": 1,
+        "label": "CONVERSATION_HISTORY"
+      },
+      {
+        "id": "event-010",
+        "event": "ERROR_MESSAGE",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript",
+        "order": 2,
+        "label": "ERROR_MESSAGE"
+      },
+      {
+        "id": "event-011",
+        "event": "GENERIC",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-runtime"
+          ],
+          "shape": [
+            "antigravity-rosetta-runtime"
+          ]
+        },
+        "lane": "transcript",
+        "order": 3,
+        "label": "GENERIC"
+      },
+      {
+        "id": "event-012",
+        "event": "LIST_DIRECTORY",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript",
+        "order": 4,
+        "label": "LIST_DIRECTORY"
+      },
+      {
+        "id": "event-013",
+        "event": "PLANNER_RESPONSE",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-runtime"
+          ],
+          "shape": [
+            "antigravity-rosetta-runtime"
+          ]
+        },
+        "lane": "transcript",
+        "order": 5,
+        "label": "PLANNER_RESPONSE"
+      },
+      {
+        "id": "event-014",
+        "event": "RUN_COMMAND",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript",
+        "order": 6,
+        "label": "RUN_COMMAND"
+      },
+      {
+        "id": "event-015",
+        "event": "SYSTEM_MESSAGE",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-runtime"
+          ],
+          "shape": [
+            "antigravity-rosetta-runtime"
+          ]
+        },
+        "lane": "transcript",
+        "order": 7,
+        "label": "SYSTEM_MESSAGE"
+      },
+      {
+        "id": "event-016",
+        "event": "USER_INPUT",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-runtime"
+          ],
+          "shape": [
+            "antigravity-rosetta-runtime"
+          ]
+        },
+        "lane": "transcript",
+        "order": 8,
+        "label": "USER_INPUT"
+      },
+      {
+        "id": "event-017",
+        "event": "VIEW_FILE",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript",
+        "order": 9,
+        "label": "VIEW_FILE"
+      },
+      {
+        "id": "event-018",
+        "event": "transcript-full:CHECKPOINT",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 0,
+        "label": "CHECKPOINT"
+      },
+      {
+        "id": "event-019",
+        "event": "transcript-full:CONVERSATION_HISTORY",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 1,
+        "label": "CONVERSATION_HISTORY"
+      },
+      {
+        "id": "event-020",
+        "event": "transcript-full:ERROR_MESSAGE",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 2,
+        "label": "ERROR_MESSAGE"
+      },
+      {
+        "id": "event-021",
+        "event": "transcript-full:GENERIC",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 3,
+        "label": "GENERIC"
+      },
+      {
+        "id": "event-022",
+        "event": "transcript-full:LIST_DIRECTORY",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 4,
+        "label": "LIST_DIRECTORY"
+      },
+      {
+        "id": "event-023",
+        "event": "transcript-full:PLANNER_RESPONSE",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 5,
+        "label": "PLANNER_RESPONSE"
+      },
+      {
+        "id": "event-024",
+        "event": "transcript-full:RUN_COMMAND",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 6,
+        "label": "RUN_COMMAND"
+      },
+      {
+        "id": "event-025",
+        "event": "transcript-full:SYSTEM_MESSAGE",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 7,
+        "label": "SYSTEM_MESSAGE"
+      },
+      {
+        "id": "event-026",
+        "event": "transcript-full:USER_INPUT",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 8,
+        "label": "USER_INPUT"
+      },
+      {
+        "id": "event-027",
+        "event": "transcript-full:VIEW_FILE",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full",
+        "order": 9,
+        "label": "VIEW_FILE"
+      },
+      {
+        "id": "event-028",
+        "event": "transcript-chunks:CHECKPOINT",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 0,
+        "label": "CHECKPOINT"
+      },
+      {
+        "id": "event-029",
+        "event": "transcript-chunks:CONVERSATION_HISTORY",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 1,
+        "label": "CONVERSATION_HISTORY"
+      },
+      {
+        "id": "event-030",
+        "event": "transcript-chunks:ERROR_MESSAGE",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 2,
+        "label": "ERROR_MESSAGE"
+      },
+      {
+        "id": "event-031",
+        "event": "transcript-chunks:GENERIC",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 3,
+        "label": "GENERIC"
+      },
+      {
+        "id": "event-032",
+        "event": "transcript-chunks:LIST_DIRECTORY",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 4,
+        "label": "LIST_DIRECTORY"
+      },
+      {
+        "id": "event-033",
+        "event": "transcript-chunks:PLANNER_RESPONSE",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 5,
+        "label": "PLANNER_RESPONSE"
+      },
+      {
+        "id": "event-034",
+        "event": "transcript-chunks:RUN_COMMAND",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 6,
+        "label": "RUN_COMMAND"
+      },
+      {
+        "id": "event-035",
+        "event": "transcript-chunks:SYSTEM_MESSAGE",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 7,
+        "label": "SYSTEM_MESSAGE"
+      },
+      {
+        "id": "event-036",
+        "event": "transcript-chunks:USER_INPUT",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 8,
+        "label": "USER_INPUT"
+      },
+      {
+        "id": "event-037",
+        "event": "transcript-chunks:VIEW_FILE",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-chunks",
+        "order": 9,
+        "label": "VIEW_FILE"
+      },
+      {
+        "id": "event-038",
+        "event": "transcript-full-chunks:CHECKPOINT",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 0,
+        "label": "CHECKPOINT"
+      },
+      {
+        "id": "event-039",
+        "event": "transcript-full-chunks:CONVERSATION_HISTORY",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 1,
+        "label": "CONVERSATION_HISTORY"
+      },
+      {
+        "id": "event-040",
+        "event": "transcript-full-chunks:ERROR_MESSAGE",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 2,
+        "label": "ERROR_MESSAGE"
+      },
+      {
+        "id": "event-041",
+        "event": "transcript-full-chunks:GENERIC",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 3,
+        "label": "GENERIC"
+      },
+      {
+        "id": "event-042",
+        "event": "transcript-full-chunks:LIST_DIRECTORY",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 4,
+        "label": "LIST_DIRECTORY"
+      },
+      {
+        "id": "event-043",
+        "event": "transcript-full-chunks:PLANNER_RESPONSE",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 5,
+        "label": "PLANNER_RESPONSE"
+      },
+      {
+        "id": "event-044",
+        "event": "transcript-full-chunks:RUN_COMMAND",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 6,
+        "label": "RUN_COMMAND"
+      },
+      {
+        "id": "event-045",
+        "event": "transcript-full-chunks:SYSTEM_MESSAGE",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 7,
+        "label": "SYSTEM_MESSAGE"
+      },
+      {
+        "id": "event-046",
+        "event": "transcript-full-chunks:USER_INPUT",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 8,
+        "label": "USER_INPUT"
+      },
+      {
+        "id": "event-047",
+        "event": "transcript-full-chunks:VIEW_FILE",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "transcript-full-chunks",
+        "order": 9,
+        "label": "VIEW_FILE"
+      },
+      {
+        "id": "event-048",
+        "event": "conversation-message-index:document",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "conversation-message-index",
+        "order": 0,
+        "label": "brain/*/.system_generated/messages/read.json"
+      },
+      {
+        "id": "event-049",
+        "event": "conversation-messages:document",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-observed"
+          ],
+          "shape": [
+            "antigravity-rosetta-observed"
+          ]
+        },
+        "lane": "conversation-messages",
+        "order": 0,
+        "label": "brain/*/.system_generated/messages/*.json"
+      },
+      {
+        "id": "event-050",
+        "event": "undelivered-messages:artifact",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "undelivered-messages",
+        "order": 0,
+        "label": "brain/*/.system_generated/messages/undelivered/**/*"
       },
       {
         "id": "event-051",
@@ -8135,13 +8300,13 @@
       {
         "id": "event-053",
         "event": "conversation-metadata:document",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "antigravity-rosetta-observed"
+            "antigravity-rosetta-contract"
           ],
           "shape": [
-            "antigravity-rosetta-observed"
+            "antigravity-rosetta-contract"
           ]
         },
         "lane": "conversation-metadata",
@@ -8167,13 +8332,13 @@
       {
         "id": "event-055",
         "event": "history:<dynamic>",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "antigravity-rosetta-observed"
+            "antigravity-rosetta-contract"
           ],
           "shape": [
-            "antigravity-rosetta-observed"
+            "antigravity-rosetta-contract"
           ]
         },
         "lane": "history",
@@ -8183,13 +8348,13 @@
       {
         "id": "event-056",
         "event": "history:<untyped>",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "antigravity-rosetta-observed"
+            "antigravity-rosetta-contract"
           ],
           "shape": [
-            "antigravity-rosetta-observed"
+            "antigravity-rosetta-contract"
           ]
         },
         "lane": "history",
@@ -8531,12 +8696,60 @@
         "lane": "farm:headless-stdout",
         "order": 2,
         "label": "step_update"
+      },
+      {
+        "id": "event-078",
+        "event": "conversation-annotations:artifact",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "conversation-annotations",
+        "order": 0,
+        "label": "annotations/*.pbtxt"
+      },
+      {
+        "id": "event-079",
+        "event": "jetbox-summaries:artifact",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "jetbox-summaries",
+        "order": 0,
+        "label": "jetbox_summaries_proto.pb"
+      },
+      {
+        "id": "event-080",
+        "event": "step-output:artifact",
+        "confidence": "unverified",
+        "evidence": {
+          "existence": [
+            "antigravity-rosetta-contract"
+          ],
+          "shape": [
+            "antigravity-rosetta-contract"
+          ]
+        },
+        "lane": "step-output",
+        "order": 0,
+        "label": "brain/*/.system_generated/steps/*/output.txt"
       }
     ],
     "relations": [
       {
-        "from": "event-009",
-        "to": "event-006",
+        "from": "event-016",
+        "to": "event-013",
         "kind": "sequence",
         "confidence": "verified-headless",
         "evidence": {
@@ -8553,8 +8766,8 @@
         "source": "sanitized Rosetta native journal order"
       },
       {
-        "from": "event-006",
-        "to": "event-001",
+        "from": "event-013",
+        "to": "event-016",
         "kind": "sequence",
         "confidence": "verified-headless",
         "evidence": {
@@ -8571,8 +8784,8 @@
         "source": "sanitized Rosetta native journal order"
       },
       {
-        "from": "event-001",
-        "to": "event-009",
+        "from": "event-016",
+        "to": "event-015",
         "kind": "sequence",
         "confidence": "verified-headless",
         "evidence": {
@@ -8589,8 +8802,8 @@
         "source": "sanitized Rosetta native journal order"
       },
       {
-        "from": "event-009",
-        "to": "event-008",
+        "from": "event-015",
+        "to": "event-013",
         "kind": "sequence",
         "confidence": "verified-headless",
         "evidence": {
@@ -8607,8 +8820,8 @@
         "source": "sanitized Rosetta native journal order"
       },
       {
-        "from": "event-008",
-        "to": "event-006",
+        "from": "event-013",
+        "to": "event-011",
         "kind": "sequence",
         "confidence": "verified-headless",
         "evidence": {
@@ -8625,44 +8838,8 @@
         "source": "sanitized Rosetta native journal order"
       },
       {
-        "from": "event-006",
-        "to": "event-007",
-        "kind": "sequence",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-runtime"
-          ],
-          "shape": [
-            "antigravity-rosetta-runtime"
-          ],
-          "ordering": [
-            "antigravity-rosetta-runtime"
-          ]
-        },
-        "source": "sanitized Rosetta native journal order"
-      },
-      {
-        "from": "event-007",
-        "to": "event-001",
-        "kind": "sequence",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "antigravity-rosetta-runtime"
-          ],
-          "shape": [
-            "antigravity-rosetta-runtime"
-          ],
-          "ordering": [
-            "antigravity-rosetta-runtime"
-          ]
-        },
-        "source": "sanitized Rosetta native journal order"
-      },
-      {
-        "from": "event-001",
-        "to": "event-006",
+        "from": "event-011",
+        "to": "event-013",
         "kind": "sequence",
         "confidence": "verified-headless",
         "evidence": {

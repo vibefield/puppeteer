@@ -1283,6 +1283,7 @@ describe('createBuiltinProviders launch options', () => {
       agentOptions: {
         env,
         agent: 'reviewer',
+        experimentalV2DataHome: '/tmp/opencode-v2',
         model,
         permission,
         contextWindowCapacityTokens: 128_000,
@@ -1301,6 +1302,7 @@ describe('createBuiltinProviders launch options', () => {
       executable: '/opt/opencode',
       env,
       agent: 'reviewer',
+      experimentalV2DataHome: '/tmp/opencode-v2',
       model,
       permission,
       contextWindowCapacityTokens: 128_000,
@@ -1394,6 +1396,7 @@ describe('createBuiltinProviders launch options', () => {
       host,
       agentOptions: {
         copilotHome: '/tmp/copilot-home',
+        sandbox: true,
         name: 'native-review',
         model: 'gpt-5',
         effort: 'high',
@@ -1409,6 +1412,7 @@ describe('createBuiltinProviders launch options', () => {
         host,
         executable: '/opt/copilot',
         copilotHome: '/tmp/copilot-home',
+        sandbox: true,
         model: 'gpt-5',
         effort: 'high',
         mode: 'autopilot',
@@ -1447,14 +1451,20 @@ describe('createBuiltinProviders launch options', () => {
       cwd: '/work/repo',
       title: 'consumer-title',
       host,
-      agentOptions: { name: 'native-title' },
+      agentOptions: { name: 'native-title', sandbox: true },
     });
     await pi.prepareSession!({ cwd: '/work/repo', host });
     expect(adapters.prepareAntigravityTuiSession).toHaveBeenCalledWith(
       expect.objectContaining({ cwd: '/work/repo', executable: '/opt/agy', host }),
     );
     expect(adapters.prepareCopilotTuiSession).toHaveBeenCalledWith(
-      expect.objectContaining({ cwd: '/work/repo', executable: '/opt/copilot', title: 'native-title', host }),
+      expect.objectContaining({
+        cwd: '/work/repo',
+        executable: '/opt/copilot',
+        title: 'native-title',
+        sandbox: true,
+        host,
+      }),
     );
     expect(adapters.preparePiTuiSession).toHaveBeenCalledWith(
       expect.objectContaining({ cwd: '/work/repo', executable: '/opt/pi', host }),
@@ -1546,7 +1556,7 @@ describe('createBuiltinProviders launch options', () => {
       cwd: '/work/repo',
       title: 'review',
       host,
-      agentOptions: { agent: 'reviewer', reconnectDelayMs: 25 },
+      agentOptions: { agent: 'reviewer', experimentalV2DataHome: '/tmp/opencode-v2', reconnectDelayMs: 25 },
     });
     expect(adapters.prepareOpenCodeTuiSession).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1554,6 +1564,7 @@ describe('createBuiltinProviders launch options', () => {
         title: 'review',
         executable: '/opt/opencode',
         agent: 'reviewer',
+        experimentalV2DataHome: '/tmp/opencode-v2',
         reconnectDelayMs: 25,
         host,
       }),

@@ -1638,8 +1638,8 @@ function validateBehavior(
   optionalString(path, behavior, 'description');
   optionalString(path, behavior, 'source');
 
-  if (!Array.isArray(behavior.lanes) || behavior.lanes.length === 0 || behavior.lanes.length > 32) {
-    throw new Error(`ASM: ${path} lanes must be an array of 1..32 entries`);
+  if (!Array.isArray(behavior.lanes) || behavior.lanes.length === 0 || behavior.lanes.length > 64) {
+    throw new Error(`ASM: ${path} lanes must be an array of 1..64 entries`);
   }
   const laneIds = new Set<string>();
   for (const [index, rawLane] of behavior.lanes.entries()) {

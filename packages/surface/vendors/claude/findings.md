@@ -1,5 +1,47 @@
 # Phase 0 — Hook Surface Findings
 
+## 2.1.332 stable candidate and 2.1.346 invocation grammar (2026-12-12)
+
+The Linux x64 standalones for both channels matched the SHA-256 sums in their respective
+`https://downloads.claude.ai/claude-code-releases/<version>/manifest.json`. The exact identities,
+help and invocation probes are under `probes/claude@2.1.332` and `probes/claude@2.1.346`. Only
+the stable release, **2.1.332**, is selected as the Surface candidate. Protected cross-platform
+verification remains outstanding.
+
+### Stable hook changes
+
+The 2.1.332 executable lists 34 hook types. The network-denied Linux census observed 26 types
+in 131 hook deliveries across all ten capture modes. The 16 switch probes in
+`probes/claude@2.1.332/hook-switches.json` reproduced the managed hook behavior, including the
+HTTP allow-list and bearer interpolation cases F09–F11. The turn-failure lane again matched
+StopFailure's last message to the error text after a reply and a Read.
+
+- A disposable project skill runs an inline echo command. In `interactive` it produced
+  UserPromptSubmit, UserPromptExpansion, **PreSkillShellCommand**, MessageDisplay and Stop
+  (ordering entries 8–12). The shell command shares the prompt id. Its own id names no
+  transcript tool call, so the adapter retains a native event without opening a tool.
+  The [hook reference](https://code.claude.com/docs/en/hooks#preskillshellcommand) warns that
+  registration on older versions can interrupt startup and a timeout can block commands in
+  Code Mode. Registration is opt-in. The imposter replays the sequence in `skill-shell-command`.
+- PermissionRequest still has no tool id. Its bundled schema includes optional MCP skill metadata,
+  unobserved in this census. The sanitizer treats all of that metadata as private.
+  Notification now includes `auth_storage_failure` in the documented matcher values.
+- The subagent status line now calls a separate token-history helper. Its returned array
+  is capped at 16 and the callback still runs every 5 seconds. The static probe records
+  both evidence windows. The disposable extra directory is trusted before the /add-dir probe.
+- The mutable reference was reviewed against the bundled schemas, including the 13-value
+  StopFailure enum. The later Interrupt event (2.1.335+) is outside this stable binary.
+
+### Command line
+
+Both binaries ran the 76 parser and eight dispatch probes in `census/invocation-probes.mjs`.
+The old VS Code helper `drop-worktree-registrations` is now parsed as a prompt (R07).
+An invocation still passes through to preserve its behavior on older installations.
+2.1.346 adds the print-only `--allow-account-switch` flag and the `accept-program` utility.
+Because 2.1.332 treats `accept-program` as a prompt, the shared parser rejects that
+ambiguous interactive invocation, including after a root option. Print mode still passes through.
+No invocation grammar change enables any account switch or program approval on its own.
+
 ## Turn failure after words (2.1.322, 2026-11-12)
 
 **The question.** Should `turn:failed` carry a failed turn's last assistant text, as `turn:completed` carries Stop's

@@ -1,0 +1,351 @@
+{
+  "surface": "codex",
+  "surfaceVersion": "0.177.3",
+  "event": "modelProvider/config/write",
+  "channel": "appserver",
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "payloadSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "settings": {
+        "$ref": "#/$defs/ProviderSettingsPatch"
+      }
+    },
+    "required": [
+      "settings"
+    ],
+    "type": "object",
+    "$defs": {
+      "ProviderSettingsPatch": {
+        "description": "Omitted patch fields preserve their values. Explicit null clears a nullable field.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "baseUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "envKey": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "providerId": {
+                "description": "Omit or pass null to allocate a new custom provider ID.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "customGateway"
+                ],
+                "title": "CustomGatewayProviderSettingsPatchType",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "title": "CustomGatewayProviderSettingsPatch",
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "AWS configuration fields for built-in Bedrock providers.",
+            "properties": {
+              "profile": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "providerId": {
+                "$ref": "#/$defs/BedrockProviderId"
+              },
+              "region": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "bedrock"
+                ],
+                "title": "BedrockProviderSettingsPatchType",
+                "type": "string"
+              }
+            },
+            "required": [
+              "providerId",
+              "type"
+            ],
+            "title": "BedrockProviderSettingsPatch",
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "GCP configuration fields. Credential-file paths refer to the app-server host.",
+            "properties": {
+              "credentialFile": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "location": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "projectId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "providerId": {
+                "$ref": "#/$defs/GcpProviderId"
+              },
+              "type": {
+                "enum": [
+                  "gcp"
+                ],
+                "title": "GcpProviderSettingsPatchType",
+                "type": "string"
+              }
+            },
+            "required": [
+              "providerId",
+              "type"
+            ],
+            "title": "GcpProviderSettingsPatch",
+            "type": "object"
+          }
+        ]
+      },
+      "BedrockProviderId": {
+        "enum": [
+          "amazon-bedrock",
+          "amazon-bedrock-runtime"
+        ],
+        "type": "string"
+      },
+      "GcpProviderId": {
+        "enum": [
+          "gcp"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "recordSchema": {
+    "properties": {
+      "id": {
+        "$ref": "#/$defs/RequestId"
+      },
+      "method": {
+        "enum": [
+          "modelProvider/config/write"
+        ],
+        "title": "ModelProvider/config/writeRequestMethod",
+        "type": "string"
+      },
+      "params": {
+        "$ref": "#/$defs/ModelProviderConfigWriteParams"
+      }
+    },
+    "required": [
+      "id",
+      "method",
+      "params"
+    ],
+    "title": "ModelProvider/config/writeRequest",
+    "type": "object",
+    "$defs": {
+      "RequestId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "type": "integer"
+          }
+        ]
+      },
+      "ModelProviderConfigWriteParams": {
+        "additionalProperties": false,
+        "properties": {
+          "settings": {
+            "$ref": "#/$defs/ProviderSettingsPatch"
+          }
+        },
+        "required": [
+          "settings"
+        ],
+        "type": "object"
+      },
+      "ProviderSettingsPatch": {
+        "description": "Omitted patch fields preserve their values. Explicit null clears a nullable field.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "baseUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "envKey": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "providerId": {
+                "description": "Omit or pass null to allocate a new custom provider ID.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "customGateway"
+                ],
+                "title": "CustomGatewayProviderSettingsPatchType",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "title": "CustomGatewayProviderSettingsPatch",
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "AWS configuration fields for built-in Bedrock providers.",
+            "properties": {
+              "profile": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "providerId": {
+                "$ref": "#/$defs/BedrockProviderId"
+              },
+              "region": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "bedrock"
+                ],
+                "title": "BedrockProviderSettingsPatchType",
+                "type": "string"
+              }
+            },
+            "required": [
+              "providerId",
+              "type"
+            ],
+            "title": "BedrockProviderSettingsPatch",
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "GCP configuration fields. Credential-file paths refer to the app-server host.",
+            "properties": {
+              "credentialFile": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "location": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "projectId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "providerId": {
+                "$ref": "#/$defs/GcpProviderId"
+              },
+              "type": {
+                "enum": [
+                  "gcp"
+                ],
+                "title": "GcpProviderSettingsPatchType",
+                "type": "string"
+              }
+            },
+            "required": [
+              "providerId",
+              "type"
+            ],
+            "title": "GcpProviderSettingsPatch",
+            "type": "object"
+          }
+        ]
+      },
+      "BedrockProviderId": {
+        "enum": [
+          "amazon-bedrock",
+          "amazon-bedrock-runtime"
+        ],
+        "type": "string"
+      },
+      "GcpProviderId": {
+        "enum": [
+          "gcp"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "carrier": "exact"
+  },
+  "evidence": {
+    "existence": [
+      "codex-generated-schema"
+    ],
+    "shape": [
+      "codex-generated-schema"
+    ],
+    "carrier": [
+      "codex-generated-schema"
+    ]
+  },
+  "confidence": "unverified"
+}

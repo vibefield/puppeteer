@@ -16,10 +16,12 @@ function evidence(): KimiMonitorEvidence {
   return new KimiMonitorEvidence({ nativeSessionId: () => SESSION, epoch: 'test' });
 }
 
-it('resolves the question captured through the native TUI review-and-submit flow', () => {
-  const capture = JSON.parse(
-    readFileSync(new URL('../test-support/fixtures/native-interactions/question-answer.json', import.meta.url), 'utf8'),
-  ) as { records: Record<string, unknown>[] };
+it.each(['.', '2.10.0'])('resolves the question from the native TUI review-and-submit flow in %s', (directory) => {
+  const path = new URL(
+    `../test-support/fixtures/native-interactions/${directory}/question-answer.json`,
+    import.meta.url,
+  );
+  const capture = JSON.parse(readFileSync(path, 'utf8')) as { records: Record<string, unknown>[] };
   const projector = evidence();
   const states: string[] = [];
   for (const record of capture.records) {
@@ -71,7 +73,7 @@ function capturedBatches(
   relativePath: string,
   agentId: string,
 ): AdapterMonitorObservationBatch[] {
-  const path = new URL(`../../../surface/vendors/kimi/captures/kimi@2.4.1/${relativePath}`, import.meta.url);
+  const path = new URL(`../../../surface/vendors/kimi/captures/kimi@2.10.0/${relativePath}`, import.meta.url);
   const raw = readFileSync(path, 'utf8');
   const batches: AdapterMonitorObservationBatch[] = [];
   let cursor = 0;
@@ -110,13 +112,17 @@ describe('KimiMonitorEvidence', () => {
     );
   });
 
-  it('projects pinned 2.4.1 root and child captures without copying retained payloads', () => {
+  it('projects pinned 2.10.0 root and child captures without copying retained payloads', () => {
     const projector = evidence();
     const root = capturedBatches(projector, 'basic-turn/wire.jsonl', 'main');
     const child = capturedBatches(projector, 'subagent-turn/agents/agent-0.jsonl', 'agent-0');
     const rootUpdates = root.flatMap(({ updates }) => updates);
     const childUpdates = child.flatMap(({ updates }) => updates);
 
+    // The native input total is unknown when inputCacheRead is omitted.
+    expect(rootUpdates.filter(({ family }) => family === 'context')).toEqual([
+      { family: 'context', operation: 'retract', key: 'root' },
+    ]);
     expect(rootUpdates.filter(({ family }) => family === 'usage')).toHaveLength(0);
     expect(rootUpdates).toEqual(
       expect.arrayContaining([
@@ -142,6 +148,36 @@ describe('KimiMonitorEvidence', () => {
       ]),
     );
     expect(JSON.stringify([root, child])).not.toContain('<redacted:');
+  });
+
+  it('retracts the previous context when the next turn omits cache reads', () => {
+    const projector = evidence();
+    const usage = { inputOther: 11, output: 3, inputCacheCreation: 2 };
+    const first = projector.recordBatch(
+      observed({ type: 'usage.record', usageScope: 'turn', usage: { ...usage, inputCacheRead: 4 } }),
+      AT,
+    );
+    const next = projector.recordBatch(
+      observed({ type: 'usage.record', usageScope: 'turn', usage }, { cursorStart: 200, cursorEnd: 300 }),
+      AT,
+    );
+    expect(project([first!]).context?.usedTokens).toBe(17);
+    expect(project([first!, next!]).context).toBeUndefined();
+  });
+
+  it('keeps prediction accounting out of the active session context and model', () => {
+    const projector = evidence();
+    expect(projector.recordBatch(observed({ type: 'llm.request', kind: 'prediction', model: 'other' }), AT)).toBeNull();
+    expect(
+      projector.recordBatch(
+        observed({
+          type: 'usage.record',
+          usageScope: 'prediction',
+          usage: { inputOther: 10, inputCacheRead: 0, inputCacheCreation: 0, output: 5 },
+        }),
+        AT,
+      ),
+    ).toBeNull();
   });
 
   it('stops a captured foreground child from its parent-journal subagent.completed record', () => {

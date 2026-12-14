@@ -1,6 +1,29 @@
-# Grok 1.0.70 Surface candidate
+# Grok 1.0.106 Surface candidate
 
-**Status:** verified by protected promotion [run 40240209372](https://github.com/vibefield/puppeteer/actions/runs/40240209372). It replaces the 1.0.0 candidate as the canonical `groundtruth.json`.
+The Linux x64 executable from
+[`x.ai/cli/grok-1.0.106-linux-x86_64`](https://x.ai/cli/grok-1.0.106-linux-x86_64)
+reported `grok 1.0.106 (f5c6f2a85b5a)` with SHA-256
+`73e6e0dcb737e85ead1f463073fae12662262493e4bbc4df5368042ae0bfa1cd`.
+Six scenarios with a loopback model and disposable homes produced 649
+records. The [approval probes](probes/grok@1.0.106/viewer-approvals.json)
+also exercised native viewer decisions and attachment during a pending
+request. All five native Linux x64 tests passed in a network-disabled
+container, covering the shared leader session, ACP, TUI resume, MCP,
+approval ownership and session title changes. The Imposter now reports
+the restored turn count in the session load response.
+The candidate now supplies the ground truth. Protected promotion
+across supported platforms is pending.
+
+- Durable records carry `timestamp_us`. The adapter prefers the agent
+  timestamp, then this microsecond clock, then the legacy timestamp.
+- The subagent setup trace now progresses from `mcp_merge` to
+  `response_ready` without the intermediate phases seen in 1.0.70.
+- `-p`, `--single` and `--print` can read a prompt from stdin. The
+  invocation grammar also tracks the new memory and system prompt flags.
+
+# Grok 1.0.70 verified baseline
+
+**Status:** verified by protected promotion [run 40240209372](https://github.com/vibefield/puppeteer/actions/runs/40240209372). It replaced the 1.0.0 candidate.
 The 1.0.0 authoring model, captures, and reference stay unchanged under their versioned directories; Git
 history keeps the 1.0.0 findings.
 

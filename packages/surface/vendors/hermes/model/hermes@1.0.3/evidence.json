@@ -1,0 +1,109 @@
+{
+  "evidenceVersion": 2,
+  "vendor": "hermes",
+  "vendorVersion": "1.0.3",
+  "artifacts": [
+    {
+      "id": "hermes-1.0.3-source-revision",
+      "kind": "source-revision-pin",
+      "platform": "linux-x64",
+      "channel": "stable",
+      "acquiredAt": "2026-12-12T20:42:43.572Z",
+      "versionOutput": "Hermes Agent v1.0.3 (2026.9.24) · upstream 0d114645",
+      "identity": "source-revision-and-lockfile",
+      "integrity": {
+        "status": "verified",
+        "sha256": "sha256:02693768252add0d93b86145c01663d66aa63f82313d71f5d2ec7ff242c88913"
+      },
+      "notes": "Integrity is pyproject.toml of the tagged checkout, not a source-archive or installed-console digest; the census ran in an unattested survey environment.",
+      "uvLockSha256": "d62b333e2f7dd30426cfe25f4d03edb3b9bca63253a48c00e68926c188af7494"
+    }
+  ],
+  "sourceReferences": [
+    {
+      "repository": "https://github.com/NousResearch/hermes-agent",
+      "revision": "0d1146454c1f98757ec420f14ab480c29dc8367e",
+      "relation": "exact-release",
+      "tag": "v1.0.3",
+      "tagObject": "be3ead9c1f29aa2236dfcc5f46f33122f15cb95a"
+    }
+  ],
+  "records": [
+    {
+      "id": "sanitized-captures",
+      "kind": "capture-set",
+      "path": "packages/surface/vendors/hermes/captures/hermes@1.0.3",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "fda7810624505f2dece1421236ca831eaa409035e940fbb9039a7a4bcf2a3080"
+    },
+    {
+      "id": "identity-probes",
+      "kind": "probe-set",
+      "path": "packages/surface/vendors/hermes/probes/hermes@1.0.3",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "1af8a3d1e53bc3303af9eb496483a4287fdc0a56fbe3e54cef4896dd74fc2e2a"
+    },
+    {
+      "id": "exact-source-surface",
+      "kind": "source-projection",
+      "path": "packages/surface/vendors/hermes/references/hermes@1.0.3",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "97d3eeb879316a24e9ce5e24baa426765c42a1b8e40b55f6a3c7f5159011b1d5"
+    },
+    {
+      "id": "agent-surface-model",
+      "kind": "model-tree",
+      "path": "packages/surface/vendors/hermes/model/hermes@1.0.3",
+      "exclude": ["evidence.json"],
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "e630ab94a3d71b938559617d9a00179d1c2bbcdc314b1b83095ce5004757658a"
+    }
+  ],
+  "claims": [
+    {
+      "id": "hermes-runtime-headless",
+      "kind": "runtime-capture",
+      "confidence": "verified-headless",
+      "record": "sanitized-captures",
+      "artifact": "hermes-1.0.3-source-revision",
+      "platform": "linux-x64",
+      "harness": "isolated HERMES_HOME, loopback OpenAI-compatible provider, stdio tui_gateway census sidecar answering server→client requests, plugin-hook dump and outbound webhook collector",
+      "capturedAt": "2026-12-12T20:42:40.000Z"
+    },
+    {
+      "id": "hermes-identity-probe",
+      "kind": "binary-probe",
+      "confidence": "verified-headless",
+      "record": "identity-probes",
+      "artifact": "hermes-1.0.3-source-revision",
+      "platform": "linux-x64",
+      "harness": "source pin, --version, --help, rejected option, hermes acp --version/--check",
+      "capturedAt": "2026-12-12T20:42:43.572Z"
+    },
+    {
+      "id": "hermes-generated-contract",
+      "kind": "generated-schema",
+      "confidence": "unverified",
+      "record": "exact-source-surface",
+      "sourceReference": 0,
+      "harness": "apps/shared/src/gateway-contract.openrpc.json (upstream scripts/gen_gateway_contracts.py), sha256 1342d8650296b54355aff48251d4fe57f03c2469952d0956b085ce00c0f61881",
+      "notes": "Names equal the contract registry and registered handler table of the same checkout. The contract establishes declared shape, not runtime reachability."
+    },
+    {
+      "id": "hermes-exact-source",
+      "kind": "exact-source",
+      "confidence": "unverified",
+      "record": "exact-source-surface",
+      "sourceReference": 0,
+      "notes": "Digest-pinned VALID_HOOKS, hook envelopes, hook results, stream segment identity, the managed Python launcher and inline-diff preview projection."
+    }
+  ],
+  "limitations": [
+    "Only linux-x64 executed the source-revision checkout, in an unattested survey environment (Python 3.14.9, not the reviewed recipe's pinned toolchain). Other platforms are declared execution environments.",
+    "Turn captures are stdio tui_gateway, not a live hermes --tui PTY with a Node viewer attached.",
+    "The protected 0.21 acquisition recipe cannot reconstruct the 1.0 pnpm workspace or installation stamp. Four-platform verification is outstanding.",
+    "Plugin hooks and outbound webhooks required the census sidecar. Default tui_gateway.entry does not register them.",
+    "Hook payload schemas are sampled from the census; unencountered hooks have no payload schema.",
+    "state.db was used for resume identity but was not snapshotted as a live event carrier."
+  ]
+}

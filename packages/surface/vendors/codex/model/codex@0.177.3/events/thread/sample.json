@@ -1,0 +1,248 @@
+{
+  "surface": "codex",
+  "surfaceVersion": "0.177.3",
+  "event": "thread/sample",
+  "channel": "appserver",
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "payloadSchema": {
+    "properties": {
+      "allowInProgressTurn": {
+        "description": "Allow sampling the latest turn before it finishes.",
+        "type": "boolean"
+      },
+      "disableMcp": {
+        "description": "Disable MCP servers when the inherited window uses incremental tools on Responses Lite.",
+        "type": "boolean"
+      },
+      "effort": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ReasoningEffort"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Applied only when the provider and model support cache-preserving reasoning-effort updates."
+      },
+      "expectedTurnId": {
+        "description": "The loaded source's latest turn, which must be finished (completed, failed, or interrupted) unless `allowInProgressTurn` is true.",
+        "type": "string"
+      },
+      "interruptOnCancel": {
+        "description": "Override upstream interruption on cancellation for this sample; otherwise inherit the parent.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "model": {
+        "description": "Override the model for this sample. Omit or pass `null` to inherit the source thread's model.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "prompt": {
+        "type": "string"
+      },
+      "responsesapiClientMetadata": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Optional metadata to enrich Codex's ResponsesAPI turn metadata.",
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "stream": {
+        "description": "Send provisional assistant text via `thread/sample/textDelta` before the RPC completes.",
+        "type": "boolean"
+      },
+      "threadId": {
+        "type": "string"
+      },
+      "threadSource": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ThreadSource"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "turnTrigger": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "expectedTurnId",
+      "prompt",
+      "threadId"
+    ],
+    "type": "object",
+    "$defs": {
+      "ReasoningEffort": {
+        "description": "A non-empty reasoning effort value advertised by the model.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ThreadSource": {
+        "type": "string"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "recordSchema": {
+    "properties": {
+      "id": {
+        "$ref": "#/$defs/RequestId"
+      },
+      "method": {
+        "enum": [
+          "thread/sample"
+        ],
+        "title": "Thread/sampleRequestMethod",
+        "type": "string"
+      },
+      "params": {
+        "$ref": "#/$defs/ThreadSampleParams"
+      }
+    },
+    "required": [
+      "id",
+      "method",
+      "params"
+    ],
+    "title": "Thread/sampleRequest",
+    "type": "object",
+    "$defs": {
+      "RequestId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "type": "integer"
+          }
+        ]
+      },
+      "ThreadSampleParams": {
+        "properties": {
+          "allowInProgressTurn": {
+            "description": "Allow sampling the latest turn before it finishes.",
+            "type": "boolean"
+          },
+          "disableMcp": {
+            "description": "Disable MCP servers when the inherited window uses incremental tools on Responses Lite.",
+            "type": "boolean"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ReasoningEffort"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Applied only when the provider and model support cache-preserving reasoning-effort updates."
+          },
+          "expectedTurnId": {
+            "description": "The loaded source's latest turn, which must be finished (completed, failed, or interrupted) unless `allowInProgressTurn` is true.",
+            "type": "string"
+          },
+          "interruptOnCancel": {
+            "description": "Override upstream interruption on cancellation for this sample; otherwise inherit the parent.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "model": {
+            "description": "Override the model for this sample. Omit or pass `null` to inherit the source thread's model.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "responsesapiClientMetadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Optional metadata to enrich Codex's ResponsesAPI turn metadata.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "stream": {
+            "description": "Send provisional assistant text via `thread/sample/textDelta` before the RPC completes.",
+            "type": "boolean"
+          },
+          "threadId": {
+            "type": "string"
+          },
+          "threadSource": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ThreadSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "turnTrigger": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "expectedTurnId",
+          "prompt",
+          "threadId"
+        ],
+        "type": "object"
+      },
+      "ReasoningEffort": {
+        "description": "A non-empty reasoning effort value advertised by the model.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ThreadSource": {
+        "type": "string"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "carrier": "exact"
+  },
+  "evidence": {
+    "existence": [
+      "codex-generated-schema"
+    ],
+    "shape": [
+      "codex-generated-schema"
+    ],
+    "carrier": [
+      "codex-generated-schema"
+    ]
+  },
+  "confidence": "unverified",
+  "notes": "Exact-release source: a model-provider admission refusal is JSON-RPC -32600 whose `data` is `ModelProviderError` (generated v2/ModelProviderError.json: modelProviderMismatch | modelProviderNotConfigured | modelProviderPolicyConflict); this request runs only the managed-policy check, so only `modelProviderPolicyConflict` reaches it; it lasts until the provider configuration changes."
+}

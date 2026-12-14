@@ -1,0 +1,4 @@
+{"role":"meta","type":"system.version","version":"2.10.0"}
+{"role":"meta","type":"turn.step.retrying","failed_attempt":1,"next_attempt":2,"max_attempts":10,"delay_ms":567.0492242054729,"error_name":"provider","error_message":"<redacted:error_message>"}
+{"role":"assistant","content":"<redacted:content>"}
+{"role":"meta","type":"session.resume_hint","session_id":"session_a11a5ed0f41e64f9118634021e50e40b5c46","command":"<redacted:command>","content":"<redacted:content>"}

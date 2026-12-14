@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "representation": "type-preserving-redaction",
+  "vendor": "grok",
+  "vendorVersion": "1.0.106",
+  "mode": "controlled-leader-acp-viewer-census",
+  "harness": "packages/surface/vendors/grok/census/harness.mjs",
+  "platform": "linux-x64",
+  "artifactSha256": "73e6e0dcb737e85ead1f463073fae12662262493e4bbc4df5368042ae0bfa1cd",
+  "versionOutput": "grok 1.0.106 (f5c6f2a85b5a)",
+  "capturedOn": "2026-12-12",
+  "scenarios": [
+    "approvals-remembered-off",
+    "headless-compact",
+    "hooks",
+    "subagent",
+    "viewer-prompt",
+    "viewer-session"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "representation": "type-preserving-redaction",
+  "vendor": "antigravity",
+  "vendorVersion": "1.5.30",
+  "mode": "imported-rosetta-controlled-native-journals",
+  "scenarios": [
+    "basic-chat",
+    "resume",
+    "tool-failure",
+    "tool-use",
+    "usage"
+  ],
+  "records": 19
+}

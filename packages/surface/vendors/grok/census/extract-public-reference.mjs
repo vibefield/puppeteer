@@ -67,6 +67,15 @@ const RELEASES = {
   },
 };
 
+// The public mirror and its ACP dependency are unchanged since the 1.0.70 survey.
+RELEASES['1.0.106'] = {
+  ...RELEASES['1.0.70'],
+  generatedAt: '2026-12-12',
+  binaryReportedRevision: 'f5c6f2a85b5a',
+  artifactSha256: '73e6e0dcb737e85ead1f463073fae12662262493e4bbc4df5368042ae0bfa1cd',
+  artifactPlatform: 'linux-x64',
+};
+
 const vendorRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 function flag(name, fallback) {
@@ -302,7 +311,7 @@ function binaryProbe(artifactPath, release, publicVariants) {
   };
 }
 
-const version = flag('--version', '1.0.70');
+const version = flag('--version', '1.0.106');
 const release = RELEASES[version];
 if (!release) throw new Error(`no pinned public-reference release for grok ${version}`);
 const grokSourceFlag = flag('--grok-source', process.env.PUPPETEER_GROK_SOURCE);

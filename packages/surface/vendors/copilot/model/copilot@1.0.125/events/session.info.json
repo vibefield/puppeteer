@@ -1,0 +1,173 @@
+{
+  "surface": "copilot",
+  "surfaceVersion": "1.0.125",
+  "event": "session.info",
+  "channel": "events",
+  "channels": [
+    "events"
+  ],
+  "transport": "jsonl-record",
+  "direction": "agent-local",
+  "payloadSchema": {
+    "type": "object",
+    "properties": {
+      "infoType": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      },
+      "providerRouting": {},
+      "reasoningReplayRemovals": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "responsesReasoning": {
+        "type": "object",
+        "properties": {
+          "effort": {
+            "type": "string"
+          },
+          "initialEffort": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "effort",
+          "initialEffort",
+          "model"
+        ],
+        "additionalProperties": true
+      },
+      "tip": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "infoType",
+      "message"
+    ],
+    "additionalProperties": true
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "agentId": {
+        "type": "string"
+      },
+      "checkpoint": {
+        "type": "boolean"
+      },
+      "data": {
+        "type": "object",
+        "properties": {
+          "infoType": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "providerRouting": {},
+          "reasoningReplayRemovals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "responsesReasoning": {
+            "type": "object",
+            "properties": {
+              "effort": {
+                "type": "string"
+              },
+              "initialEffort": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "effort",
+              "initialEffort",
+              "model"
+            ],
+            "additionalProperties": true
+          },
+          "tip": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "infoType",
+          "message"
+        ],
+        "additionalProperties": true
+      },
+      "ephemeral": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string"
+      },
+      "occurredAt": {
+        "type": "string"
+      },
+      "parentId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "timestamp": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "data",
+      "id",
+      "parentId",
+      "timestamp",
+      "type"
+    ],
+    "additionalProperties": true
+  },
+  "schemaFidelity": {
+    "payload": "structural",
+    "carrier": "structural",
+    "limitations": [
+      "Rosetta retains observed/writer field types and requiredness, but its shape algebra intentionally omits some native validation constraints."
+    ]
+  },
+  "evidence": {
+    "existence": [
+      "copilot-rosetta-contract"
+    ],
+    "shape": [
+      "copilot-rosetta-contract"
+    ],
+    "carrier": [
+      "copilot-rosetta-contract"
+    ]
+  },
+  "confidence": "unverified",
+  "notes": "session-state/*/events.jsonl; 0 retained observation(s) in the 1.0.125 sources; source evidence: writer."
+}

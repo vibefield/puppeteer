@@ -1,9 +1,10 @@
 # Codex CLI grammar census fixtures
 
 `codex --help` and `codex resume --help`, captured verbatim from the release named in the file name.
-`invocation-grammar.test.ts` holds every row of `invocation-grammar.ts` to them in both directions: every
-option and subcommand the help shows has a row with the same names, arity and values, and every row is in the
-help or marked hidden with the probe that found it.
+The 0.177.3 capture is from Linux x64. `invocation-grammar.test.ts` checks each option and subcommand
+against `invocation-grammar.ts` in both directions, including names, arity and values. Hidden commands
+cite their probes. The test also pins the exceptions for the macOS and Windows desktop command and
+the legacy commands that older installations still need (Codex findings C10).
 
 ## Refreshing after a codex release
 

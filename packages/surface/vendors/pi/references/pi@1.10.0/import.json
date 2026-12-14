@@ -1,0 +1,28 @@
+{
+  "format": "puppeteer-rosetta-import/1",
+  "vendor": "pi",
+  "vendorVersion": "1.10.0",
+  "importedAt": "2026-12-12",
+  "importer": "packages/surface/scripts/import-rosetta.mjs",
+  "source": {
+    "project": "rosetta",
+    "canonicalSha256": "ec3e9c88063a5f8088ab7a6b6897fe99dc4f8a2a36b723ed7ef49ac933212b80",
+    "files": [
+      {
+        "path": "1.10.0.writer.json",
+        "sha256": "2e7ee63a81e4c5ceb0047bc9383527994afb5f5fc3cfcf5914978f6aaa42eb4a"
+      },
+      {
+        "path": "1.10.0.fixtures.json",
+        "sha256": "0e253092fecb72b4a27d8674507fccd84abd46c3b18dc7b1d51c5d187f0d6a83"
+      }
+    ]
+  },
+  "fixtureCorpus": {
+    "id": "pi-1.10.0-rosetta-fixture-corpus",
+    "versionOutput": "1.10.0",
+    "platform": "linux-x64",
+    "capturedAt": "2026-12-12T19:28:30.745Z",
+    "sha256": "0e253092fecb72b4a27d8674507fccd84abd46c3b18dc7b1d51c5d187f0d6a83"
+  }
+}

@@ -67,8 +67,10 @@ describe('Copilot native TUI session: the durable record (RA-D7)', () => {
       executable: '/opt/copilot',
       copilotHome: home,
       resume: 'copilot-session-resumed',
+      sandbox: true,
       pollIntervalMs: 60_000,
     });
+    expect(prepared.launch.args).toEqual(['--sandbox', '--resume=copilot-session-resumed']);
     const session = await prepared.adopt('runtime-copilot-resume');
     expect(session.durableRecordSeen()).toBe(true);
     await prepared.dispose();

@@ -82,8 +82,7 @@ export type HookTransport = 'http' | 'command';
 
 /**
  * \`timeout-blocks\`: an empty answer preserves native behavior, but an observer that misses the
- * hook's timeout blocks the native action (PreModelSwitch: the model switch), so it is never part
- * of the default registration.
+ * deadline can block a model switch or an inline skill command. These hooks require opt-in.
  */
 export type HookRegistration = 'passive' | 'matcher-required' | 'response-required' | 'timeout-blocks';
 

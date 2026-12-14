@@ -46,13 +46,60 @@ describe('Pi native invocation normalization', () => {
     });
   });
 
-  it('owns and restores an isolated imposter state root', () => {
-    const root = resolve('/tmp/pi-imposter');
+  it('keeps the last --agent-dir ahead of the environment and remembers it on resume', () => {
     const normalized = normalizePiNativeInvocation(
-      invocation([], { implementation: { kind: 'imposter', executable: resolve('/opt/ai'), stateRoot: root } }),
+      invocation(['--agent-dir', 'ignored', '--agent-dir', './chosen'], {
+        environment: { PI_CODING_AGENT_DIR: 'other' },
+      }),
     );
     expect(normalized).toEqual({
       status: 'accepted',
+      options: { piAgentDir: resolve('/repo/chosen') },
+      profileBinding: { PI_CODING_AGENT_DIR: resolve('/repo/chosen') },
+    });
+    if (normalized.status !== 'accepted') throw new Error('expected accepted directory');
+    const state = capturePiContinuationState(normalized.options, resolve('/repo'));
+    expect(restorePiContinuationState(state)).toMatchObject({ piAgentDir: resolve('/repo/chosen') });
+    expect(
+      normalizePiNativeInvocation(invocation(['--agent-dir', '~/team'], { environment: { HOME: resolve('/user') } })),
+    ).toMatchObject({ options: { piAgentDir: resolve('/user/team') } });
+    expect(normalizePiNativeInvocation(invocation(['--agent-dir', 'team', 'auth', 'status']))).toMatchObject({
+      status: 'passthrough',
+      kind: 'utility',
+    });
+    expect(normalizePiNativeInvocation(invocation(['--agent-dir']))).toMatchObject({ status: 'rejected' });
+    expect(normalizePiNativeInvocation(invocation(['--', '--agent-dir', 'team']))).toMatchObject({
+      status: 'rejected',
+    });
+  });
+
+  it('resolves the default account and custom sessions against a redirected shell home', () => {
+    const environment = { HOME: resolve('/redirected'), PI_CODING_AGENT_SESSION_DIR: '~/custom' };
+    const piAgentDir = resolve('/redirected/.pi/agent');
+    expect(normalizePiNativeInvocation(invocation([], { environment }))).toEqual({
+      status: 'accepted',
+      options: { piAgentDir, sessionDir: resolve('/redirected/custom') },
+      profileBinding: { PI_CODING_AGENT_DIR: piAgentDir },
+    });
+  });
+
+  it.each(['--agent-dir', '--session-dir'])('rejects a malformed file URL for %s', (argument) => {
+    expect(normalizePiNativeInvocation(invocation([argument, 'file:///invalid%ZZ']))).toMatchObject({
+      status: 'rejected',
+      argument,
+    });
+  });
+
+  it('owns and restores an isolated imposter state root', () => {
+    const root = resolve('/tmp/pi-imposter');
+    const normalized = normalizePiNativeInvocation(
+      invocation(['--agent-dir', './ignored'], {
+        implementation: { kind: 'imposter', executable: resolve('/opt/ai'), stateRoot: root },
+      }),
+    );
+    expect(normalized).toEqual({
+      status: 'accepted',
+      profileBinding: { PI_CODING_AGENT_DIR: root },
       options: {
         executable: resolve('/opt/ai'),
         piAgentDir: root,

@@ -147,8 +147,23 @@ describe('the codex ASM', () => {
         fidelity: 'exact',
       });
     }
-    expect(model.evidenceIndex?.records.some((record) => record.id === 'source-file-changes')).toBe(true);
+    expect(model.evidenceIndex?.records.some((record) => record.id === 'source-contracts')).toBe(true);
     expect(model.evidenceIndex?.claims.some((claim) => claim.id === 'codex-file-change-source')).toBe(true);
+  });
+
+  it('records hidden TUI requests and measures distinct cache counters on successive responses', () => {
+    const start = model.events.find((event) => event.event === 'thread/start');
+    expect(start?.notes).toContain('thread_title');
+    const usage = model.events.find((event) => event.event === 'thread/tokenUsage/updated');
+    expect(usage?.notes).toContain('cacheWriteInputTokens');
+    const samples = captureLines.filter(
+      ({ file, message }) => file === 'tool-exec.jsonl' && message.method === 'thread/tokenUsage/updated',
+    );
+    const first = { inputTokens: 12, cachedInputTokens: 4, cacheWriteInputTokens: 3 };
+    expect(samples.map(({ message }) => message.params)).toMatchObject([
+      { tokenUsage: { total: first, last: first } },
+      { tokenUsage: { total: { inputTokens: 24, cachedInputTokens: 8, cacheWriteInputTokens: 6 }, last: first } },
+    ]);
   });
 
   it('accepts every captured payload — the model describes the wire, not the adapter', () => {

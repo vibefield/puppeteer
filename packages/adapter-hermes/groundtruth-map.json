@@ -3,7 +3,7 @@
   "provider": "hermes",
   "adapterPackage": "@vibefield/puppeteer-adapter-hermes",
   "groundTruth": "packages/surface/vendors/hermes/groundtruth.json",
-  "groundTruthSha256": "e3f60d20b27fe08e18c973ac1e98b36ff655becffca058fec08e88a8136e4eb4",
+  "groundTruthSha256": "933f78e52b94b390b41bbbe9594e37f58a55f9b898d78bc623b5094adf3cb69f",
   "semanticEvents": [
     "approval",
     "clarify",
@@ -36,12 +36,12 @@
     "wake.start"
   ],
   "unmapped": {
-    "count": 337,
-    "sha256": "8eb964df9573c60ce102fa2da9c2132d996248c17e9ea67588d0a24a6c743583",
+    "count": 393,
+    "sha256": "5eec27a9dc344bd02aa5f591685d140299573139457371b0c34ab9ca98f33b88",
     "policy": "Not consumed by this adapter version. They remain provider-native ground truth and require explicit review when this lock changes."
   },
   "totals": {
-    "groundTruth": 364,
+    "groundTruth": 420,
     "semantic": 22,
     "observedOrControlled": 5
   }

@@ -6,6 +6,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateInstalledConsoleManifest } from './lib/installed-console-contract.mjs';
 import { verifyRuntimeBundleFiles } from './lib/runtime-bundle-contract.mjs';
+import { reviewedInstalledConsole } from './lib/source-acquisition.mjs';
 
 import { verifyReleaseBundle } from './lib/release-bundle.mjs';
 
@@ -140,19 +141,19 @@ export function acquireAgentArtifacts({ repoRoot = root, vendor, version, artifa
     if (artifactKind === 'installed-console') {
       try {
         const manifest = json(absolute);
+        const policy = reviewedInstalledConsole(upstream.acquisition, {
+          version,
+          sourceReference: manifest.source?.reference,
+        });
         validateInstalledConsoleManifest(manifest, {
           vendor,
           version,
           platform,
           versionOutput,
-          policy: upstream.acquisition.installedConsole,
+          policy,
         });
         if (manifest.runtimeBundle) {
-          verifyRuntimeBundleFiles(
-            manifest.runtimeBundle,
-            dirname(absolute),
-            upstream.acquisition.installedConsole.runtimeBundle,
-          );
+          verifyRuntimeBundleFiles(manifest.runtimeBundle, dirname(absolute), policy.runtimeBundle);
         }
         identity = installedConsoleIdentity(manifest);
       } catch (error) {

@@ -13,7 +13,7 @@
       "channel": "stable",
       "kind": "github-release",
       "url": "https://api.github.com/repos/NousResearch/hermes-agent/releases?per_page=30",
-      "tagPattern": "^v(\\d{4}\\.\\d{1,2}\\.\\d{1,2})$",
+      "tagPattern": "^v(\\d+\\.\\d+\\.\\d+)$",
       "titlePattern": "v(\\d+\\.\\d+\\.\\d+)",
       "prerelease": false,
       "authoritative": true
@@ -39,6 +39,24 @@
         "ui-tui/scripts/build.mjs"
       ],
       "maxExtractedBytes": 1073741824
+    },
+    "archiveOnlyReleases": {
+      "1.0.3": {
+        "tag": "v1.0.3",
+        "sha256": "sha256:96c6c3eabdbde66f184b2af241ad77816d19cb2d634b9c90f99af95a0162986b",
+        "rootFiles": [
+          "pyproject.toml",
+          "uv.lock",
+          "hermes_cli/_launchers.py",
+          "pm/environments.py",
+          "scripts/write_install_stamp.py",
+          "package.json",
+          "pnpm-lock.yaml",
+          "pnpm-workspace.yaml",
+          "ui-tui/package.json",
+          "scripts/build/tui.mjs"
+        ]
+      }
     },
     "installedConsole": {
       "strategy": "python-uv-lock",

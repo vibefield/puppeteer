@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "vendor": "antigravity",
+  "version": "1.5.30",
+  "platform": "linux-x64",
+  "artifactKind": "standalone-executable",
+  "bytes": 344859624,
+  "sourceUrl": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.30/agy_cli_linux_x64.tar.gz",
+  "archiveSha256": "716f4af3c71492cb6b42a71bce39cce7f861c301f6919ba5348c295adb036060",
+  "versionOutput": "1.5.30",
+  "sha256": "54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78"
+}

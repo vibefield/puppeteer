@@ -49,6 +49,61 @@ test('GitHub title patterns extract the product version while retaining the tag'
   assert.equal(release.releaseIdentity.tagName, 'v2026.8.3');
 });
 
+test('Hermes accepts stable semantic version tags after the calendar tags and skips canaries', async () => {
+  const { config } = loadUpstreamConfigs().find(({ config }) => config.vendor === 'hermes');
+  const releases = [
+    {
+      tag_name: 'canary.20261212T065149Z-v1.0.3',
+      name: 'Hermes Agent canary canary.20261212T065149Z-v1.0.3',
+      prerelease: true,
+    },
+    { tag_name: 'v1.0.3', name: 'Hermes Agent v1.0.3' },
+    { tag_name: 'v2026.9.24', name: 'Hermes Agent v0.21.5 (2026.9.24)' },
+  ];
+  const release = await detectRelease(config.detectors[0], () =>
+    response(JSON.stringify(releases), 'application/json'),
+  );
+  assert.equal(release.version, '1.0.3');
+  assert.equal(release.releaseIdentity.tagName, 'v1.0.3');
+  const report = await detectUpstreamAgents({
+    fetchImpl: (url) => response(JSON.stringify(url === config.detectors[0].url ? releases : []), 'application/json'),
+  });
+  const hermes = report.agents.find((agent) => agent.vendor === 'hermes');
+  assert.equal(hermes.workItems.length, config.platforms.length);
+  for (const { acquisition } of hermes.workItems) {
+    assert.equal(acquisition.kind, 'source-archive');
+    assert.ok(acquisition.rootFiles.includes('pnpm-lock.yaml'));
+    assert.equal(acquisition.sha256, config.acquisition.archiveOnlyReleases['1.0.3'].sha256);
+    assert.deepEqual(acquisition.nextArtifact, {
+      kind: 'installed-console',
+      status: 'awaiting-installed-console-policy',
+    });
+  }
+});
+
+test('a conflicting Hermes tag and title cannot advance history or interrupt other release checks', async () => {
+  const state = { schemaVersion: 2, releases: {}, heads: {} };
+  const report = await detectUpstreamAgents({
+    state,
+    fetchImpl(url) {
+      const releases = url.includes('NousResearch/hermes-agent')
+        ? [{ tag_name: 'v1.0.4', name: 'Hermes Agent v1.0.3' }]
+        : [{ tag_name: 'v2.5.1', name: 'v2.5.1' }];
+      return response(JSON.stringify(releases), 'application/json');
+    },
+  });
+  const hermes = report.agents.find((agent) => agent.vendor === 'hermes');
+  assert.equal(hermes.status, 'detector-error');
+  assert.match(hermes.detections[0].error, /source reference differs/);
+  assert.deepEqual(hermes.workItems, []);
+  assert.equal(state.heads.hermes, undefined);
+  assert.equal(state.releases['hermes@1.0.3'], undefined);
+  assert.ok(report.alerts.some(({ vendor, kind }) => vendor === 'hermes' && kind === 'detector-error'));
+  const opencode = report.agents.find((agent) => agent.vendor === 'opencode');
+  assert.equal(opencode.detectedStableVersion, '2.5.1');
+  assert.equal(opencode.workItems.length, opencode.platforms.length);
+});
+
 test('text detectors extract the captured version only', async () => {
   const version = await detectVersion(
     { id: 'stable', kind: 'text', url: 'https://example.invalid/stable', versionPattern: '(\\d+\\.\\d+\\.\\d+)' },

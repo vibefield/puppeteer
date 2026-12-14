@@ -1,7 +1,15 @@
 import type { AgentEvent } from '@vibefield/puppeteer-core';
-import { MAX_KIMI_CORRELATIONS, boundedKimiSetAdd, kimiInputText, kimiOriginKind, kimiNativeTurnId } from './types.js';
+import {
+  MAX_KIMI_CORRELATIONS,
+  boundedKimiSetAdd,
+  kimiInputText,
+  kimiOriginKind,
+  kimiNativeTurnId,
+  kimiString,
+} from './types.js';
 
 interface PendingPrompt {
+  id?: string | undefined;
   text?: string | undefined;
   origin?: string | undefined;
 }
@@ -22,8 +30,19 @@ export class KimiTurnNormalizer {
   }
 
   bufferPrompt(body: Record<string, unknown>): void {
-    this.pendingPrompts.push({ text: kimiInputText(body.input), origin: kimiOriginKind(body.origin) });
+    this.pendingPrompts.push({
+      id: kimiString(body.promptId),
+      text: kimiInputText(body.input),
+      origin: kimiOriginKind(body.origin),
+    });
     if (this.pendingPrompts.length > MAX_KIMI_CORRELATIONS) this.pendingPrompts.shift();
+  }
+
+  // A blocked 2.10.0 prompt has a promptId and turn.prompt but no step.begin or turn.ended.
+  discardPrompt(id: unknown): void {
+    if (typeof id !== 'string' || !id) return;
+    const index = this.pendingPrompts.findIndex((prompt) => prompt.id === id);
+    if (index >= 0) this.pendingPrompts.splice(index, 1);
   }
 
   beginStep(turnId: string): { events: AgentEvent[]; restarted: boolean } {

@@ -1,0 +1,582 @@
+{
+  "surface": "hermes",
+  "surfaceVersion": "1.0.3",
+  "event": "setup_beat",
+  "channel": "tui-gateway",
+  "channels": ["tui-gateway"],
+  "transport": "jsonrpc-request",
+  "direction": "agent-to-client",
+  "trigger": "The onboarding chat's card for one beat; blocks setup_beat until answered (300 s).",
+  "payloadSchema": {
+    "$ref": "#/$defs/SetupBeatRequestParams",
+    "$defs": {
+      "SetupBeatRequestParams": {
+        "additionalProperties": false,
+        "description": "``card`` is the beat's data (``agent/onboarding_flow.py::BEATS``): name, theme, connectors and\nplugins have their own shape; layout, tour and build carry ``options``. ``tool_call_id`` is the\nsetup_beat call the card belongs to: only that transcript row draws it.",
+        "properties": {
+          "beat": {
+            "$ref": "#/$defs/SetupBeat"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SetupNameCard"
+              },
+              {
+                "$ref": "#/$defs/SetupThemeCard"
+              },
+              {
+                "$ref": "#/$defs/SetupOptionsCard"
+              },
+              {
+                "$ref": "#/$defs/SetupConnectorsCard"
+              },
+              {
+                "$ref": "#/$defs/SetupPluginsCard"
+              }
+            ],
+            "title": "Card"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Question"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "tool_call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tool Call Id"
+          }
+        },
+        "required": ["session_id", "beat", "card"],
+        "title": "SetupBeatRequestParams",
+        "type": "object"
+      },
+      "SetupBeat": {
+        "enum": ["name", "theme", "layout", "connectors", "plugins", "tour", "build"],
+        "title": "SetupBeat",
+        "type": "string"
+      },
+      "SetupNameCard": {
+        "additionalProperties": false,
+        "properties": {
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Suggested"
+          }
+        },
+        "title": "SetupNameCard",
+        "type": "object"
+      },
+      "SetupThemeCard": {
+        "additionalProperties": false,
+        "properties": {
+          "picker": {
+            "title": "Picker",
+            "type": "string"
+          }
+        },
+        "required": ["picker"],
+        "title": "SetupThemeCard",
+        "type": "object"
+      },
+      "SetupOptionsCard": {
+        "additionalProperties": false,
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/$defs/SetupOption"
+            },
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": ["options"],
+        "title": "SetupOptionsCard",
+        "type": "object"
+      },
+      "SetupConnectorsCard": {
+        "additionalProperties": false,
+        "properties": {
+          "suggested": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggested",
+            "type": "array"
+          }
+        },
+        "required": ["suggested"],
+        "title": "SetupConnectorsCard",
+        "type": "object"
+      },
+      "SetupPluginsCard": {
+        "additionalProperties": false,
+        "properties": {
+          "plugins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Plugins",
+            "type": "array"
+          }
+        },
+        "required": ["plugins"],
+        "title": "SetupPluginsCard",
+        "type": "object"
+      },
+      "SetupOption": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": ["id", "label"],
+        "title": "SetupOption",
+        "type": "object"
+      }
+    }
+  },
+  "resultSchema": {
+    "$ref": "#/$defs/SetupBeatResult",
+    "$defs": {
+      "SetupBeatResult": {
+        "additionalProperties": false,
+        "description": "``answer`` holds the shown beat's picks; ids must be one of the card's options (the backend\nrejects any other answer). ``said`` is composer text typed while the name card waited: the name.\n``wrote_instead``: the user sent a message instead of answering; the backend ends the turn and the\nclient sends that message as the next one. A response with none of these, or none within 300 s,\ncloses the card unanswered.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SetupNameAnswer"
+              },
+              {
+                "$ref": "#/$defs/SetupThemeAnswer"
+              },
+              {
+                "$ref": "#/$defs/SetupLayoutAnswer"
+              },
+              {
+                "$ref": "#/$defs/SetupConnectorsAnswer"
+              },
+              {
+                "$ref": "#/$defs/SetupPluginsAnswer"
+              },
+              {
+                "$ref": "#/$defs/SetupTourAnswer"
+              },
+              {
+                "$ref": "#/$defs/SetupBuildAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Answer"
+          },
+          "said": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Said"
+          },
+          "wrote_instead": {
+            "default": false,
+            "title": "Wrote Instead",
+            "type": "boolean"
+          }
+        },
+        "title": "SetupBeatResult",
+        "type": "object"
+      },
+      "SetupNameAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": ["name"],
+        "title": "SetupNameAnswer",
+        "type": "object"
+      },
+      "SetupThemeAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Accent"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mode"
+          }
+        },
+        "title": "SetupThemeAnswer",
+        "type": "object"
+      },
+      "SetupLayoutAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "layout": {
+            "title": "Layout",
+            "type": "string"
+          }
+        },
+        "required": ["layout"],
+        "title": "SetupLayoutAnswer",
+        "type": "object"
+      },
+      "SetupConnectorsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "connected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Connected",
+            "type": "array"
+          },
+          "newly_connected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Newly Connected",
+            "type": "array"
+          }
+        },
+        "required": ["connected"],
+        "title": "SetupConnectorsAnswer",
+        "type": "object"
+      },
+      "SetupPluginsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "installed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Installed",
+            "type": "array"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Label"
+          }
+        },
+        "required": ["installed"],
+        "title": "SetupPluginsAnswer",
+        "type": "object"
+      },
+      "SetupTourAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Label"
+          },
+          "tour": {
+            "title": "Tour",
+            "type": "string"
+          }
+        },
+        "required": ["tour"],
+        "title": "SetupTourAnswer",
+        "type": "object"
+      },
+      "SetupBuildAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "build": {
+            "title": "Build",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Label"
+          }
+        },
+        "required": ["build"],
+        "title": "SetupBuildAnswer",
+        "type": "object"
+      }
+    }
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "jsonrpc": {
+        "type": "string",
+        "enum": ["2.0"]
+      },
+      "id": {
+        "type": "string"
+      },
+      "method": {
+        "type": "string",
+        "enum": ["setup_beat"]
+      },
+      "params": {
+        "$ref": "#/$defs/SetupBeatRequestParams"
+      }
+    },
+    "required": ["jsonrpc", "id", "method", "params"],
+    "$defs": {
+      "SetupBeatRequestParams": {
+        "additionalProperties": false,
+        "description": "``card`` is the beat's data (``agent/onboarding_flow.py::BEATS``): name, theme, connectors and\nplugins have their own shape; layout, tour and build carry ``options``. ``tool_call_id`` is the\nsetup_beat call the card belongs to: only that transcript row draws it.",
+        "properties": {
+          "beat": {
+            "$ref": "#/$defs/SetupBeat"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SetupNameCard"
+              },
+              {
+                "$ref": "#/$defs/SetupThemeCard"
+              },
+              {
+                "$ref": "#/$defs/SetupOptionsCard"
+              },
+              {
+                "$ref": "#/$defs/SetupConnectorsCard"
+              },
+              {
+                "$ref": "#/$defs/SetupPluginsCard"
+              }
+            ],
+            "title": "Card"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Question"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "tool_call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tool Call Id"
+          }
+        },
+        "required": ["session_id", "beat", "card"],
+        "title": "SetupBeatRequestParams",
+        "type": "object"
+      },
+      "SetupBeat": {
+        "enum": ["name", "theme", "layout", "connectors", "plugins", "tour", "build"],
+        "title": "SetupBeat",
+        "type": "string"
+      },
+      "SetupNameCard": {
+        "additionalProperties": false,
+        "properties": {
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Suggested"
+          }
+        },
+        "title": "SetupNameCard",
+        "type": "object"
+      },
+      "SetupThemeCard": {
+        "additionalProperties": false,
+        "properties": {
+          "picker": {
+            "title": "Picker",
+            "type": "string"
+          }
+        },
+        "required": ["picker"],
+        "title": "SetupThemeCard",
+        "type": "object"
+      },
+      "SetupOptionsCard": {
+        "additionalProperties": false,
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/$defs/SetupOption"
+            },
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": ["options"],
+        "title": "SetupOptionsCard",
+        "type": "object"
+      },
+      "SetupConnectorsCard": {
+        "additionalProperties": false,
+        "properties": {
+          "suggested": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggested",
+            "type": "array"
+          }
+        },
+        "required": ["suggested"],
+        "title": "SetupConnectorsCard",
+        "type": "object"
+      },
+      "SetupPluginsCard": {
+        "additionalProperties": false,
+        "properties": {
+          "plugins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Plugins",
+            "type": "array"
+          }
+        },
+        "required": ["plugins"],
+        "title": "SetupPluginsCard",
+        "type": "object"
+      },
+      "SetupOption": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": ["id", "label"],
+        "title": "SetupOption",
+        "type": "object"
+      }
+    }
+  },
+  "recordChannel": "tui-gateway",
+  "evidence": {
+    "existence": ["hermes-generated-contract"],
+    "shape": ["hermes-generated-contract"],
+    "result": ["hermes-generated-contract"],
+    "carrier": ["hermes-generated-contract"]
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "result": "exact",
+    "carrier": "structural",
+    "limitations": [
+      "Contract models are enforced at dispatch for unknown params keys only; production logs, rather than rejects, a result or payload that violates its model, so runtime captures remain the occurrence authority.",
+      "OpenModel payloads (additionalProperties true) admit producer-owned fields that the contract does not enumerate.",
+      "Contract declarations establish legal shape and existence, not runtime reachability.",
+      "The carrier is the JSON-RPC frame as the stdio census records it; the census marks its own outbound frames with direction \"client\"."
+    ]
+  },
+  "confidence": "unverified"
+}

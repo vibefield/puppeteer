@@ -17,7 +17,7 @@
         "emit": {
           "channel": "transcript",
           "event": "PLANNER_RESPONSE",
-          "with": { "source": "MODEL", "status": "DONE", "content": "imposter: ok" }
+          "with": { "source": "MODEL", "status": "DONE", "model": "gemini-3.1-pro-low", "input_tokens": 128, "cache_read_tokens": 0, "output_tokens": 32, "content": "imposter: ok" }
         }
       }
     }

@@ -76,7 +76,9 @@ if (
 ) {
   throw new Error('retained Hermes source reference drifted from the census pin');
 }
-if (versionOutput !== `Hermes Agent v${VERSION} (${RELEASE_DATE})`) throw new Error(`unexpected ${versionOutput}`);
+if (versionOutput !== `Hermes Agent v${VERSION} (${RELEASE_DATE}) · upstream ${SOURCE_REVISION.slice(0, 8)}`) {
+  throw new Error(`unexpected ${versionOutput}`);
+}
 for (const scenario of SCENARIOS) {
   const metadata = readJson(join(capturesRoot, scenario, 'capture.json'));
   if (metadata.schemaVersion !== 2 || metadata.representation !== 'type-preserving-redaction') {
@@ -372,7 +374,10 @@ const toolCompleteRefinements = workspaceMutation.singlePathTools.map(({ name, p
 }));
 const eventNotes = {
   'thinking.delta': 'UI spinner text, not model reasoning; an empty text clears the spinner.',
-  'reasoning.available': 'In these captures this echoed the assistant text.',
+  'message.start':
+    'A native turn_id also identifies replayed starts of the same turn (tui_gateway/stream_segments.py).',
+  'message.delta':
+    'The turn_id, segment and UTF-16 offset identify re-sent chunks. A null text marks a segment boundary.',
   'tool.complete':
     'inline_diff is an ANSI-rendered, bounded preview (presentation text that may omit files or lines), not a raw unified patch.',
   'request.cancel': 'Withdraws one server→client request (timeout, interrupt, session close, or shutdown).',
@@ -462,7 +467,7 @@ writeJson(join(modelRoot, 'manifest.json'), {
   asmVersion: 3,
   vendor: 'hermes',
   vendorVersion: VERSION,
-  generatedAt: '2026-11-03',
+  generatedAt: artifactProbe.probedAt.slice(0, 10),
   source: `Upstream-generated OpenRPC gateway contract and VALID_HOOKS of the exact ${RELEASE_TAG} source revision, joined to isolated-home type-preserving stdio tui_gateway runtime evidence.`,
   evidence: 'evidence.json',
 });
@@ -472,7 +477,8 @@ writeJson(join(modelRoot, 'detection.json'), {
   envVar: 'PUPPETEER_HERMES_BIN',
   versionFlag: '--version',
   versionOutput,
-  versionPattern: '^Hermes Agent v(\\d+\\.\\d+\\.\\d+) \\((\\d{4}\\.\\d{1,2}\\.\\d{1,2})\\)$',
+  versionPattern:
+    '^Hermes Agent v(\\d+\\.\\d+\\.\\d+) \\((\\d{4}\\.\\d{1,2}\\.\\d{1,2})\\)(?: · upstream [0-9a-f]{8,12})?$',
   helpFlag: '--help',
   isolatedHomeEnv: 'HERMES_HOME',
   probedFlags: Object.fromEntries(
@@ -571,8 +577,7 @@ writeJson(join(modelRoot, 'behavior.json'), {
     node('session-title', 'session.title', 'session', 6),
     node('thinking-delta', 'thinking.delta', 'turn', 6),
     node('message-delta', 'message.delta', 'turn', 7),
-    node('reasoning-available', 'reasoning.available', 'turn', 8),
-    node('session-usage', 'session.usage', 'turn', 9),
+    node('session-usage', 'session.usage', 'turn', 8),
     node('message-complete', 'message.complete', 'turn', 10, { match: { status: 'complete' } }),
     node('message-interrupted', 'message.complete', 'turn', 10, { match: { status: 'interrupted' } }),
     node('session-interrupt', 'session.interrupt', 'turn', 8),
@@ -610,6 +615,8 @@ writeJson(join(modelRoot, 'behavior.json'), {
     relation('thinking-delta', 'tool-generating', 'conditional', 'tool call'),
     relation('tool-generating', 'tool-start'),
     relation('tool-start', 'hook-pre-tool', 'async'),
+    relation('tool-start', 'session-usage', 'conditional', 'intermediate usage sample'),
+    relation('session-usage', 'tool-complete', 'conditional'),
     relation('tool-start', 'tool-complete', 'conditional', 'no approval'),
     relation('tool-start', 'approval-request', 'conditional', 'dangerous command'),
     relation('approval-request', 'hook-pre-approval', 'async'),
@@ -617,11 +624,8 @@ writeJson(join(modelRoot, 'behavior.json'), {
     relation('approval-request', 'tool-complete', 'sequence', 'client response'),
     relation('tool-complete', 'hook-post-tool', 'async'),
     relation('tool-complete', 'message-delta', 'conditional', 'follow-up model call'),
-    relation('message-delta', 'reasoning-available', 'conditional'),
+    relation('message-delta', 'message-complete', 'conditional', 'completed reply'),
     relation('message-delta', 'session-interrupt', 'conditional', 'barge-in'),
-    relation('reasoning-available', 'session-usage', 'conditional'),
-    relation('session-usage', 'message-complete'),
-    relation('reasoning-available', 'message-complete'),
     relation('session-interrupt', 'message-interrupted'),
     relation('hook-pre-api', 'hook-post-api', 'conditional', 'provider finished'),
     relation('hook-post-api', 'hook-post-llm', 'conditional'),
@@ -631,7 +635,7 @@ writeJson(join(modelRoot, 'behavior.json'), {
   ],
 });
 
-for (const nodeEvent of ['client.capabilities', 'session.title', 'session.usage', 'approval']) {
+for (const nodeEvent of ['client.capabilities', 'session.title', 'session.usage', 'message.delta', 'approval']) {
   if (
     !observed.has(`method:${nodeEvent}`) &&
     !observed.has(`event:${nodeEvent}`) &&
@@ -743,12 +747,14 @@ writeJson(join(modelRoot, 'evidence.json'), {
       confidence: 'unverified',
       record: 'exact-source-surface',
       sourceReference: 0,
-      notes: 'Digest-pinned VALID_HOOKS, hook envelopes, hook result handling, and the inline-diff preview projection.',
+      notes:
+        'Digest-pinned VALID_HOOKS, hook envelopes, hook results, stream segment identity, the managed Python launcher and inline-diff preview projection.',
     },
   ],
   limitations: [
     `Only ${PLATFORM} executed the source-revision checkout, in an unattested survey environment (Python ${artifactProbe.probeEnvironment?.pythonVersion ?? 'unknown'}, not the reviewed recipe's pinned toolchain). Other platforms are declared execution environments.`,
     'Turn captures are stdio tui_gateway, not a live hermes --tui PTY with a Node viewer attached.',
+    'The protected 0.21 acquisition recipe cannot reconstruct the 1.0 pnpm workspace or installation stamp. Four-platform verification is outstanding.',
     'Plugin hooks and outbound webhooks required the census sidecar. Default tui_gateway.entry does not register them.',
     'Hook payload schemas are sampled from the census; unencountered hooks have no payload schema.',
     'state.db was used for resume identity but was not snapshotted as a live event carrier.',

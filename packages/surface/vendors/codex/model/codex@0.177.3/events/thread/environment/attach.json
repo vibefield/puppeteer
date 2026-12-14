@@ -1,0 +1,123 @@
+{
+  "surface": "codex",
+  "surfaceVersion": "0.177.3",
+  "event": "thread/environment/attach",
+  "channel": "appserver",
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "trigger": "Add a prepared environment to a thread with an active turn (stdio host only).",
+  "payloadSchema": {
+    "additionalProperties": false,
+    "description": "Add a prepared environment to a thread during the specified active turn.",
+    "properties": {
+      "cwd": {
+        "$ref": "#/$defs/LegacyAppPathString"
+      },
+      "environmentId": {
+        "type": "string"
+      },
+      "threadId": {
+        "type": "string"
+      },
+      "turnId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "cwd",
+      "environmentId",
+      "threadId",
+      "turnId"
+    ],
+    "type": "object",
+    "$defs": {
+      "LegacyAppPathString": {
+        "type": "string"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "recordSchema": {
+    "description": "Add a prepared environment to a thread with an active turn (stdio host only).",
+    "properties": {
+      "id": {
+        "$ref": "#/$defs/RequestId"
+      },
+      "method": {
+        "enum": [
+          "thread/environment/attach"
+        ],
+        "title": "Thread/environment/attachRequestMethod",
+        "type": "string"
+      },
+      "params": {
+        "$ref": "#/$defs/ThreadEnvironmentAttachParams"
+      }
+    },
+    "required": [
+      "id",
+      "method",
+      "params"
+    ],
+    "title": "Thread/environment/attachRequest",
+    "type": "object",
+    "$defs": {
+      "RequestId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "type": "integer"
+          }
+        ]
+      },
+      "ThreadEnvironmentAttachParams": {
+        "additionalProperties": false,
+        "description": "Add a prepared environment to a thread during the specified active turn.",
+        "properties": {
+          "cwd": {
+            "$ref": "#/$defs/LegacyAppPathString"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "threadId": {
+            "type": "string"
+          },
+          "turnId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cwd",
+          "environmentId",
+          "threadId",
+          "turnId"
+        ],
+        "type": "object"
+      },
+      "LegacyAppPathString": {
+        "type": "string"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "carrier": "exact"
+  },
+  "evidence": {
+    "existence": [
+      "codex-generated-schema"
+    ],
+    "shape": [
+      "codex-generated-schema"
+    ],
+    "carrier": [
+      "codex-generated-schema"
+    ]
+  },
+  "confidence": "unverified"
+}

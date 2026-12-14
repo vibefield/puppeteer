@@ -1,0 +1,16 @@
+{
+  "vendor": "opencode",
+  "version": "2.5.1",
+  "platform": "linux-x64",
+  "sha256": "68a16c6e3c1ee6d1872bfdc8d5f42aeedfed863cfff3fc4a69e895678d9e025b",
+  "capturedAt": "2026-12-12T19:29:17.660Z",
+  "sourceUrl": "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-2.5.1.tgz",
+  "tarballSha256": "1619d2272a1431b2fe3404a630d916b358979af24de908b1edf01048f849e308",
+  "integrity": "sha512-U0NG5ofVscMnoZoDas9NUfZ+6dDc26Tm1yhBBpcR2LioteLzy4dyKjxYVFTFjS0UinqiKLn0iJfbDzG4XUONjg==",
+  "sourceTag": "v2.5.1",
+  "sourceRevision": "d98c6c183c72d0f9aa66108721b2a27c04936df2",
+  "openapi": {
+    "source": "GET /openapi.json",
+    "sha256": "19a8678aa9381ea8d4833e9d1cea05740a693eb0c279abf9043689883782f904"
+  }
+}

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { access } from 'node:fs/promises';
 import type { AgentAdapterBinding, AgentEvent, AgentTuiSessionOptions, TerminalSpec } from '@vibefield/puppeteer-core';
+import type { AntigravityNativeInvocationOptions } from './launch/native-invocation.js';
 import { resolveAntigravityExecutable } from './detection.js';
 import { antigravityCapabilitiesBatch, antigravityObservationDegradedBatch } from './normalization/monitor.js';
 import { createAntigravitySessionObserver } from './observation/session-observer.js';
@@ -12,19 +13,7 @@ import {
 } from './observation/session-store.js';
 import { AntigravityEventSource } from './services/event-source.js';
 import { AntigravityPromptService } from './services/prompt.js';
-export interface CreateAntigravityTuiSessionOptions extends AgentTuiSessionOptions {
-  executable?: string | undefined;
-  env?: Record<string, string> | undefined;
-  antigravityHome?: string | undefined;
-  dataRoot?: string | undefined;
-  model?: string | undefined;
-  effort?: 'low' | 'medium' | 'high' | undefined;
-  mode?: 'default' | 'accept-edits' | 'plan' | undefined;
-  skipPermissions?: boolean | undefined;
-  sandbox?: boolean | undefined;
-  agent?: string | undefined;
-  project?: string | undefined;
-  addDirs?: string[] | undefined;
+export interface CreateAntigravityTuiSessionOptions extends AgentTuiSessionOptions, AntigravityNativeInvocationOptions {
   /**
    * The run owns its data root: a managed profile's, which only its runs write (the provider sets it when the
    * profile binds an environment of its own). A fresh run there binds the one new transcript typed into even when no
@@ -149,8 +138,8 @@ export async function prepareAntigravityTuiSession(
           { source: 'runtime', confidence: 'authoritative' },
         );
       };
-      // The journal, not the launch, proves which contract applies: a 1.4.12
-      // record re-announces the capabilities under that contract.
+      // A journal record can prove a newer contract. Re-announce its capabilities
+      // when a planner response or correlated command result establishes it.
       const unsubscribeShape = observer.onJournalShape((shape) => {
         const nativeSessionId = observer.sessionId();
         if (!nativeSessionId) return;

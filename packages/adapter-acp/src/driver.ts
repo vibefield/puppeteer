@@ -19,15 +19,13 @@ import {
 import type { AdapterMonitorObservationBatch } from '@vibefield/puppeteer-core/monitor-spi';
 import { PROTOCOL_VERSION } from '@agentclientprotocol/sdk';
 import type {
-  Agent,
-  Client,
   ClientCapabilities,
   CreateElicitationResponse,
   SessionConfigOption,
   SessionModeState,
   SessionNotification,
 } from '@agentclientprotocol/sdk';
-import type { AcpAgentConnection, AcpConnector } from './transport/connection.js';
+import type { AcpClient, AcpAgentConnection, AcpConnector } from './transport/connection.js';
 import { AcpMonitorEvidence } from './normalization/monitor.js';
 import { acpModelIdentity } from './normalization/model.js';
 import { AcpNotificationNormalizer } from './normalization/pipeline.js';
@@ -76,7 +74,7 @@ export interface CreateAcpSessionOptions extends AgentRunBriefing {
   unhandledApproval?: AcpUnhandledApprovalPolicy | undefined;
   /** With `unhandledApproval: 'defer'`: the agent's own resolution evidence. */
   deferredApprovalEvidence?: AcpDeferredApprovalEvidence | undefined;
-  /** Answer ACP's experimental structured elicitation request. */
+  /** Answer ACP's structured elicitation request. */
   onElicitation?:
     ((request: AcpElicitationRequest) => CreateElicitationResponse | Promise<CreateElicitationResponse>) | undefined;
   /** Agent-specific ACP extension notifications that have stable semantics. */
@@ -163,7 +161,7 @@ export async function createAcpSession(options: CreateAcpSessionOptions): Promis
 
   emitMonitorBatch(monitorEvidence.capabilitiesBatch(new Date().toISOString()));
 
-  const buildClient = (_agent: Agent): Client => ({
+  const buildClient = (): AcpClient => ({
     sessionUpdate(params: SessionNotification): void {
       const observedAt = new Date().toISOString();
       emitMonitorBatch(monitorEvidence.sessionUpdateBatch(params, observedAt, bootstrapping ? 'bootstrap' : 'live'));

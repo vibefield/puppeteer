@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /** Download reviewed upstream artifact URLs; never execute the downloaded bytes. */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { materializeReleaseBundle, validateReleaseBundlePolicy } from './lib/release-bundle.mjs';
+import { resolveSourceAcquisition } from './lib/source-acquisition.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -24,10 +26,15 @@ export function resolveArtifactDownload(config, platform, version, { tag } = {})
   if (!/^\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.-]+)?$/.test(version ?? '')) throw new Error('invalid version');
   if (!(config.platforms ?? []).includes(platform)) throw new Error(`unsupported platform ${platform}`);
   const sourceArchive = config.acquisition?.strategy === 'source-revision';
-  const artifact = sourceArchive ? config.acquisition.sourceArchive : config.acquisition?.artifacts?.[platform];
+  const artifact = sourceArchive
+    ? resolveSourceAcquisition(config.acquisition, { version, sourceReference: tag }).sourceArchive
+    : config.acquisition?.artifacts?.[platform];
   if (!artifact) throw new Error(`unsupported platform ${platform}`);
   if (artifact.bundle) validateReleaseBundlePolicy(artifact.bundle, artifact.format);
-  const urls = artifact.urls.map((template) => {
+  // A new release line can move to a different registry package (OpenCode 2).
+  // Use only the selected line's URLs, never fall back across package identities.
+  const templates = artifact.urlsByMajor?.[version.split('.')[0]] ?? artifact.urls;
+  const urls = templates.map((template) => {
     if (template.includes('${tag}') && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(tag ?? '')) {
       throw new Error('a normalized release tag is required');
     }
@@ -247,6 +254,9 @@ export async function downloadAgentArtifact({
   const destination = safePath(repoRoot, output);
   mkdirSync(dirname(destination), { recursive: true });
   const downloaded = await fetchArtifact(spec, fetchImpl);
+  if (spec.sha256 && `sha256:${createHash('sha256').update(downloaded.bytes).digest('hex')}` !== spec.sha256) {
+    throw new Error('source archive SHA-256 differs from its reviewed release');
+  }
   if (spec.artifactKind === 'release-bundle') {
     const archiveRoot = inspectSourceArchive(
       downloaded.bytes,

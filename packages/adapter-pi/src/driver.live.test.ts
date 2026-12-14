@@ -30,7 +30,7 @@ describe.runIf(process.env.PI_LIVE === '1')('Pi adapter through the real native 
     let session: Awaited<ReturnType<typeof createPiTuiSession>> | undefined;
     let projection: ReturnType<typeof projectAgentEvents> | undefined;
     try {
-      expect(await detectPiInstallation(executable, { env })).toMatchObject({ exactTarget: true, version: '1.5.0' });
+      expect(await detectPiInstallation(executable, { env })).toMatchObject({ exactTarget: true, version: '1.10.0' });
       session = await createPiTuiSession({
         cwd,
         host,

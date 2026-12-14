@@ -3,8 +3,8 @@
   "manifest": {
     "asmVersion": 3,
     "vendor": "pi",
-    "vendorVersion": "1.5.0",
-    "generatedAt": "2026-11-03",
+    "vendorVersion": "1.10.0",
+    "generatedAt": "2026-12-12",
     "source": "Complete Rosetta rosetta-groundtruth/1 stream inventory plus type-preserving controlled native session journals.",
     "evidence": "evidence.json"
   },
@@ -14,7 +14,7 @@
     ],
     "envVar": "PUPPETEER_PI_BIN",
     "versionFlag": "--version",
-    "versionOutput": "1.5.0",
+    "versionOutput": "1.10.0",
     "versionPattern": "^(?:[^0-9]*[vV]?)?(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?).*$",
     "helpFlag": "--help",
     "dataRoot": "~/.pi",
@@ -22,6 +22,7 @@
       "resume": "--session",
       "sessionId": "--session-id",
       "sessionDirectory": "--session-dir",
+      "agentDirectory": "--agent-dir",
       "provider": "--provider",
       "model": "--model",
       "effort": "--thinking",
@@ -174,129 +175,59 @@
   "evidenceIndex": {
     "evidenceVersion": 2,
     "vendor": "pi",
-    "vendorVersion": "1.5.0",
+    "vendorVersion": "1.10.0",
     "artifacts": [
       {
-        "id": "pi-1.5.0-rosetta-fixture-corpus",
+        "id": "pi-1.10.0-rosetta-fixture-corpus",
         "kind": "controlled-fixture-corpus",
-        "versionOutput": "1.5.0",
+        "versionOutput": "1.10.0",
         "platform": "linux-x64",
-        "capturedAt": "2026-11-03T19:35:32Z",
+        "capturedAt": "2026-12-12T19:28:30.745Z",
         "integrity": {
           "status": "verified",
-          "sha256": "sha256:c5e26f710e3758b4c563d0af16ce28c722943d99616b8432a6be295f3ef2da3a"
+          "sha256": "sha256:0e253092fecb72b4a27d8674507fccd84abd46c3b18dc7b1d51c5d187f0d6a83"
         }
       },
       {
-        "id": "pi-1.5.0-darwin-arm64",
-        "platform": "darwin-arm64",
-        "channel": "stable",
-        "artifactKind": "release-bundle",
-        "acquiredAt": "2026-11-04T06:17:06.317Z",
-        "versionOutput": "1.5.0",
-        "sourceUrl": "https://github.com/earendil-works/pi/releases/download/v1.5.0/pi-darwin-arm64.tar.gz",
-        "acquisitionKey": "pi@1.5.0@darwin-arm64@sha256:f6f3109fe100f7a72e9d7fd65c22c527771eb44c72f42fe02c9fe8391c0f3c4e",
-        "identity": {
-          "archiveSha256": "sha256:a9bf0d82d58d2a7d337f4ae4171b5fc9ebffe42509527a831364c4b65adf2cdf",
-          "treeSha256": "sha256:bf7123b0422a36399c503d2a6e47cd1aa686eb66e7f86c58495f5d9856561bd4",
-          "entrySha256": "sha256:9fa16dd5c093aaa74a17ccd8c10e337addcbe08e6f21797ef6de8006017addd8",
-          "entry": "pi"
-        },
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:f6f3109fe100f7a72e9d7fd65c22c527771eb44c72f42fe02c9fe8391c0f3c4e"
-        }
-      },
-      {
-        "id": "pi-1.5.0-darwin-x64",
-        "platform": "darwin-x64",
-        "channel": "stable",
-        "artifactKind": "release-bundle",
-        "acquiredAt": "2026-11-04T06:17:06.498Z",
-        "versionOutput": "1.5.0",
-        "sourceUrl": "https://github.com/earendil-works/pi/releases/download/v1.5.0/pi-darwin-x64.tar.gz",
-        "acquisitionKey": "pi@1.5.0@darwin-x64@sha256:6c3615bf1855efc350c86861565bc02e7cf1dbdce49224fa84b27e5a2666881e",
-        "identity": {
-          "archiveSha256": "sha256:f41b26cd9a1754abe259e05a421fb33b00936779cb0783c893a6389d1bd2ee0d",
-          "treeSha256": "sha256:77a2a93920d392c766228d447be57a3457f81744b8af0c9304863adb58a9cba2",
-          "entrySha256": "sha256:b36706f3ed105a7d027b749bbcf59a6b70ad6aa87ccb08a9091578c854201e15",
-          "entry": "pi"
-        },
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:6c3615bf1855efc350c86861565bc02e7cf1dbdce49224fa84b27e5a2666881e"
-        }
-      },
-      {
-        "id": "pi-1.5.0-linux-x64",
+        "id": "pi-1.10.0-linux-x64",
         "artifactKind": "release-bundle",
         "platform": "linux-x64",
-        "versionOutput": "1.5.0",
+        "versionOutput": "1.10.0",
         "integrity": {
           "status": "verified",
-          "sha256": "sha256:3262e81938a6dfbaa1cc65eb87cda26dfb0b9b3ffce69f5d88e512d827b9f57d"
-        },
-        "channel": "stable",
-        "acquiredAt": "2026-11-04T06:17:06.696Z",
-        "sourceUrl": "https://github.com/earendil-works/pi/releases/download/v1.5.0/pi-linux-x64.tar.gz",
-        "acquisitionKey": "pi@1.5.0@linux-x64@sha256:3262e81938a6dfbaa1cc65eb87cda26dfb0b9b3ffce69f5d88e512d827b9f57d",
-        "identity": {
-          "archiveSha256": "sha256:df870ba0e344cb7b3358d8d8f19397b8b8d225a8669784736ad68a5c2169d53b",
-          "treeSha256": "sha256:fea0cce0f7b74b3686d205d1285e145d1b8b6ce5f2d9877f9001042a20cd3d62",
-          "entrySha256": "sha256:61a84400938da652ed69aac9c1ad2ca23af3c9bd8cc2f46ce571ed84ae6a35e5",
-          "entry": "pi"
-        }
-      },
-      {
-        "id": "pi-1.5.0-windows-x64",
-        "platform": "windows-x64",
-        "channel": "stable",
-        "artifactKind": "release-bundle",
-        "acquiredAt": "2026-11-04T06:17:06.909Z",
-        "versionOutput": "1.5.0",
-        "sourceUrl": "https://github.com/earendil-works/pi/releases/download/v1.5.0/pi-windows-x64.zip",
-        "acquisitionKey": "pi@1.5.0@windows-x64@sha256:bb4033903fa668f6c676a430921d0683e78b167775fa9353bbf2db0707c4a8c9",
-        "identity": {
-          "archiveSha256": "sha256:12d58a70e80b16ba9f764950b7a42bdeb07959495c0db68396cf2988c0b71af3",
-          "treeSha256": "sha256:7039a60f518b2aae722282b04c3c964e71eee898f1c3e3b304de77e38f3d7e0a",
-          "entrySha256": "sha256:4051be4025130cb53dea11115df7f1905104af3dbc574af7dd75ddd76e4b0ae2",
-          "entry": "pi.exe"
-        },
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:bb4033903fa668f6c676a430921d0683e78b167775fa9353bbf2db0707c4a8c9"
+          "sha256": "sha256:a23d297234e5c096c6d740b5e5288838ffef1edcd140ae750516037fd43fc390"
         }
       }
     ],
     "sourceReferences": [
       {
         "repository": "https://github.com/earendil-works/pi",
-        "revision": "v1.5.0",
+        "revision": "v1.10.0",
         "relation": "exact-release"
       }
     ],
     "records": [
       {
         "id": "pi-captures",
-        "path": "packages/surface/vendors/pi/captures/pi@1.5.0",
+        "path": "packages/surface/vendors/pi/captures/pi@1.10.0",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "c19e52bb5212fb97d1320c41b4ab7b60890588affe0ba73efd0f384226c6d885"
+        "sha256": "543cdd19dbef390ba18684be786996c1f257107d4d00b76fcb1e8b4095506c64"
       },
       {
         "id": "pi-references",
-        "path": "packages/surface/vendors/pi/references/pi@1.5.0",
+        "path": "packages/surface/vendors/pi/references/pi@1.10.0",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "94b46688d1cbd2b3c70b575c8d9333d66bea48abc7b2299fe9927c56e2780a93"
+        "sha256": "0a23c75f820adcf0a807b840d4fc13f17e2369cf92a6b22b952cb597e953803f"
       },
       {
         "id": "agent-surface-model",
         "kind": "model-tree",
-        "path": "packages/surface/vendors/pi/model/pi@1.5.0",
+        "path": "packages/surface/vendors/pi/model/pi@1.10.0",
         "exclude": [
           "evidence.json"
         ],
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "9c7f8b2bd3c8277225efabfb15ab843055e6f13d6e7eed78c796b29e38f3aad1"
+        "sha256": "efbd7cbb55875d0daea3dd4a4e6a8e6608ff2beb7ac67fd430b1ac657befadda"
       }
     ],
     "claims": [
@@ -305,10 +236,10 @@
         "kind": "runtime-capture",
         "confidence": "verified-headless",
         "record": "pi-captures",
-        "artifact": "pi-1.5.0-linux-x64",
+        "artifact": "pi-1.10.0-linux-x64",
         "platform": "linux-x64",
         "harness": "pi/census/release.py with pinned Rosetta mock-provider scenarios",
-        "capturedAt": "2026-11-04T06:20:53.380244+00:00",
+        "capturedAt": "2026-12-12T19:28:30.745764+00:00",
         "notes": "Type-preserving journals from the complete official release bundle, captured with the pinned Rosetta loopback scenarios in Docker with no external network. Source and observed-schema claims retain their original Rosetta corpus identity."
       },
       {
@@ -316,28 +247,28 @@
         "kind": "generated-schema",
         "confidence": "verified-headless",
         "record": "pi-references",
-        "artifact": "pi-1.5.0-rosetta-fixture-corpus",
+        "artifact": "pi-1.10.0-rosetta-fixture-corpus",
         "sourceReference": 0,
         "platform": "linux-x64",
         "harness": "rosetta controlled mock-provider farm",
-        "capturedAt": "2026-11-03T19:35:32Z",
-        "notes": "Digest-pinned Rosetta record inventory whose occurrence count is non-zero. It proves occurrence; it proves retained shape only for records classified as fixture or observed rather than writer evidence. Counts and shapes come from the 1.5.0 writer and fixture sources only, not from the cumulative multi-release inventory."
+        "capturedAt": "2026-12-12T19:28:30.745Z",
+        "notes": "Digest-pinned Rosetta record inventory whose occurrence count is non-zero. It proves occurrence; it proves retained shape only for records classified as fixture or observed rather than writer evidence. Counts and shapes come from the 1.10.0 writer and fixture sources only, not from the cumulative multi-release inventory."
       },
       {
         "id": "pi-rosetta-contract",
         "kind": "generated-schema",
         "confidence": "unverified",
         "record": "pi-references",
-        "artifact": "pi-1.5.0-rosetta-fixture-corpus",
+        "artifact": "pi-1.10.0-rosetta-fixture-corpus",
         "sourceReference": 0,
-        "notes": "Digest-pinned complete Rosetta stream/shape inventory for pi@1.5.0; writer-only and zero-occurrence records establish a reviewable contract lead, not runtime occurrence."
+        "notes": "Digest-pinned complete Rosetta stream/shape inventory for pi@1.10.0; writer-only and zero-occurrence records establish a reviewable contract lead, not runtime occurrence."
       }
     ]
   },
   "events": [
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "agents-md:artifact",
       "nativeName": "agent/AGENTS.md",
       "channel": "agents-md",
@@ -359,7 +290,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "append-system-md:artifact",
       "nativeName": "agent/APPEND_SYSTEM.md",
       "channel": "append-system-md",
@@ -381,7 +312,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "auth:artifact",
       "nativeName": "agent/auth.json",
       "channel": "auth",
@@ -403,7 +334,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "bin:artifact",
       "nativeName": "agent/bin/**/*",
       "channel": "bin",
@@ -425,7 +356,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "branch_summary",
       "channel": "session",
       "channels": [
@@ -478,6 +409,9 @@
                   },
                   "total": {
                     "type": "number"
+                  },
+                  "totalFromProvider": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -488,6 +422,9 @@
                   "total"
                 ],
                 "additionalProperties": true
+              },
+              "imageOutput": {
+                "type": "number"
               },
               "input": {
                 "type": "number"
@@ -583,6 +520,9 @@
                   },
                   "total": {
                     "type": "number"
+                  },
+                  "totalFromProvider": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -593,6 +533,9 @@
                   "total"
                 ],
                 "additionalProperties": true
+              },
+              "imageOutput": {
+                "type": "number"
               },
               "input": {
                 "type": "number"
@@ -647,11 +590,11 @@
         ]
       },
       "confidence": "unverified",
-      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "compaction",
       "channel": "session",
       "channels": [
@@ -725,6 +668,9 @@
                     "type": "string"
                   },
                   "docs": {
+                    "type": "string"
+                  },
+                  "model": {
                     "type": "string"
                   },
                   "preamble": {
@@ -1081,6 +1027,9 @@
                   "total"
                 ],
                 "additionalProperties": true
+              },
+              "imageOutput": {
+                "type": "number"
               },
               "input": {
                 "type": "number"
@@ -1194,6 +1143,9 @@
                   "docs": {
                     "type": "string"
                   },
+                  "model": {
+                    "type": "string"
+                  },
                   "preamble": {
                     "type": "string"
                   },
@@ -1555,6 +1507,9 @@
                 ],
                 "additionalProperties": true
               },
+              "imageOutput": {
+                "type": "number"
+              },
               "input": {
                 "type": "number"
               },
@@ -1609,12 +1564,12 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/pi@1.5.0/compaction/events.jsonl",
-      "notes": "agent/sessions/*/*.jsonl; 1 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "fixture": "captures/pi@1.10.0/compaction/events.jsonl",
+      "notes": "agent/sessions/*/*.jsonl; 1 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "context_edit",
       "channel": "session",
       "channels": [
@@ -1840,11 +1795,11 @@
         ]
       },
       "confidence": "unverified",
-      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "custom",
       "channel": "session",
       "channels": [
@@ -1926,11 +1881,11 @@
         ]
       },
       "confidence": "unverified",
-      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "custom_message",
       "channel": "session",
       "channels": [
@@ -2140,11 +2095,11 @@
         ]
       },
       "confidence": "unverified",
-      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "debug-log:artifact",
       "nativeName": "agent/pi-debug.log",
       "channel": "debug-log",
@@ -2166,7 +2121,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "extensions:artifact",
       "nativeName": "agent/extensions/**/*",
       "channel": "extensions",
@@ -2188,7 +2143,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:agent_end",
       "nativeName": "agent_end",
       "channel": "farm:headless-stdout",
@@ -2213,9 +2168,6 @@
                 },
                 "content": {
                   "anyOf": [
-                    {
-                      "type": "string"
-                    },
                     {
                       "type": "array",
                       "items": {
@@ -2255,6 +2207,9 @@
                         ],
                         "additionalProperties": true
                       }
+                    },
+                    {
+                      "type": "string"
                     }
                   ]
                 },
@@ -2663,8 +2618,7 @@
                         "cacheWrite",
                         "input",
                         "output",
-                        "total",
-                        "totalFromProvider"
+                        "total"
                       ],
                       "additionalProperties": true
                     },
@@ -2728,9 +2682,6 @@
                 "content": {
                   "anyOf": [
                     {
-                      "type": "string"
-                    },
-                    {
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -2769,6 +2720,9 @@
                         ],
                         "additionalProperties": true
                       }
+                    },
+                    {
+                      "type": "string"
                     }
                   ]
                 },
@@ -3177,8 +3131,7 @@
                         "cacheWrite",
                         "input",
                         "output",
-                        "total",
-                        "totalFromProvider"
+                        "total"
                       ],
                       "additionalProperties": true
                     },
@@ -3241,21 +3194,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 11 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:agent_settled",
       "nativeName": "agent_settled",
       "channel": "farm:headless-stdout",
@@ -3271,9 +3224,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "aborted"
-        ],
+        "required": [],
         "additionalProperties": true
       },
       "recordSchema": {
@@ -3290,7 +3241,6 @@
           }
         },
         "required": [
-          "aborted",
           "type"
         ],
         "additionalProperties": true
@@ -3304,21 +3254,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 11 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:agent_start",
       "nativeName": "agent_start",
       "channel": "farm:headless-stdout",
@@ -3357,21 +3307,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 11 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:compaction_end",
       "nativeName": "compaction_end",
       "channel": "farm:headless-stdout",
@@ -3459,8 +3409,7 @@
                       "cacheWrite",
                       "input",
                       "output",
-                      "total",
-                      "totalFromProvider"
+                      "total"
                     ],
                     "additionalProperties": true
                   },
@@ -3590,8 +3539,7 @@
                       "cacheWrite",
                       "input",
                       "output",
-                      "total",
-                      "totalFromProvider"
+                      "total"
                     ],
                     "additionalProperties": true
                   },
@@ -3658,21 +3606,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 1 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:compaction_start",
       "nativeName": "compaction_start",
       "channel": "farm:headless-stdout",
@@ -3727,21 +3675,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 1 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:message_end",
       "nativeName": "message_end",
       "channel": "farm:headless-stdout",
@@ -3764,9 +3712,6 @@
               },
               "content": {
                 "anyOf": [
-                  {
-                    "type": "string"
-                  },
                   {
                     "type": "array",
                     "items": {
@@ -3806,6 +3751,9 @@
                       ],
                       "additionalProperties": true
                     }
+                  },
+                  {
+                    "type": "string"
                   }
                 ]
               },
@@ -4214,8 +4162,7 @@
                       "cacheWrite",
                       "input",
                       "output",
-                      "total",
-                      "totalFromProvider"
+                      "total"
                     ],
                     "additionalProperties": true
                   },
@@ -4272,9 +4219,6 @@
               "content": {
                 "anyOf": [
                   {
-                    "type": "string"
-                  },
-                  {
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -4313,6 +4257,9 @@
                       ],
                       "additionalProperties": true
                     }
+                  },
+                  {
+                    "type": "string"
                   }
                 ]
               },
@@ -4721,8 +4668,7 @@
                       "cacheWrite",
                       "input",
                       "output",
-                      "total",
-                      "totalFromProvider"
+                      "total"
                     ],
                     "additionalProperties": true
                   },
@@ -4780,21 +4726,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 33 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:message_start",
       "nativeName": "message_start",
       "channel": "farm:headless-stdout",
@@ -4817,9 +4763,6 @@
               },
               "content": {
                 "anyOf": [
-                  {
-                    "type": "string"
-                  },
                   {
                     "type": "array",
                     "items": {
@@ -4859,6 +4802,9 @@
                       ],
                       "additionalProperties": true
                     }
+                  },
+                  {
+                    "type": "string"
                   }
                 ]
               },
@@ -4879,6 +4825,9 @@
                 "enum": [
                   "mock"
                 ]
+              },
+              "responseId": {
+                "type": "string"
               },
               "role": {
                 "type": "string",
@@ -5295,9 +5244,6 @@
               "content": {
                 "anyOf": [
                   {
-                    "type": "string"
-                  },
-                  {
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -5336,6 +5282,9 @@
                       ],
                       "additionalProperties": true
                     }
+                  },
+                  {
+                    "type": "string"
                   }
                 ]
               },
@@ -5356,6 +5305,9 @@
                 "enum": [
                   "mock"
                 ]
+              },
+              "responseId": {
+                "type": "string"
               },
               "role": {
                 "type": "string",
@@ -5773,21 +5725,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 33 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:message_update",
       "nativeName": "message_update",
       "channel": "farm:headless-stdout",
@@ -5910,8 +5862,7 @@
                   "cacheWrite",
                   "input",
                   "output",
-                  "total",
-                  "totalFromProvider"
+                  "total"
                 ],
                 "additionalProperties": true
               },
@@ -5934,7 +5885,6 @@
               "cost",
               "input",
               "output",
-              "reasoning",
               "totalTokens"
             ],
             "additionalProperties": true
@@ -6066,8 +6016,7 @@
                   "cacheWrite",
                   "input",
                   "output",
-                  "total",
-                  "totalFromProvider"
+                  "total"
                 ],
                 "additionalProperties": true
               },
@@ -6090,7 +6039,6 @@
               "cost",
               "input",
               "output",
-              "reasoning",
               "totalTokens"
             ],
             "additionalProperties": true
@@ -6112,21 +6060,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 49 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:session",
       "nativeName": "session",
       "channel": "farm:headless-stdout",
@@ -6205,21 +6153,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 11 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:tool_execution_end",
       "nativeName": "tool_execution_end",
       "channel": "farm:headless-stdout",
@@ -6288,8 +6236,7 @@
               }
             },
             "required": [
-              "content",
-              "structuredContent"
+              "content"
             ],
             "additionalProperties": true
           },
@@ -6304,7 +6251,6 @@
           }
         },
         "required": [
-          "durationMs",
           "isError",
           "result",
           "toolCallId",
@@ -6372,8 +6318,7 @@
               }
             },
             "required": [
-              "content",
-              "structuredContent"
+              "content"
             ],
             "additionalProperties": true
           },
@@ -6394,7 +6339,6 @@
           }
         },
         "required": [
-          "durationMs",
           "isError",
           "result",
           "toolCallId",
@@ -6412,21 +6356,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 2 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:tool_execution_start",
       "nativeName": "tool_execution_start",
       "channel": "farm:headless-stdout",
@@ -6515,21 +6459,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 2 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:tool_execution_update",
       "nativeName": "tool_execution_update",
       "channel": "farm:headless-stdout",
@@ -6690,21 +6634,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 4 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:turn_end",
       "nativeName": "turn_end",
       "channel": "farm:headless-stdout",
@@ -6853,8 +6797,7 @@
                       "cacheWrite",
                       "input",
                       "output",
-                      "total",
-                      "totalFromProvider"
+                      "total"
                     ],
                     "additionalProperties": true
                   },
@@ -6886,14 +6829,12 @@
             "required": [
               "api",
               "content",
-              "durationMs",
               "model",
               "provider",
               "rawStopReason",
               "responseId",
               "role",
               "stopReason",
-              "thinkingLevel",
               "timestamp",
               "usage"
             ],
@@ -6953,7 +6894,6 @@
               },
               "required": [
                 "content",
-                "durationMs",
                 "isError",
                 "role",
                 "timestamp",
@@ -7110,8 +7050,7 @@
                       "cacheWrite",
                       "input",
                       "output",
-                      "total",
-                      "totalFromProvider"
+                      "total"
                     ],
                     "additionalProperties": true
                   },
@@ -7143,14 +7082,12 @@
             "required": [
               "api",
               "content",
-              "durationMs",
               "model",
               "provider",
               "rawStopReason",
               "responseId",
               "role",
               "stopReason",
-              "thinkingLevel",
               "timestamp",
               "usage"
             ],
@@ -7210,7 +7147,6 @@
               },
               "required": [
                 "content",
-                "durationMs",
                 "isError",
                 "role",
                 "timestamp",
@@ -7243,21 +7179,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 13 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "farm:headless-stdout:turn_start",
       "nativeName": "turn_start",
       "channel": "farm:headless-stdout",
@@ -7296,21 +7232,21 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "carrier": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "<farm>/stdout*.jsonl; 13 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "<farm>/stdout*.jsonl; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "git-packages:artifact",
       "nativeName": "agent/git/**/*",
       "channel": "git-packages",
@@ -7332,7 +7268,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "keybindings:artifact",
       "nativeName": "agent/keybindings.json",
       "channel": "keybindings",
@@ -7354,7 +7290,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "label",
       "channel": "session",
       "channels": [
@@ -7434,11 +7370,11 @@
         ]
       },
       "confidence": "unverified",
-      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "message",
       "channel": "session",
       "channels": [
@@ -7577,6 +7513,9 @@
                   }
                 ]
               },
+              "fullOutputError": {
+                "type": "string"
+              },
               "fullOutputPath": {
                 "type": "string"
               },
@@ -7663,6 +7602,9 @@
                     "type": "string"
                   },
                   "docs": {
+                    "type": "string"
+                  },
+                  "model": {
                     "type": "string"
                   },
                   "preamble": {
@@ -8029,6 +7971,9 @@
                       "total"
                     ],
                     "additionalProperties": true
+                  },
+                  "imageOutput": {
+                    "type": "number"
                   },
                   "input": {
                     "type": "number"
@@ -8200,6 +8145,9 @@
                   }
                 ]
               },
+              "fullOutputError": {
+                "type": "string"
+              },
               "fullOutputPath": {
                 "type": "string"
               },
@@ -8286,6 +8234,9 @@
                     "type": "string"
                   },
                   "docs": {
+                    "type": "string"
+                  },
+                  "model": {
                     "type": "string"
                   },
                   "preamble": {
@@ -8653,6 +8604,9 @@
                     ],
                     "additionalProperties": true
                   },
+                  "imageOutput": {
+                    "type": "number"
+                  },
                   "input": {
                     "type": "number"
                   },
@@ -8728,12 +8682,12 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/pi@1.5.0/basic-chat/events.jsonl",
-      "notes": "agent/sessions/*/*.jsonl; 36 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "fixture": "captures/pi@1.10.0/basic-chat/events.jsonl",
+      "notes": "agent/sessions/*/*.jsonl; 36 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "model_change",
       "channel": "session",
       "channels": [
@@ -8815,12 +8769,12 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/pi@1.5.0/basic-chat/events.jsonl",
-      "notes": "agent/sessions/*/*.jsonl; 8 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "fixture": "captures/pi@1.10.0/basic-chat/events.jsonl",
+      "notes": "agent/sessions/*/*.jsonl; 8 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "models-store:document",
       "nativeName": "agent/models-store.json",
       "channel": "models-store",
@@ -8841,18 +8795,18 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "agent/models-store.json; 7 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "agent/models-store.json; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "models:document",
       "nativeName": "agent/models.json",
       "channel": "models",
@@ -8995,18 +8949,18 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "agent/models.json; 7 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "agent/models.json; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "npm-packages:artifact",
       "nativeName": "agent/npm/**/*",
       "channel": "npm-packages",
@@ -9028,7 +8982,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "prompts:artifact",
       "nativeName": "agent/prompts/**/*",
       "channel": "prompts",
@@ -9050,7 +9004,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "session",
       "channel": "session",
       "channels": [
@@ -9125,12 +9079,12 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/pi@1.5.0/basic-chat/events.jsonl",
-      "notes": "agent/sessions/*/*.jsonl; 8 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "fixture": "captures/pi@1.10.0/basic-chat/events.jsonl",
+      "notes": "agent/sessions/*/*.jsonl; 8 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "session_info",
       "channel": "session",
       "channels": [
@@ -9201,12 +9155,12 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/pi@1.5.0/basic-chat/events.jsonl",
-      "notes": "agent/sessions/*/*.jsonl; 1 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "fixture": "captures/pi@1.10.0/basic-chat/events.jsonl",
+      "notes": "agent/sessions/*/*.jsonl; 1 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "settings:document",
       "nativeName": "agent/settings.json",
       "channel": "settings",
@@ -9272,18 +9226,18 @@
       },
       "evidence": {
         "existence": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ],
         "shape": [
-          "pi-rosetta-observed"
+          "pi-rosetta-contract"
         ]
       },
-      "confidence": "verified-headless",
-      "notes": "agent/settings.json; 7 retained observation(s) in the 1.5.0 sources; source evidence: fixture."
+      "confidence": "unverified",
+      "notes": "agent/settings.json; no 1.10.0 writer or fixture source carries this record; its shape is the cumulative Rosetta inventory's (other releases) and is a contract lead only."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "skills:artifact",
       "nativeName": "agent/skills/**/*",
       "channel": "skills",
@@ -9305,7 +9259,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "system-md:artifact",
       "nativeName": "agent/SYSTEM.md",
       "channel": "system-md",
@@ -9327,7 +9281,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "themes:artifact",
       "nativeName": "agent/themes/**/*",
       "channel": "themes",
@@ -9349,7 +9303,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "thinking_level_change",
       "channel": "session",
       "channels": [
@@ -9423,12 +9377,12 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/pi@1.5.0/basic-chat/events.jsonl",
-      "notes": "agent/sessions/*/*.jsonl; 8 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "fixture": "captures/pi@1.10.0/basic-chat/events.jsonl",
+      "notes": "agent/sessions/*/*.jsonl; 8 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "tools:artifact",
       "nativeName": "agent/tools/**/*",
       "channel": "tools",
@@ -9450,7 +9404,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "trust:artifact",
       "nativeName": "agent/trust.json",
       "channel": "trust",
@@ -9472,7 +9426,7 @@
     },
     {
       "surface": "pi",
-      "surfaceVersion": "1.5.0",
+      "surfaceVersion": "1.10.0",
       "event": "usage",
       "channel": "session",
       "channels": [
@@ -9537,6 +9491,9 @@
                   "total"
                 ],
                 "additionalProperties": true
+              },
+              "imageOutput": {
+                "type": "number"
               },
               "input": {
                 "type": "number"
@@ -9647,6 +9604,9 @@
                 ],
                 "additionalProperties": true
               },
+              "imageOutput": {
+                "type": "number"
+              },
               "input": {
                 "type": "number"
               },
@@ -9702,7 +9662,7 @@
         ]
       },
       "confidence": "unverified",
-      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.5.0 sources; source evidence: writer."
+      "notes": "agent/sessions/*/*.jsonl; 0 retained observation(s) in the 1.10.0 sources; source evidence: writer."
     }
   ],
   "behavior": {
@@ -10008,13 +9968,13 @@
       {
         "id": "event-013",
         "event": "settings:document",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "settings",
@@ -10024,13 +9984,13 @@
       {
         "id": "event-014",
         "event": "models:document",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "models",
@@ -10040,13 +10000,13 @@
       {
         "id": "event-015",
         "event": "models-store:document",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "models-store",
@@ -10296,13 +10256,13 @@
       {
         "id": "event-031",
         "event": "farm:headless-stdout:agent_end",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10312,13 +10272,13 @@
       {
         "id": "event-032",
         "event": "farm:headless-stdout:agent_settled",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10328,13 +10288,13 @@
       {
         "id": "event-033",
         "event": "farm:headless-stdout:agent_start",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10344,13 +10304,13 @@
       {
         "id": "event-034",
         "event": "farm:headless-stdout:compaction_end",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10360,13 +10320,13 @@
       {
         "id": "event-035",
         "event": "farm:headless-stdout:compaction_start",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10376,13 +10336,13 @@
       {
         "id": "event-036",
         "event": "farm:headless-stdout:message_end",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10392,13 +10352,13 @@
       {
         "id": "event-037",
         "event": "farm:headless-stdout:message_start",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10408,13 +10368,13 @@
       {
         "id": "event-038",
         "event": "farm:headless-stdout:message_update",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10424,13 +10384,13 @@
       {
         "id": "event-039",
         "event": "farm:headless-stdout:session",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10440,13 +10400,13 @@
       {
         "id": "event-040",
         "event": "farm:headless-stdout:tool_execution_end",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10456,13 +10416,13 @@
       {
         "id": "event-041",
         "event": "farm:headless-stdout:tool_execution_start",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10472,13 +10432,13 @@
       {
         "id": "event-042",
         "event": "farm:headless-stdout:tool_execution_update",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10488,13 +10448,13 @@
       {
         "id": "event-043",
         "event": "farm:headless-stdout:turn_end",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",
@@ -10504,13 +10464,13 @@
       {
         "id": "event-044",
         "event": "farm:headless-stdout:turn_start",
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ],
           "shape": [
-            "pi-rosetta-observed"
+            "pi-rosetta-contract"
           ]
         },
         "lane": "farm:headless-stdout",

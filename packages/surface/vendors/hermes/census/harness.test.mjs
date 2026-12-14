@@ -31,15 +31,15 @@ describe('Hermes census contract', () => {
     ).toEqual([`source revision drifted from ${SOURCE_REVISION}`]);
   });
 
-  it('maps each date tag to the product version its annotated tag and pyproject name', () => {
-    expect(VERSION).toBe('0.21.5');
+  it('keeps historical calendar pins and uses the semantic tag for the current release', () => {
+    expect(VERSION).toBe('1.0.3');
     expect(RELEASES['0.21.5']).toMatchObject({ releaseTag: 'v2026.9.24', releaseDate: '2026.9.24' });
     expect(RELEASES['0.20.0']).toMatchObject({
       releaseTag: 'v2026.8.3',
       sourceRevision: '3c27eb6234bf91b8ceee9e9071591b31e9b148cb',
     });
     for (const [version, release] of Object.entries(RELEASES)) {
-      expect(release.releaseTag).toBe(`v${release.releaseDate}`);
+      expect(release.releaseTag).toBe(`v${version === VERSION ? version : release.releaseDate}`);
       expect(release.sourceRevision).toMatch(/^[0-9a-f]{40}$/);
       expect(release.tagObject).toMatch(/^[0-9a-f]{40}$/);
       expect(version).toMatch(/^\d+\.\d+\.\d+$/);

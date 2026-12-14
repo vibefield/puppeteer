@@ -3,12 +3,31 @@
     { "channel": "native-log", "event": "USER_INPUT", "with": { "source": "USER_EXPLICIT", "status": "DONE", "content": "$op.text" } }
   ],
   "tool.start": [
-    { "channel": "native-log", "event": "PLANNER_RESPONSE", "with": { "source": "MODEL", "status": "DONE", "tool_calls": [{ "name": "$op.tool", "args": "$op.input" }] } }
+    {
+      "channel": "native-log",
+      "event": "PLANNER_RESPONSE",
+      "tool": "run_command",
+      "with": {
+        "source": "MODEL", "status": "DONE", "model": "gemini-3.1-pro-low",
+        "input_tokens": 128, "cache_read_tokens": 0, "output_tokens": 32,
+        "tool_calls": [{
+          "name": "$op.tool",
+          "args": {
+            "$jsonFields": "$op.input",
+            "rename": { "command": "CommandLine", "commandLine": "CommandLine" },
+            "defaults": { "WaitMsBeforeAsync": 5000, "toolSummary": "Run command" }
+          }
+        }]
+      }
+    },
+    { "channel": "native-log", "event": "PLANNER_RESPONSE", "with": { "source": "MODEL", "status": "DONE", "model": "gemini-3.1-pro-low", "input_tokens": 128, "cache_read_tokens": 0, "output_tokens": 32, "tool_calls": [{ "name": "$op.tool", "args": { "$jsonFields": "$op.input" } }] } }
   ],
   "tool.end": [
-    { "channel": "native-log", "event": "RUN_COMMAND", "with": { "source": "MODEL", "status": "DONE", "exit_code": 0, "content": "$op.output" } }
+    { "channel": "native-log", "event": "VIEW_FILE", "tool": "view_file", "with": { "source": "MODEL", "status": "DONE", "content": "$op.output" } },
+    { "channel": "native-log", "event": "LIST_DIRECTORY", "tool": "list_dir", "with": { "source": "MODEL", "status": "DONE", "content": "$op.output" } },
+    { "channel": "native-log", "event": "GENERIC", "with": { "source": "MODEL", "status": "DONE", "exit_code": 0, "content": "$op.output" } }
   ],
   "turn.end": [
-    { "channel": "native-log", "event": "PLANNER_RESPONSE", "with": { "source": "MODEL", "status": "DONE", "content": "$reply" } }
+    { "channel": "native-log", "event": "PLANNER_RESPONSE", "with": { "source": "MODEL", "status": "DONE", "model": "gemini-3.1-pro-low", "input_tokens": 128, "cache_read_tokens": 0, "output_tokens": 32, "content": "$reply" } }
   ]
 }

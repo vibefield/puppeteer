@@ -172,6 +172,22 @@ if (sourceContract.vendorVersion !== CODEX_VERSION || sourceContract.sourceRevis
   throw new Error('Codex exact source contract does not match the generator release pin');
 }
 
+// C10 added two field-level contracts the generated types alone cannot establish.
+// The pre-C10 models have their own historical evidence and can still be regenerated.
+const sessionContractPath = join(dirname(sourceContractPath), 'session-usage.json');
+const sessionContract = ['0.150.0', '0.164.0', '0.166.0'].includes(CODEX_VERSION)
+  ? undefined
+  : JSON.parse(readFileSync(sessionContractPath, 'utf8'));
+if (
+  sessionContract &&
+  (sessionContract.vendorVersion !== CODEX_VERSION ||
+    sessionContract.sourceRevision !== sourceContract.sourceRevision ||
+    sessionContract.sourceCommit !== sourceContract.sourceCommit ||
+    ['thread/start', 'thread/resume', 'thread/tokenUsage/updated'].some((method) => !sessionContract.notes?.[method]))
+) {
+  throw new Error('Codex session and usage contract does not match the exact release');
+}
+
 const read = (file) => JSON.parse(readFileSync(join(schemaDir, file), 'utf8'));
 const serverNotificationRoot = read('ServerNotification.json');
 const serverRequestRoot = read('ServerRequest.json');
@@ -227,14 +243,16 @@ if (existingEvidence) {
     throw new Error('Codex evidence source reference does not match the exact source contract');
   }
   const sourceRecord = {
-    id: 'source-file-changes',
+    id: sessionContract ? 'source-contracts' : 'source-file-changes',
     kind: 'source-contract',
     path: relative(repositoryRoot, dirname(sourceContractPath)).split(sep).join('/'),
     digestAlgorithm: 'sha256-path-content-v1',
     sha256: digestTree(dirname(sourceContractPath)),
   };
   existingEvidence.records = [
-    ...(existingEvidence.records ?? []).filter((record) => record.id !== sourceRecord.id),
+    ...(existingEvidence.records ?? []).filter(
+      (record) => record.id !== sourceRecord.id && record.id !== 'source-file-changes',
+    ),
     sourceRecord,
   ];
   const sourceClaim = {
@@ -247,8 +265,20 @@ if (existingEvidence) {
       'Digest-pinned exact-release source establishes the kind-dependent meaning of FileUpdateChange.diff, move suffix encoding, and deterministic path ordering; source alone does not prove runtime occurrence.',
   };
   existingEvidence.claims = [
-    ...(existingEvidence.claims ?? []).filter((claim) => claim.id !== sourceClaim.id),
+    ...(existingEvidence.claims ?? []).filter(
+      (claim) => claim.id !== sourceClaim.id && claim.id !== 'codex-session-usage-source',
+    ),
     sourceClaim,
+    ...(sessionContract
+      ? [
+          {
+            ...sourceClaim,
+            id: 'codex-session-usage-source',
+            notes:
+              'Digest-pinned release sources establish the TUI thread selection and cache token accounting contracts (C10).',
+          },
+        ]
+      : []),
   ];
 }
 if (!existsSync(behaviorSource)) {
@@ -390,7 +420,10 @@ const MODEL_PROVIDER_ADMISSION = new Set([
 ]);
 // Requests that reach only `check_thread_model_provider` (the managed-policy check), never the
 // provider-selection checks.
-const MODEL_PROVIDER_POLICY_ONLY = new Set(['model/list', 'thread/sample']);
+// C10: requests on a loaded thread retain its provider and only recheck managed policy.
+const MODEL_PROVIDER_POLICY_ONLY = sessionContract
+  ? new Set([...MODEL_PROVIDER_ADMISSION].filter((method) => method !== 'thread/resume'))
+  : new Set(['model/list', 'thread/sample']);
 const modelProviderErrorSchema = existsSync(join(schemaDir, 'v2', 'ModelProviderError.json'))
   ? read('v2/ModelProviderError.json')
   : undefined;
@@ -440,6 +473,12 @@ const write = (method, meta, transport, direction, root) => {
     : ['codex-generated-schema'];
   const confidence = fixture && (!resultSchema || resultFixture) ? 'verified-headless' : 'unverified';
   const payloadRefinements = fileChangePayloadRefinements(method);
+  const sessionNote = sessionContract?.notes[method];
+  if (sessionNote) shapeEvidence.push('codex-session-usage-source');
+  const notes =
+    payloadRefinements.length > 0
+      ? 'Exact-release source: add/delete `diff` values are complete file content; update is a unified diff; a move appends `\\n\\nMoved to: <move_path>`.'
+      : (sessionNote ?? modelProviderAdmissionNote(method, transport, direction));
   const document = {
     surface: 'codex',
     surfaceVersion: CODEX_VERSION,
@@ -466,14 +505,7 @@ const write = (method, meta, transport, direction, root) => {
     ...(payloadRefinements.length > 0 ? { payloadRefinements } : {}),
     confidence,
     ...(fixture ? { firstSeen: CODEX_VERSION, lastVerified: CODEX_VERSION, fixture } : {}),
-    ...(payloadRefinements.length > 0
-      ? {
-          notes:
-            'Exact-release source: add/delete `diff` values are complete file content; update is a unified diff; a move appends `\\n\\nMoved to: <move_path>`.',
-        }
-      : modelProviderAdmissionNote(method, transport, direction)
-        ? { notes: modelProviderAdmissionNote(method, transport, direction) }
-        : {}),
+    ...(notes ? { notes } : {}),
   };
   if (confidence === 'verified-headless') verified += 1;
   const path = join(out, 'events', eventDocumentPath(method));

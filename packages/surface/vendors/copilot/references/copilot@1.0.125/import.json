@@ -1,0 +1,32 @@
+{
+  "format": "puppeteer-rosetta-import/1",
+  "vendor": "copilot",
+  "vendorVersion": "1.0.125",
+  "importedAt": "2026-12-12",
+  "importer": "packages/surface/scripts/import-rosetta.mjs",
+  "source": {
+    "project": "rosetta",
+    "canonicalSha256": "3c99f96023c7045601018844a3de59c080a78c71e975147f0acab17c6e8b1901",
+    "files": [
+      {
+        "path": "1.0.125.writer-schema.json",
+        "sha256": "5a2600655216db732108af44e9b4df64f4ccddbda0b1443e1a4ec5a2f1a3a319"
+      },
+      {
+        "path": "1.0.125.fixtures.json",
+        "sha256": "01ba27f37ff7a33a6f01dbb4e7a7bdbba14374685ca5266357e9ce7f8e6ec1ae"
+      },
+      {
+        "path": "1.0.125.sqlite-schema.sql",
+        "sha256": "308a1f53420977d7dc2f53f12bb863370179cbb82489b4858363a34f1d754398"
+      }
+    ]
+  },
+  "fixtureCorpus": {
+    "id": "copilot-1.0.125-rosetta-fixture-corpus",
+    "versionOutput": "1.0.125",
+    "platform": "linux-x64",
+    "capturedAt": "2026-12-12T19:27:57.688Z",
+    "sha256": "01ba27f37ff7a33a6f01dbb4e7a7bdbba14374685ca5266357e9ce7f8e6ec1ae"
+  }
+}

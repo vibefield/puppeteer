@@ -12,6 +12,7 @@ import {
   translateAgentEventEnvelope,
 } from '@vibefield/puppeteer-core/monitor-spi';
 import { projectAgentEvents } from '@vibefield/puppeteer-testing';
+import { codexThreadMoves } from '../launch/tui-session.js';
 import { createCodexObserver } from './observer.js';
 import { CODEX_HISTORY_LIMITS } from './thread-history.js';
 import * as rolloutContext from './rollout-context.js';
@@ -1661,26 +1662,49 @@ describe('createCodexObserver follows the thread its TUI moves to', () => {
     await obs.dispose();
   });
 
+  function deliverTurn(t: ReturnType<typeof controllable>, threadId: string, turnId: string) {
+    // a turn is said once its prompt is: Codex starts the turn, then completes the user message that starts it
+    t.deliver({ jsonrpc: '2.0', method: 'turn/started', params: { threadId, turn: { id: turnId } } });
+    t.deliver({
+      jsonrpc: '2.0',
+      method: 'item/completed',
+      params: {
+        threadId,
+        turnId,
+        item: { type: 'userMessage', id: `user-${turnId}`, content: [{ type: 'text', text: 'go' }] },
+      },
+    });
+  }
+
+  it.each([
+    { ephemeral: true, threadSource: 'user' },
+    { attachToSource: true, threadSource: 'tui_side_chat' },
+  ])('keeps the parent stream when /side returns without a resume ($threadSource)', async (params) => {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+    const projection = projectAgentEvents(obs);
+    const tap = codexThreadMoves(() => obs);
+    tap.clientMessage({ id: 7, method: 'thread/fork', params: { threadId: 'th-1', ...params } });
+    tap.serverReader.message({ id: 7, result: { thread: { id: 'th-side', forkedFromId: 'th-1' } } });
+    deliverTurn(t, 'th-side', 'turn-side');
+    deliverTurn(t, 'th-1', 'turn-parent');
+    await vi.waitFor(() =>
+      expect(
+        projection.envelopes.filter((e) => e.event.type === 'turn:started').map((e) => [e.turnId, e.nativeSessionId]),
+      ).toEqual([['turn-parent', 'th-1']]),
+    );
+    expect(resumed(t)).toEqual(['th-1']);
+    projection.dispose();
+    await obs.dispose();
+  });
+
   it('drives its events from the new thread alone once it moved', async () => {
     const t = controllable(0);
     const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
     const projection = projectAgentEvents(obs);
     await obs.followThread({ id: 'th-2' }, 'new');
-    // a turn is said once its prompt is: Codex starts the turn, then completes the user message that starts it
-    const turn = (threadId: string, turnId: string) => {
-      t.deliver({ jsonrpc: '2.0', method: 'turn/started', params: { threadId, turn: { id: turnId } } });
-      t.deliver({
-        jsonrpc: '2.0',
-        method: 'item/completed',
-        params: {
-          threadId,
-          turnId,
-          item: { type: 'userMessage', id: `user-${turnId}`, content: [{ type: 'text', text: 'go' }] },
-        },
-      });
-    };
-    turn('th-1', 'turn-old');
-    turn('th-2', 'turn-new');
+    deliverTurn(t, 'th-1', 'turn-old');
+    deliverTurn(t, 'th-2', 'turn-new');
     await vi.waitFor(() =>
       expect(
         projection.envelopes.filter((e) => e.event.type === 'turn:started').map((e) => [e.turnId, e.nativeSessionId]),

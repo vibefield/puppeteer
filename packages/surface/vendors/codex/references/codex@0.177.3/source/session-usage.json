@@ -1,0 +1,81 @@
+{
+  "vendor": "codex",
+  "vendorVersion": "0.177.3",
+  "kind": "exact-source-contract",
+  "sourceRepository": "https://github.com/openai/codex",
+  "sourceRevision": "rust-v0.177.3",
+  "sourceCommit": "58a34cdec07973026e933ce8ee6d436df11d22b9",
+  "sourceFiles": [
+    {
+      "path": "codex-rs/tui/src/temporary_structured_request.rs",
+      "sha256": "22f62a3efd70d008a6caf82ef014547d3e76d9a5fb04d84334b56bd5f31bb5b1",
+      "bytes": 13420,
+      "symbols": [
+        "start_temporary_thread"
+      ]
+    },
+    {
+      "path": "codex-rs/tui/src/app_server_session.rs",
+      "sha256": "3f9a80cfe1c04885c655d4e2472099a45dcf89ae2444a8df40928d156746819a",
+      "bytes": 237509,
+      "symbols": [
+        "thread_start_params_from_config",
+        "thread_start_params_with_reviewer"
+      ]
+    },
+    {
+      "path": "codex-rs/tui/src/chatwidget/statusline_state/usage.rs",
+      "sha256": "7fcbcf6851082d797928d948e96d8009cb40be71a1d0250812ba611a07eac0c3",
+      "bytes": 4057,
+      "symbols": [
+        "Counts::reported"
+      ]
+    },
+    {
+      "path": "codex-rs/codex-api/src/sse/responses.rs",
+      "sha256": "25d0813d16847be28922a1064913b81b5b56f64a5158a93a657259b4e1a45262",
+      "bytes": 78345,
+      "symbols": [
+        "From<ResponseCompletedUsage> for TokenUsage"
+      ]
+    },
+    {
+      "path": "codex-rs/app-server-protocol/src/protocol/v2/thread.rs",
+      "sha256": "417383234084d92cf8a1a7e11e02526c1b39e0f6a8bcbfc04b9397967ed273d3",
+      "bytes": 99491,
+      "symbols": [
+        "TokenUsageBreakdown"
+      ]
+    },
+    {
+      "path": "codex-rs/app-server/src/config_manager.rs",
+      "sha256": "4c88f13e1ceb0ce8ff972cc66fde1897159ac8bf2c8e5a01da197d1ce15394d3",
+      "bytes": 39234,
+      "symbols": [
+        "check_thread_model_provider",
+        "load_for_resume"
+      ]
+    },
+    {
+      "path": "codex-rs/utils/cli/src/cloud_options.rs",
+      "sha256": "504885be0a0a631cd24ebff3a9f1d8b728a2c3afdd7e0be96735c52f5294bce7",
+      "bytes": 2867,
+      "symbols": [
+        "CloudOptions::validate"
+      ]
+    },
+    {
+      "path": "codex-rs/cli/src/main.rs",
+      "sha256": "94a458f877ae643304249a6050dabd7dc525807f3c3c7920e579ac7de94c846c",
+      "bytes": 183201,
+      "symbols": [
+        "Subcommand"
+      ]
+    }
+  ],
+  "notes": {
+    "thread/start": "The TUI requests ephemeral threads with threadSource thread_title for titles and system for recaps. Neither is a change of the visible thread. Interactive starts use user.",
+    "thread/tokenUsage/updated": "Each of total and last includes cache reads (cachedInputTokens) and writes (cacheWriteInputTokens, default zero) as separate subsets of inputTokens. The remaining input is inputTokens minus both.",
+    "thread/resume": "A changed default provider alone leaves the saved route in place. Removing the saved provider can return JSON-RPC -32600 with ModelProviderError data of type modelProviderNotConfigured. Managed policy can also refuse a route."
+  }
+}

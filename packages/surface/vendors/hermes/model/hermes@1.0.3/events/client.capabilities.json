@@ -1,0 +1,546 @@
+{
+  "surface": "hermes",
+  "surfaceVersion": "1.0.3",
+  "event": "client.capabilities",
+  "firstSeen": "1.0.3",
+  "lastVerified": "1.0.3",
+  "fixture": "captures/hermes@1.0.3/basic-turn/rpc.jsonl",
+  "channel": "tui-gateway",
+  "channels": ["tui-gateway"],
+  "transport": "jsonrpc-request",
+  "direction": "client-to-agent",
+  "trigger": "What the calling client handles, sent once per connection (after gateway.ready); returns the server→client request methods this backend may send.",
+  "payloadSchema": {
+    "$ref": "#/$defs/ClientCapabilitiesParams",
+    "$defs": {
+      "ClientCapabilitiesParams": {
+        "additionalProperties": false,
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CanonicalClientIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "desktop_local": {
+            "default": false,
+            "title": "Desktop Local",
+            "type": "boolean"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UserDeviceDescriptor"
+              },
+              {
+                "$ref": "#/$defs/UserDeviceOff"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Device"
+          },
+          "server_requests": {
+            "default": false,
+            "title": "Server Requests",
+            "type": "boolean"
+          }
+        },
+        "title": "ClientCapabilitiesParams",
+        "type": "object"
+      },
+      "CanonicalClientIdentity": {
+        "additionalProperties": false,
+        "description": "A client naming itself: ``name`` matches ``[a-z0-9][a-z0-9._-]{0,63}``, ``version`` is 1-64\nprintable ASCII without spaces, ``kind`` is 1-32 characters (``desktop``, ``webapp``, ``tui`` and\n``mobile`` are known; another is kept off the label, not refused). Attribution only: on\n``session.create`` (owners advertising ``session-client-v1``) and in the per-connection hello\n(``client.capabilities`` ``client``).",
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version"
+          }
+        },
+        "required": ["name"],
+        "title": "CanonicalClientIdentity",
+        "type": "object"
+      },
+      "UserDeviceDescriptor": {
+        "additionalProperties": false,
+        "description": "The user's own computer, declared by the Hermes Desktop app (Electron only, never the Webapp) when\nits \"Execution on this computer\" setting is on and the connection reaches a backend on ANOTHER\nmachine. The backend offers ``device=\"user\"`` on its device-capable tools and describes this computer\nin the system prompt; every action then crosses the ``device.*`` server requests to this connection\nonly. Electron is the authority: it refuses ``device.exec`` without a grant it minted itself.",
+        "properties": {
+          "app_version": {
+            "default": "",
+            "maxLength": 64,
+            "title": "App Version",
+            "type": "string"
+          },
+          "arch": {
+            "maxLength": 32,
+            "title": "Arch",
+            "type": "string"
+          },
+          "computer_use": {
+            "default": false,
+            "title": "Computer Use",
+            "type": "boolean"
+          },
+          "connection_id": {
+            "default": "",
+            "maxLength": 128,
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "cwd": {
+            "maxLength": 512,
+            "title": "Cwd",
+            "type": "string"
+          },
+          "device_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "home": {
+            "maxLength": 512,
+            "title": "Home",
+            "type": "string"
+          },
+          "hostname": {
+            "maxLength": 512,
+            "title": "Hostname",
+            "type": "string"
+          },
+          "mode": {
+            "enum": ["ask", "always"],
+            "title": "Mode",
+            "type": "string"
+          },
+          "off_profiles": {
+            "default": [],
+            "items": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "maxItems": 512,
+            "title": "Off Profiles",
+            "type": "array"
+          },
+          "os": {
+            "enum": ["windows", "macos", "linux"],
+            "title": "Os",
+            "type": "string"
+          },
+          "os_version": {
+            "maxLength": 512,
+            "title": "Os Version",
+            "type": "string"
+          },
+          "shell": {
+            "maxLength": 512,
+            "title": "Shell",
+            "type": "string"
+          },
+          "shell_available": {
+            "title": "Shell Available",
+            "type": "boolean"
+          },
+          "temp_dir": {
+            "maxLength": 512,
+            "title": "Temp Dir",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 512,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id",
+          "mode",
+          "os",
+          "os_version",
+          "arch",
+          "hostname",
+          "username",
+          "home",
+          "shell",
+          "shell_available",
+          "cwd",
+          "temp_dir"
+        ],
+        "title": "UserDeviceDescriptor",
+        "type": "object"
+      },
+      "UserDeviceOff": {
+        "additionalProperties": false,
+        "description": "The Desktop's \"Execution on this computer\" setting is Off: only the install id, never the machine's\nfacts (hostname, user, home, OS), so a backend learns \"turned off\" and nothing about the computer. It\nwithdraws the device from a session that already had it (its calls get the turned-off error, its tools\nand prompt stay) and never gives it to one that did not. ``device: null`` still means Off for a\nconnection that declared before.",
+        "properties": {
+          "device_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "mode": {
+            "const": "off",
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": ["device_id", "mode"],
+        "title": "UserDeviceOff",
+        "type": "object"
+      }
+    }
+  },
+  "resultSchema": {
+    "$ref": "#/$defs/ClientCapabilitiesResult",
+    "$defs": {
+      "ClientCapabilitiesResult": {
+        "additionalProperties": false,
+        "properties": {
+          "canonical_clarify_batch": {
+            "default": false,
+            "title": "Canonical Clarify Batch",
+            "type": "boolean"
+          },
+          "client_activity": {
+            "default": false,
+            "title": "Client Activity",
+            "type": "boolean"
+          },
+          "client_activity_connection": {
+            "default": false,
+            "title": "Client Activity Connection",
+            "type": "boolean"
+          },
+          "declines_not_shown": {
+            "default": false,
+            "title": "Declines Not Shown",
+            "type": "boolean"
+          },
+          "device_bridge": {
+            "default": false,
+            "title": "Device Bridge",
+            "type": "boolean"
+          },
+          "device_bridge_connections": {
+            "default": false,
+            "title": "Device Bridge Connections",
+            "type": "boolean"
+          },
+          "device_bridge_profiles": {
+            "default": false,
+            "title": "Device Bridge Profiles",
+            "type": "boolean"
+          },
+          "project_sessions_paging": {
+            "default": false,
+            "title": "Project Sessions Paging",
+            "type": "boolean"
+          },
+          "server_requests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Server Requests",
+            "type": "array"
+          }
+        },
+        "required": ["server_requests"],
+        "title": "ClientCapabilitiesResult",
+        "type": "object"
+      }
+    }
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "direction": {
+        "type": "string",
+        "enum": ["client"]
+      },
+      "jsonrpc": {
+        "type": "string",
+        "enum": ["2.0"]
+      },
+      "id": {
+        "type": "string"
+      },
+      "method": {
+        "type": "string",
+        "enum": ["client.capabilities"]
+      },
+      "params": {
+        "$ref": "#/$defs/ClientCapabilitiesParams"
+      }
+    },
+    "required": ["direction", "jsonrpc", "id", "method", "params"],
+    "$defs": {
+      "ClientCapabilitiesParams": {
+        "additionalProperties": false,
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CanonicalClientIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "desktop_local": {
+            "default": false,
+            "title": "Desktop Local",
+            "type": "boolean"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UserDeviceDescriptor"
+              },
+              {
+                "$ref": "#/$defs/UserDeviceOff"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Device"
+          },
+          "server_requests": {
+            "default": false,
+            "title": "Server Requests",
+            "type": "boolean"
+          }
+        },
+        "title": "ClientCapabilitiesParams",
+        "type": "object"
+      },
+      "CanonicalClientIdentity": {
+        "additionalProperties": false,
+        "description": "A client naming itself: ``name`` matches ``[a-z0-9][a-z0-9._-]{0,63}``, ``version`` is 1-64\nprintable ASCII without spaces, ``kind`` is 1-32 characters (``desktop``, ``webapp``, ``tui`` and\n``mobile`` are known; another is kept off the label, not refused). Attribution only: on\n``session.create`` (owners advertising ``session-client-v1``) and in the per-connection hello\n(``client.capabilities`` ``client``).",
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version"
+          }
+        },
+        "required": ["name"],
+        "title": "CanonicalClientIdentity",
+        "type": "object"
+      },
+      "UserDeviceDescriptor": {
+        "additionalProperties": false,
+        "description": "The user's own computer, declared by the Hermes Desktop app (Electron only, never the Webapp) when\nits \"Execution on this computer\" setting is on and the connection reaches a backend on ANOTHER\nmachine. The backend offers ``device=\"user\"`` on its device-capable tools and describes this computer\nin the system prompt; every action then crosses the ``device.*`` server requests to this connection\nonly. Electron is the authority: it refuses ``device.exec`` without a grant it minted itself.",
+        "properties": {
+          "app_version": {
+            "default": "",
+            "maxLength": 64,
+            "title": "App Version",
+            "type": "string"
+          },
+          "arch": {
+            "maxLength": 32,
+            "title": "Arch",
+            "type": "string"
+          },
+          "computer_use": {
+            "default": false,
+            "title": "Computer Use",
+            "type": "boolean"
+          },
+          "connection_id": {
+            "default": "",
+            "maxLength": 128,
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "cwd": {
+            "maxLength": 512,
+            "title": "Cwd",
+            "type": "string"
+          },
+          "device_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "home": {
+            "maxLength": 512,
+            "title": "Home",
+            "type": "string"
+          },
+          "hostname": {
+            "maxLength": 512,
+            "title": "Hostname",
+            "type": "string"
+          },
+          "mode": {
+            "enum": ["ask", "always"],
+            "title": "Mode",
+            "type": "string"
+          },
+          "off_profiles": {
+            "default": [],
+            "items": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "maxItems": 512,
+            "title": "Off Profiles",
+            "type": "array"
+          },
+          "os": {
+            "enum": ["windows", "macos", "linux"],
+            "title": "Os",
+            "type": "string"
+          },
+          "os_version": {
+            "maxLength": 512,
+            "title": "Os Version",
+            "type": "string"
+          },
+          "shell": {
+            "maxLength": 512,
+            "title": "Shell",
+            "type": "string"
+          },
+          "shell_available": {
+            "title": "Shell Available",
+            "type": "boolean"
+          },
+          "temp_dir": {
+            "maxLength": 512,
+            "title": "Temp Dir",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 512,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id",
+          "mode",
+          "os",
+          "os_version",
+          "arch",
+          "hostname",
+          "username",
+          "home",
+          "shell",
+          "shell_available",
+          "cwd",
+          "temp_dir"
+        ],
+        "title": "UserDeviceDescriptor",
+        "type": "object"
+      },
+      "UserDeviceOff": {
+        "additionalProperties": false,
+        "description": "The Desktop's \"Execution on this computer\" setting is Off: only the install id, never the machine's\nfacts (hostname, user, home, OS), so a backend learns \"turned off\" and nothing about the computer. It\nwithdraws the device from a session that already had it (its calls get the turned-off error, its tools\nand prompt stay) and never gives it to one that did not. ``device: null`` still means Off for a\nconnection that declared before.",
+        "properties": {
+          "device_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "mode": {
+            "const": "off",
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": ["device_id", "mode"],
+        "title": "UserDeviceOff",
+        "type": "object"
+      }
+    }
+  },
+  "recordChannel": "tui-gateway",
+  "evidence": {
+    "existence": ["hermes-runtime-headless", "hermes-generated-contract"],
+    "shape": ["hermes-generated-contract", "hermes-runtime-headless"],
+    "result": ["hermes-generated-contract", "hermes-runtime-headless"],
+    "carrier": ["hermes-runtime-headless"]
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "result": "exact",
+    "carrier": "structural",
+    "limitations": [
+      "Contract models are enforced at dispatch for unknown params keys only; production logs, rather than rejects, a result or payload that violates its model, so runtime captures remain the occurrence authority.",
+      "OpenModel payloads (additionalProperties true) admit producer-owned fields that the contract does not enumerate.",
+      "Contract declarations establish legal shape and existence, not runtime reachability.",
+      "The carrier is the JSON-RPC frame as the stdio census records it; the census marks its own outbound frames with direction \"client\"."
+    ]
+  },
+  "confidence": "verified-headless",
+  "notes": "A WebSocket client that never advertises server_requests gets every server→client request failed fast for its sessions."
+}

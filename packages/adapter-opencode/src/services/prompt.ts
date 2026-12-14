@@ -34,19 +34,20 @@ export class OpenCodePromptConfirmationGate {
       entry.resolve(result);
     };
     const timer = setTimeout(
-      () => finish({ matched: false, reason: `no message.updated echo for ${messageID} within ${timeoutMs}ms` }),
+      () => finish({ matched: false, reason: `no native user message echo for ${messageID} within ${timeoutMs}ms` }),
       timeoutMs,
     );
     this.pending.set(messageID, { resolve: settle, timer });
     return { promise, cancel: (reason) => finish({ matched: false, reason }) };
   }
 
-  confirm(messageID: string, turnId = messageID): boolean {
+  /** 1.x uses a message ID per turn. A 2.x inbox echo proves acceptance only, so it passes null. */
+  confirm(messageID: string, turnId: string | null = messageID): boolean {
     const entry = this.pending.get(messageID);
     if (!entry) return false;
     clearTimeout(entry.timer);
     this.pending.delete(messageID);
-    entry.resolve({ matched: true, turnId });
+    entry.resolve({ matched: true, ...(turnId !== null ? { turnId } : {}) });
     return true;
   }
 
@@ -60,7 +61,7 @@ export class OpenCodePromptConfirmationGate {
 }
 
 export interface OpenCodePromptServiceOptions {
-  client: OpenCodeClient;
+  client: Pick<OpenCodeClient, 'submitPrompt'>;
   sessionId(): string;
   agent(): string;
   model(): OpenCodeModelSelection | undefined;
@@ -76,6 +77,13 @@ export class OpenCodePromptService {
   constructor(private readonly options: OpenCodePromptServiceOptions) {}
 
   async submit(submission: PromptSubmission): Promise<PromptReceipt> {
+    if (submission.mode === 'paste-only') {
+      return {
+        status: 'rejected',
+        reason: 'OpenCode cannot stage a draft through its prompt API. Paste the draft in the terminal.',
+        retryable: false,
+      };
+    }
     if (this.options.isDisposed()) return { status: 'rejected', reason: 'OpenCode session observation is disposed' };
     if (this.inFlight) {
       return { status: 'rejected', reason: 'another OpenCode prompt is awaiting exact message-ID echo' };

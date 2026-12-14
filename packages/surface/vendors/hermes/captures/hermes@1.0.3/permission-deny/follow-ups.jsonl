@@ -1,0 +1,1 @@
+{"serverRequest":"approval","frame":{"session_id":"anon-2d4102a68b2cef0a","command":"<redacted:command>","pattern_key":"recursive delete","pattern_keys":["recursive delete"],"description":"recursive delete","allow_permanent":true,"allow_session":true,"request_id":"anon-eee79bb67becdfc9","timeout_s":20,"choices":["once","session","always","deny"]},"response":{"choice":"deny"}}

@@ -1,4 +1,4 @@
-/** Hermes tui_gateway facts (0.21.5 contract, with the 0.20 event spellings) projected onto the monitor SPI. */
+/** Hermes tui_gateway facts (1.0.3 contract, with the 0.20 event spellings) projected onto the monitor SPI. */
 
 import { createHash, randomUUID } from 'node:crypto';
 import type { ActorRunRef, MonitorMetricFamily } from '@vibefield/puppeteer-core';

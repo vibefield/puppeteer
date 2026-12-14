@@ -10,7 +10,7 @@ export interface AntigravityToolFact {
 function expectedType(tool: string): AntigravityToolFact['expectedType'] {
   const value = tool.toLowerCase();
   if (value.includes('command') || value === 'shell' || value === 'bash') return 'RUN_COMMAND';
-  if (value.includes('list') && value.includes('director')) return 'LIST_DIRECTORY';
+  if (value === 'list_dir' || (value.includes('list') && value.includes('director'))) return 'LIST_DIRECTORY';
   if (value.includes('view') || value.includes('read')) return 'VIEW_FILE';
   return undefined;
 }

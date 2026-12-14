@@ -30,6 +30,7 @@ export interface GrokUpdate {
 
 export interface GrokUpdateRecord {
   timestamp?: number | string;
+  timestamp_us?: number;
   method?: string;
   params?: {
     sessionId?: string;
@@ -74,6 +75,13 @@ export type GrokObservedFactory = (
 export function grokRecordTimestamp(record: GrokUpdateRecord): string | undefined {
   const agentMs = record.params?._meta?.agentTimestampMs;
   if (typeof agentMs === 'number' && Number.isFinite(agentMs)) return new Date(agentMs).toISOString();
+  // Grok 1.0.106 writes a second, finer-grained durable clock beside timestamp.
+  if (
+    typeof record.timestamp_us === 'number' &&
+    Number.isSafeInteger(record.timestamp_us) &&
+    record.timestamp_us >= 1_000_000_000_000_000
+  )
+    return new Date(Math.floor(record.timestamp_us / 1_000)).toISOString();
   const value = typeof record.timestamp === 'string' ? Number(record.timestamp) : record.timestamp;
   // Durable records use Unix seconds; older fixtures used milliseconds.
   return typeof value === 'number' && Number.isFinite(value)

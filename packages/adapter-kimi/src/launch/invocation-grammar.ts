@@ -1,7 +1,7 @@
 import { readNativeInvocationArguments, type NativeInvocationGrammar } from '@vibefield/puppeteer-core';
 
 /** Native help and parser evidence: __fixtures__/README.md. Unknown arity is a refusal. */
-export const INVOCATION_GRAMMAR_VERSION = '2.4.1';
+export const INVOCATION_GRAMMAR_VERSION = '2.10.0';
 export const INVOCATION_GRAMMAR = {
   optionLikeValues: true,
   options: [
@@ -139,6 +139,7 @@ export const INVOCATION_GRAMMAR = {
       passthrough: 'elsewhere',
     },
     {
+      // 2.10.0 still registers this command but hides it from root help.
       names: ['server'],
       passthrough: 'elsewhere',
     },

@@ -57,6 +57,8 @@ export interface NativeInvocationGrammar {
   /** Adapter-owned dependencies between options, evaluated only after all option arities are known. */
   readonly classifyOptions?: (
     options: readonly NativeInvocationOptionValue[],
+    /** True for subcommands and positional input (including after --). Option values do not count. */
+    hasOperand?: boolean,
   ) => Extract<NativeArgumentsReading, { status: 'passthrough' }> | undefined;
 }
 
@@ -94,11 +96,13 @@ export function readNativeInvocationArguments(
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index]!;
     if (argument === '--') {
-      if (index + 1 < argv.length)
+      if (index + 1 < argv.length) {
+        sawOperand = true;
         refused ??= rejection(
           argv[index + 1]!,
           'the managed launch cannot carry an initial prompt or positional argument',
         );
+      }
       break;
     }
     if (!argument.startsWith('-') || argument === '-') {
@@ -208,7 +212,8 @@ export function readNativeInvocationArguments(
       }
     }
   }
-  const mode = initialGrammar.classifyOptions?.(options) ?? modes.values().next().value;
+  const mode =
+    initialGrammar.classifyOptions?.(options, sawOperand || grammar !== initialGrammar) ?? modes.values().next().value;
   return (
     mode ??
     refused ??

@@ -379,7 +379,13 @@ export async function runScenario(name, options = {}) {
       send('response.completed', {
         response: {
           id: `resp_${turn}`,
-          usage: { input_tokens: 12, output_tokens: 7, total_tokens: 19 },
+          usage: {
+            input_tokens: 12,
+            // Distinct subsets let the census detect conflated cache reads and writes (C10).
+            input_tokens_details: { cached_tokens: 4, cache_write_tokens: 3 },
+            output_tokens: 7,
+            total_tokens: 19,
+          },
           output: [item],
         },
       });

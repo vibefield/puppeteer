@@ -16,6 +16,7 @@
  *   `lastChangeUnixMs` are milliseconds. Pinning seconds to the shared
  *   millisecond epoch would forge the unit (the 1.0.0 capture defect), so
  *   seconds pin to exactly 1_000_000_000 and milliseconds to the shared epoch.
+ *   Grok 1.0.106 also writes timestamp_us, pinned in microseconds.
  *   ISO-8601 strings keep their precision and offset but pin to 2026-01-01.
  * - The initialize `_meta.agentId` is a stable machine-derived UUIDv5. A
  *   value-keyed alias would stay linkable across every capture from one
@@ -61,6 +62,7 @@ export const grokRules = extendRules({
 
 /** Unix-seconds clocks pin here: inside the seconds range, and not above the shared detector's floor. */
 export const REDACTED_EPOCH_SECONDS = 1_000_000_000;
+const REDACTED_EPOCH_MICROSECONDS = REDACTED_EPOCH_SECONDS * 1_000_000;
 /** One constant for the machine-derived UUIDv5 `agentId`, shaped like every other alias. */
 export const REDACTED_MACHINE_AGENT_ID = 'a11a5ed0-0000-4000-8000-00000000a9e7';
 export const REDACTED_ISO_DATE = '2026-01-01T00:00:00';
@@ -154,6 +156,7 @@ function pinIsoDatetime(value) {
 
 function pinClock(value, key) {
   if (!Number.isInteger(value) || !CLOCK_KEY.test(key)) return value;
+  if (key === 'timestamp_us' && value >= REDACTED_EPOCH_MICROSECONDS) return REDACTED_EPOCH_MICROSECONDS;
   if (value > REDACTED_EPOCH_SECONDS && value < 100_000_000_000) return REDACTED_EPOCH_SECONDS;
   if (value >= 1_000_000_000_000 && value < 100_000_000_000_000) return REDACTED_EPOCH_MS;
   return value;
@@ -227,9 +230,10 @@ function inspectGrok(value, issues, location, key, inRawTool, underXaiTool) {
       Number.isInteger(value) &&
       value > REDACTED_EPOCH_SECONDS &&
       value !== REDACTED_EPOCH_MS &&
+      !(key === 'timestamp_us' && value === REDACTED_EPOCH_MICROSECONDS) &&
       !/Bytes$|_bytes$/.test(key)
     ) {
-      issues.push(`${location}: unpinned epoch-sized integer at ${key} (seconds or milliseconds clock)`);
+      issues.push(`${location}: unpinned epoch-sized integer at ${key} (seconds, milliseconds or microseconds clock)`);
     }
     return;
   }

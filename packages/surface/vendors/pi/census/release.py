@@ -52,13 +52,13 @@ def main():
     from tools.groundtruth import farm
     manifest_path = args.bundle / "release-bundle.json"
     manifest = json.loads(manifest_path.read_text())
-    if (manifest["vendor"], manifest["version"], manifest["platform"]) != ("pi", "1.5.0", "linux-x64"):
+    if (manifest["vendor"], manifest["version"], manifest["platform"]) != ("pi", "1.10.0", "linux-x64"):
         raise RuntimeError("release identity differs")
     binary = args.bundle / "release" / manifest["tree"]["entry"]
     if sha(binary) != manifest["tree"]["entrySha256"]:
         raise RuntimeError("release executable digest differs")
     version = subprocess.check_output([str(binary), "--version"], text=True).strip()
-    if version != "1.5.0":
+    if version != "1.10.0":
         raise RuntimeError("release version differs")
     args.output.mkdir(parents=True, exist_ok=False)
     started = datetime.now(timezone.utc).isoformat()

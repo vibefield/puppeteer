@@ -1,0 +1,310 @@
+{
+  "surface": "hermes",
+  "surfaceVersion": "1.0.3",
+  "event": "sessions.changed",
+  "firstSeen": "1.0.3",
+  "lastVerified": "1.0.3",
+  "fixture": "captures/hermes@1.0.3/basic-turn/rpc.jsonl",
+  "channel": "tui-gateway",
+  "channels": ["tui-gateway"],
+  "transport": "jsonrpc-notification",
+  "direction": "agent-to-client",
+  "trigger": "state.db moved; names affected profile(s) and changed chat ids (empty {} = legacy full refresh).",
+  "payloadSchema": {
+    "$ref": "#/$defs/SessionsChangedPayload",
+    "$defs": {
+      "SessionsChangedPayload": {
+        "additionalProperties": true,
+        "description": "``change_watcher._sessions_changed_payload``: names affected profile(s), monotonic\nper-profile ``seq``, and changed/deleted ``session_id``s (or ``full_refresh: true`` when\nrows cannot be attributed individually). All fields are optional so legacy empty ``{}``\npayloads remain valid in both directions.",
+        "properties": {
+          "broadcast_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Broadcast Id"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/ProfileSessionsChangePayload"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Changes"
+          },
+          "full_refresh": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Full Refresh"
+          },
+          "profiles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profiles"
+          }
+        },
+        "title": "SessionsChangedPayload",
+        "type": "object"
+      },
+      "ProfileSessionsChangePayload": {
+        "additionalProperties": false,
+        "description": "Per-profile delta inside a ``sessions.changed`` broadcast.",
+        "properties": {
+          "deleted_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deleted Ids"
+          },
+          "full_refresh": {
+            "default": false,
+            "title": "Full Refresh",
+            "type": "boolean"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Ids"
+          },
+          "tree_changed": {
+            "default": false,
+            "title": "Tree Changed",
+            "type": "boolean"
+          }
+        },
+        "required": ["profile", "seq"],
+        "title": "ProfileSessionsChangePayload",
+        "type": "object"
+      }
+    }
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "jsonrpc": {
+        "type": "string",
+        "enum": ["2.0"]
+      },
+      "method": {
+        "type": "string",
+        "enum": ["event"]
+      },
+      "params": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["sessions.changed"]
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "$ref": "#/$defs/SessionsChangedPayload"
+          }
+        },
+        "required": ["type"]
+      }
+    },
+    "required": ["method", "params"],
+    "$defs": {
+      "SessionsChangedPayload": {
+        "additionalProperties": true,
+        "description": "``change_watcher._sessions_changed_payload``: names affected profile(s), monotonic\nper-profile ``seq``, and changed/deleted ``session_id``s (or ``full_refresh: true`` when\nrows cannot be attributed individually). All fields are optional so legacy empty ``{}``\npayloads remain valid in both directions.",
+        "properties": {
+          "broadcast_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Broadcast Id"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/ProfileSessionsChangePayload"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Changes"
+          },
+          "full_refresh": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Full Refresh"
+          },
+          "profiles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profiles"
+          }
+        },
+        "title": "SessionsChangedPayload",
+        "type": "object"
+      },
+      "ProfileSessionsChangePayload": {
+        "additionalProperties": false,
+        "description": "Per-profile delta inside a ``sessions.changed`` broadcast.",
+        "properties": {
+          "deleted_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deleted Ids"
+          },
+          "full_refresh": {
+            "default": false,
+            "title": "Full Refresh",
+            "type": "boolean"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Ids"
+          },
+          "tree_changed": {
+            "default": false,
+            "title": "Tree Changed",
+            "type": "boolean"
+          }
+        },
+        "required": ["profile", "seq"],
+        "title": "ProfileSessionsChangePayload",
+        "type": "object"
+      }
+    }
+  },
+  "recordChannel": "tui-gateway",
+  "evidence": {
+    "existence": ["hermes-runtime-headless", "hermes-generated-contract"],
+    "shape": ["hermes-generated-contract", "hermes-runtime-headless"],
+    "carrier": ["hermes-runtime-headless"]
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "carrier": "structural",
+    "limitations": [
+      "Contract models are enforced at dispatch for unknown params keys only; production logs, rather than rejects, a result or payload that violates its model, so runtime captures remain the occurrence authority.",
+      "OpenModel payloads (additionalProperties true) admit producer-owned fields that the contract does not enumerate.",
+      "Contract declarations establish legal shape and existence, not runtime reachability.",
+      "The carrier is the event_publisher frame; seq is stamped only on session-scoped events."
+    ]
+  },
+  "confidence": "verified-headless",
+  "notes": "Session-less broadcast: it carries no seq."
+}

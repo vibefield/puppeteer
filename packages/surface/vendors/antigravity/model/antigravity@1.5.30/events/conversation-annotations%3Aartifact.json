@@ -1,0 +1,22 @@
+{
+  "surface": "antigravity",
+  "surfaceVersion": "1.5.30",
+  "event": "conversation-annotations:artifact",
+  "nativeName": "annotations/*.pbtxt",
+  "channel": "conversation-annotations",
+  "channels": [
+    "conversation-annotations"
+  ],
+  "transport": "file-artifact",
+  "direction": "agent-local",
+  "evidence": {
+    "existence": [
+      "antigravity-rosetta-contract"
+    ],
+    "shape": [
+      "antigravity-rosetta-contract"
+    ]
+  },
+  "confidence": "unverified",
+  "notes": "annotations/*.pbtxt; non-record native artifact tracked by the complete Rosetta stream inventory."
+}

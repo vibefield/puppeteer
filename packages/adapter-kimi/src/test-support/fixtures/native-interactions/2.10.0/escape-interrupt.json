@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "scenario": "escape-interrupt",
+  "startedAt": "2026-12-12T19:35:56.890Z",
+  "completedAt": "2026-12-12T19:36:01.027Z",
+  "platform": "linux-x64",
+  "artifactSha256": "sha256:065a41113b5d7f917e3a9d67314d0ba3620f79fcfd9b2ed29071293918083b14",
+  "scope": "selected durable records from the native TUI; not a promotion receipt",
+  "records": [
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "step.begin",
+        "uuid": "e84d5de4-86e9-412a-8051-6d10ef025a39",
+        "turnId": "0",
+        "step": 1
+      },
+      "time": 1797104160799
+    },
+    {
+      "type": "turn.cancel",
+      "agentId": "main",
+      "turnId": 0,
+      "target": "active",
+      "reason": "user_cancelled",
+      "time": 1797104160939
+    },
+    {
+      "type": "interruptionReminder.requested",
+      "agentId": "main",
+      "turnId": 0,
+      "ownerPromptId": "f099ac7e-5c0a-47cd-b5a3-690f71b2c574",
+      "time": 1797104160940
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "content.part",
+        "uuid": "3f85ce3d-592b-4c6c-b8b7-8826ea555f88",
+        "turnId": "0",
+        "step": 1,
+        "stepUuid": "e84d5de4-86e9-412a-8051-6d10ef025a39",
+        "block": 0,
+        "part": {
+          "type": "text",
+          "text": "SURFACE_KIMI_"
+        },
+        "startedAt": 1797104160844,
+        "durationMs": 0
+      },
+      "time": 1797104160975
+    },
+    {
+      "type": "turn.ended",
+      "agentId": "main",
+      "turnId": 0,
+      "reason": "cancelled",
+      "durationMs": 195,
+      "replyModel": {
+        "provider": "openai",
+        "model": "puppeteer-kimi-live"
+      },
+      "modelSteps": [
+        {
+          "model": "puppeteer-kimi-live",
+          "provider": "openai",
+          "isKfc": false,
+          "step": 1,
+          "role": "step"
+        }
+      ],
+      "continuation": "none",
+      "time": 1797104160978
+    },
+    {
+      "type": "prompt.aborted",
+      "agentId": "main",
+      "promptId": "f099ac7e-5c0a-47cd-b5a3-690f71b2c574",
+      "abortedAt": "2026-12-12T19:36:00.983Z",
+      "time": 1797104160983
+    }
+  ]
+}

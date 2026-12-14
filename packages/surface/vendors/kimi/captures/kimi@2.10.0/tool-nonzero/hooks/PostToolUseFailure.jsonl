@@ -1,0 +1,1 @@
+{"hook_event_name":"PostToolUseFailure","session_id":"session_a11a5ed04420fce588aeb6dd838de4e1d306","cwd":"/workspace","client_type":"kimi_code_cli","tool_name":"Bash","tool_input":{"command":"<redacted:command>","description":"<redacted:description>"},"tool_call_id":"call_a11a5ed0c547d50","error":{"code":"internal","message":"<redacted:message>","retryable":false}}

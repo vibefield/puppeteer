@@ -1,5 +1,17 @@
 # OpenCode Surface Findings
 
+## December 12, 2026 release check
+
+[1.19.6](probes/opencode@1.19.6/artifact.json) and
+[2.5.1](probes/opencode@2.5.1/README.md) both passed Linux x64 native TUI
+and resume tests. The 1.x help and SDK schema match the verified release.
+The 2.x line uses a different package and API. The downloader now selects
+the package by release line. See the [adapter instructions](../../../adapter-opencode/README.md)
+for the isolated 2.5.1 opt-in. The canonical census, Imposter persona and
+protected matrix continue to target 1.19.5.
+
+## November 2026 baseline
+
 > Candidate status: **ASM v3 modeled; adapter/Imposter/runtime candidate
 > complete; pinned linux-x64 survey complete**, pinned to OpenCode
 > **1.19.5**. The previous candidate, 1.18.16 (darwin-arm64), stays in the

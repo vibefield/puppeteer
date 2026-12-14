@@ -92,7 +92,7 @@ function basicAuthorization(username: string, password: string): string {
   return `Basic ${Buffer.from(`${username}:${password}`, 'utf8').toString('base64')}`;
 }
 
-export class OpenCodeClient {
+export class OpenCodeHttpTransport {
   readonly origin: string;
   readonly directory: string;
   readonly authorization: string;
@@ -134,7 +134,7 @@ export class OpenCodeClient {
     return url;
   }
 
-  private async request<T>(
+  protected async request<T>(
     method: string,
     path: string,
     options: { body?: unknown; query?: Record<string, string | undefined>; expected?: readonly number[] } = {},
@@ -155,7 +155,9 @@ export class OpenCodeClient {
     const text = await response.text();
     return (text.length === 0 ? undefined : JSON.parse(text)) as T;
   }
+}
 
+export class OpenCodeClient extends OpenCodeHttpTransport {
   createSession(
     body: {
       title?: string;

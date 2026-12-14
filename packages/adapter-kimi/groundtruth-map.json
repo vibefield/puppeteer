@@ -3,11 +3,8 @@
   "provider": "kimi",
   "adapterPackage": "@vibefield/puppeteer-adapter-kimi",
   "groundTruth": "packages/surface/vendors/kimi/groundtruth.json",
-  "groundTruthSha256": "1a4eccdf24131444552de5f9b44a730cde7723acb5b6ff4f35729f4790e662d4",
+  "groundTruthSha256": "fe8296e52b4c6417bec5afc567bbe04cf22a71003c1e1c63ab088a567b5213d7",
   "semanticEvents": [
-    "agent.message.appended",
-    "agent.turn.ended",
-    "agent.turn.started",
     "changeNotifier.snapshot",
     "context.append_loop_event",
     "context.append_message",
@@ -28,7 +25,8 @@
     "plan_mode.exit",
     "plugin.session_start",
     "profile.bind",
-    "runtime.set_binding",
+    "prompt.aborted",
+    "prompt.completed",
     "subagent.cancelled",
     "subagent.completed",
     "subagent.failed",
@@ -45,12 +43,12 @@
   ],
   "unmapped": {
     "count": 60,
-    "sha256": "f781ea825c8f8c050796eb0eecf13981210d56cafb34063cd1130b23f3ca54b0",
+    "sha256": "e4ab33bbe151289b7eb1847b22ed9db856691a518ec3431484f96e835a692ffa",
     "policy": "Not consumed by this adapter version. They remain provider-native ground truth and require explicit review when this lock changes."
   },
   "totals": {
-    "groundTruth": 95,
-    "semantic": 34,
+    "groundTruth": 93,
+    "semantic": 32,
     "observedOrControlled": 1
   }
 }

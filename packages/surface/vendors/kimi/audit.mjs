@@ -15,7 +15,7 @@ import {
 } from './census/source-contract.mjs';
 import { kimiRules } from './sanitize-captures.mjs';
 
-const version = '2.4.1';
+const version = '2.10.0';
 const vendorRoot = dirname(fileURLToPath(import.meta.url));
 const capturesRoot = join(vendorRoot, 'captures', `kimi@${version}`);
 const model = loadModel(vendorRoot);
@@ -107,11 +107,11 @@ sameJson(
   supplementalSchemas,
 );
 if (
-  sourceReference.wire.totalOperationTypes !== 67 ||
-  sourceReference.wire.persistedOperationTypes !== 67 ||
+  sourceReference.wire.totalOperationTypes !== 68 ||
+  sourceReference.wire.persistedOperationTypes !== 68 ||
   sourceReference.wire.transientOperationTypes !== 0
 ) {
-  problems.push('source record counts must be 67 durable manifest records and no transient entries');
+  problems.push('source record counts must be 68 durable manifest records and no transient entries');
 }
 for (const [name, schema] of Object.entries({ ...persistedSchemas, ...supplementalSchemas })) {
   sameJson(`${name} payloadSchema`, events.get(name)?.payloadSchema, schema);

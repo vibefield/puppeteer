@@ -76,6 +76,19 @@ describe('Pi capture privacy', () => {
     ]);
   });
 
+  it('redacts the 1.10.0 shell output failure diagnostic', () => {
+    const raw = {
+      type: 'message',
+      message: {
+        role: 'bashExecution',
+        truncated: true,
+        fullOutputError: 'permission denied writing a private filename',
+      },
+    };
+    expect(checkRecord(raw, piRules).length).toBeGreaterThan(0);
+    expect(sanitizeRecord(raw, piRules).message.fullOutputError).toBe('<redacted:fullOutputError>');
+  });
+
   it('redacts the raw model text a 1.5.0 tool call keeps in argumentsError', () => {
     const raw = {
       type: 'message',

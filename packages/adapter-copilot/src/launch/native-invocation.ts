@@ -13,6 +13,7 @@ export interface CopilotNativeInvocationOptions {
   model?: string | undefined;
   effort?: string | undefined;
   mode?: 'interactive' | 'plan' | 'autopilot' | undefined;
+  sandbox?: boolean | undefined;
   allowAll?: boolean | undefined;
   agent?: string | undefined;
   context?: string | undefined;
@@ -43,6 +44,11 @@ export function normalizeCopilotNativeInvocation(
     if (flag === '--allow-all' || flag === '--yolo') {
       if (inlineValue !== undefined || options.allowAll) return { status: 'rejected', reason: REJECTED, argument };
       options.allowAll = true;
+      continue;
+    }
+    if (flag === '--sandbox') {
+      if (inlineValue !== undefined || options.sandbox) return { status: 'rejected', reason: REJECTED, argument };
+      options.sandbox = true;
       continue;
     }
     if (flag === '--plan') {

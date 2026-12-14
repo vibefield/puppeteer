@@ -1514,7 +1514,8 @@ const HELP_PROBES = [
 // a flag, valued) use of an alias the help does not list proves which option it
 // belongs to, and its arity, without starting a session.
 const PARSE_PROBES = [
-  ['--print'],
+  // --print now accepts stdin. Force a clap conflict before a prompt can run.
+  ['--print', '--prompt-file', 'unused'],
   ['--effort'],
   ['--yolo=x'],
   ['--dangerously-skip-permissions=x'],
@@ -1563,7 +1564,11 @@ export function runProbes({ artifact, version, probes, sourceUrl }) {
   const scrub = (text) => text.split(base).join('<disposable-root>');
   const exec = (args) => {
     const result = spawnSync(artifact, args, { cwd: root.workspace, env, encoding: 'utf8', timeout: 30_000 });
-    return { status: result.status, stdout: scrub(result.stdout ?? ''), stderr: scrub(result.stderr ?? '') };
+    return {
+      status: result.status,
+      stdout: scrub(result.stdout ?? '').replace(/[ \t]+$/gm, ''),
+      stderr: scrub(result.stderr ?? ''),
+    };
   };
   try {
     const versionResult = exec(['--version']);

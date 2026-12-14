@@ -1,0 +1,412 @@
+{
+ "probeVersion": 1,
+ "vendor": "claude",
+ "vendorVersion": "2.1.332",
+ "capturedAt": "2026-12-12",
+ "artifact": {
+  "platform": "linux-x64",
+  "install": "https://downloads.claude.ai/claude-code-releases/2.1.332/linux-x64/claude",
+  "sha256": "a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026"
+ },
+ "harness": "packages/surface/vendors/claude/census/switch-probes.mjs",
+ "results": [
+  {
+   "id": "F01",
+   "question": "CLAUDE_CODE_SIMPLE=1 in the environment, no flag",
+   "environment": {
+    "CLAUDE_CODE_SIMPLE": "1"
+   },
+   "personSettings": {
+    "user": {},
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHooks": [],
+   "personHooks": [],
+   "personStatusLineRan": true,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F02",
+   "question": "CLAUDE_CODE_SIMPLE=0 (read as off): the positive control",
+   "environment": {
+    "CLAUDE_CODE_SIMPLE": "0"
+   },
+   "personSettings": {
+    "user": {},
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F03",
+   "question": "CLAUDE_CODE_SAFE_MODE=true, no flag",
+   "environment": {
+    "CLAUDE_CODE_SAFE_MODE": "true"
+   },
+   "personSettings": {
+    "user": {},
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHooks": [],
+   "personHooks": [],
+   "personStatusLineRan": false,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F04",
+   "question": "CLAUDE_CODE_RESTRICTED=1, no flag",
+   "environment": {
+    "CLAUDE_CODE_RESTRICTED": "1"
+   },
+   "personSettings": {
+    "user": {},
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [],
+   "personStatusLineRan": false,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F05",
+   "question": "disableAllHooks: true in the user settings",
+   "environment": {},
+   "personSettings": {
+    "user": {
+     "disableAllHooks": true
+    },
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHooks": [],
+   "personHooks": [],
+   "personStatusLineRan": false,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F06",
+   "question": "disableAllHooks: true in the user settings and false in the managed --settings",
+   "environment": {},
+   "personSettings": {
+    "user": {
+     "disableAllHooks": true
+    },
+    "project": {}
+   },
+   "managedSettingsAdd": {
+    "disableAllHooks": false
+   },
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F07",
+   "question": "disableAllHooks: true in the user settings with --setting-sources project,local",
+   "environment": {},
+   "personSettings": {
+    "user": {
+     "disableAllHooks": true
+    },
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "settingSources": "project,local",
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [],
+   "personStatusLineRan": false,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F08",
+   "question": "disableAllHooks: true in the project settings",
+   "environment": {},
+   "personSettings": {
+    "user": {},
+    "project": {
+     "disableAllHooks": true
+    }
+   },
+   "managedSettingsAdd": {},
+   "managedHooks": [],
+   "personHooks": [],
+   "personStatusLineRan": false,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F09",
+   "question": "allowedHttpHookUrls in the user settings that excludes the bridge",
+   "environment": {},
+   "personSettings": {
+    "user": {
+     "allowedHttpHookUrls": [
+      "https://example.invalid/*"
+     ]
+    },
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHooks": [
+    "SessionStart/command/bearer"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F10",
+   "question": "httpHookAllowedEnvVars: [] in the user settings",
+   "environment": {},
+   "personSettings": {
+    "user": {
+     "httpHookAllowedEnvVars": []
+    },
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/wrong",
+    "Stop/http/wrong",
+    "SessionEnd/http/wrong"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F11",
+   "question": "both lists in the user settings, the managed --settings restating each with the bridge entry added",
+   "environment": {},
+   "personSettings": {
+    "user": {
+     "allowedHttpHookUrls": [
+      "https://example.invalid/*"
+     ],
+     "httpHookAllowedEnvVars": []
+    },
+    "project": {}
+   },
+   "managedSettingsAdd": "<lists restated with the bridge entry>",
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F12",
+   "question": "CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG=1: managed hooks, the person hooks, and their status line",
+   "environment": {
+    "CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG": "1"
+   },
+   "personSettings": {
+    "user": {},
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 1,
+   "exit": "/exit"
+  },
+  {
+   "id": "F13",
+   "question": "managed PreToolUse answered HTTP 500: does the allowed tool call still run",
+   "environment": {},
+   "personSettings": {
+    "user": {},
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHttp500": [
+    "PreToolUse"
+   ],
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "PreToolUse/http/bearer",
+    "PostToolUse/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 2,
+   "toolRan": true,
+   "exit": "/exit"
+  },
+  {
+   "id": "F14",
+   "question": "CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG=1 and managed PreToolUse answered HTTP 500",
+   "environment": {
+    "CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG": "1"
+   },
+   "personSettings": {
+    "user": {},
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "managedHttp500": [
+    "PreToolUse"
+   ],
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "PreToolUse/http/bearer",
+    "PostToolUse/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 2,
+   "toolRan": true,
+   "exit": "/exit"
+  },
+  {
+   "id": "F15",
+   "question": "the person's own PreToolUse HTTP hook answered HTTP 500: does the tool call run",
+   "environment": {},
+   "personSettings": {
+    "user": {},
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "personHttp500": [
+    "PreToolUse"
+   ],
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "PreToolUse/http/bearer",
+    "PostToolUse/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "PreToolUse",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 2,
+   "toolRan": true,
+   "exit": "/exit"
+  },
+  {
+   "id": "F16",
+   "question": "CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG=1 and the person's own PreToolUse HTTP hook answered HTTP 500",
+   "environment": {
+    "CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG": "1"
+   },
+   "personSettings": {
+    "user": {},
+    "project": {}
+   },
+   "managedSettingsAdd": {},
+   "personHttp500": [
+    "PreToolUse"
+   ],
+   "managedHooks": [
+    "SessionStart/command/bearer",
+    "UserPromptSubmit/http/bearer",
+    "PreToolUse/http/bearer",
+    "Stop/http/bearer",
+    "SessionEnd/http/bearer"
+   ],
+   "personHooks": [
+    "SessionStart",
+    "UserPromptSubmit",
+    "PreToolUse",
+    "Stop"
+   ],
+   "personStatusLineRan": true,
+   "modelTurns": 2,
+   "toolRan": false,
+   "exit": "/exit"
+  }
+ ]
+}

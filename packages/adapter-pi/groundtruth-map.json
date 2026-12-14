@@ -3,7 +3,7 @@
   "provider": "pi",
   "adapterPackage": "@vibefield/puppeteer-adapter-pi",
   "groundTruth": "packages/surface/vendors/pi/groundtruth.json",
-  "groundTruthSha256": "da930c3d72531714618474d4f71787f25d1711a142c01920c5198ecb0a649e89",
+  "groundTruthSha256": "1eca62a4d5100ceacd8460bfc114ae033b2fb253dc62283ae72e106f6f9b482e",
   "semanticEvents": [
     "compaction",
     "message",

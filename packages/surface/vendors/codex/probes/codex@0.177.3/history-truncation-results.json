@@ -1,0 +1,41 @@
+{
+  "codex": "0.177.3",
+  "probe": "probes/codex@0.177.3/history-truncation-probe.mjs",
+  "artifact": {
+    "versionOutput": "codex-cli 0.177.3",
+    "executableSha256": "09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e"
+  },
+  "printedBytes": 100000,
+  "live": {
+    "status": "completed",
+    "exitCode": 0,
+    "aggregatedOutput": {
+      "bytes": 100000,
+      "sha256": "6d1cf22d7cc09b08",
+      "leadingRun": 100000,
+      "trailingRun": 0,
+      "marker": null
+    }
+  },
+  "turnsListFull": {
+    "status": "completed",
+    "aggregatedOutput": {
+      "bytes": 65536,
+      "sha256": "8bcec2ac544b4524",
+      "leadingRun": 32743,
+      "trailingRun": 32743,
+      "marker": "\n... command output truncated for persistence ...\n"
+    }
+  },
+  "threadReadIncludeTurns": {
+    "status": "completed",
+    "aggregatedOutput": {
+      "bytes": 65536,
+      "sha256": "8bcec2ac544b4524",
+      "leadingRun": 32743,
+      "trailingRun": 32743,
+      "marker": "\n... command output truncated for persistence ...\n"
+    }
+  },
+  "deprecationNotices": 1
+}

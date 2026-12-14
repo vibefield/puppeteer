@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AgentLaunchRefusedError, isAgentLaunchRefusedError } from '@vibefield/puppeteer-core';
 import {
@@ -12,6 +12,7 @@ import {
   type OpenCodeBackend,
 } from './backend.js';
 import { OpenCodeClient } from '../transport/client.js';
+import { startOpenCodeV2Backend } from './v2.js';
 import { unsupportedOpenCodeLineMessage } from '../detection.js';
 import { createOpenCodeImposterFixture } from '../test-support/imposter.js';
 
@@ -140,6 +141,44 @@ describe('OpenCode private backend', () => {
       return [];
     }
   };
+
+  it('inspects and starts a relative 2.x command in the selected session directory', async () => {
+    const server = recordingServer('server listening on http://127.0.0.1:45679', 'opencode v2.5.1');
+    const cwd = dirname(server.executable);
+    const backend = await startOpenCodeV2Backend({ executable: './server.mjs', cwd }, join(cwd, 'data'));
+    backends.add(backend);
+    expect(backend.executable).toBe(server.executable);
+    expect(versionReads(server.versions)).toHaveLength(1);
+    expect(JSON.parse(readFileSync(server.record, 'utf8')).argv[0]).toBe('serve');
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'refuses a different version on the session-relative PATH before serve',
+    async () => {
+      const ready = 'server listening on http://127.0.0.1:45679';
+      const fallback = recordingServer(ready, 'opencode v2.5.1');
+      const local = recordingServer(ready, 'opencode v2.5.2');
+      const cwd = dirname(local.executable);
+      const command = 'opencode-fixture';
+      const shim = (executable: string) => {
+        const bin = join(dirname(executable), 'bin');
+        mkdirSync(bin);
+        writeFileSync(join(bin, command), '#!/bin/sh\nexec "' + process.execPath + '" "' + executable + '" "$@"\n', {
+          mode: 0o700,
+        });
+        return bin;
+      };
+      shim(local.executable);
+      const env = { PATH: ['bin', shim(fallback.executable)].join(delimiter) };
+      const pending = startOpenCodeV2Backend({ executable: command, cwd, env }, join(cwd, 'data'));
+      await expect(pending.then((backend) => backends.add(backend))).rejects.toMatchObject({
+        code: 'UNSUPPORTED_RELEASE_LINE',
+      });
+      expect(versionReads(local.versions)).toHaveLength(1);
+      expect(versionReads(fallback.versions)).toEqual([]);
+      expect(() => readFileSync(local.record)).toThrow();
+    },
+  );
 
   it('keeps the 1.x argv and readiness line as the default launch', async () => {
     expect(openCodeBackendArguments(OPENCODE_1_BACKEND_LAUNCH, '127.0.0.1')).toEqual([

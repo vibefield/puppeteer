@@ -41,7 +41,8 @@
           }
         ]
       },
-      "introducedInPuppeteer": "0.3.3"
+      "introducedInPuppeteer": "0.3.3",
+      "candidateVersion": "1.5.30"
     },
     {
       "id": "claude",
@@ -82,7 +83,8 @@
             "artifactSha256": "sha256:966f4b2ce962298f5dee6a942e8c47c8f97392e69e728e622319a98b259c0680"
           }
         ]
-      }
+      },
+      "candidateVersion": "2.1.332"
     },
     {
       "id": "codex",
@@ -123,7 +125,8 @@
             "artifactSha256": "sha256:9d563ee4e0441ff9d59d612013e0460ddf8e5709735c2d9f6b98b7ef8ca4eb42"
           }
         ]
-      }
+      },
+      "candidateVersion": "0.177.3"
     },
     {
       "id": "copilot",
@@ -164,7 +167,8 @@
           }
         ]
       },
-      "introducedInPuppeteer": "0.3.3"
+      "introducedInPuppeteer": "0.3.3",
+      "candidateVersion": "1.0.125"
     },
     {
       "id": "grok",
@@ -205,7 +209,8 @@
           }
         ]
       },
-      "introducedInPuppeteer": "0.2.1"
+      "introducedInPuppeteer": "0.2.1",
+      "candidateVersion": "1.0.106"
     },
     {
       "id": "hermes",
@@ -246,7 +251,8 @@
           }
         ]
       },
-      "introducedInPuppeteer": "0.3.3"
+      "introducedInPuppeteer": "0.3.3",
+      "candidateVersion": "1.0.3"
     },
     {
       "id": "kimi",
@@ -287,7 +293,8 @@
           }
         ]
       },
-      "introducedInPuppeteer": "0.3.3"
+      "introducedInPuppeteer": "0.3.3",
+      "candidateVersion": "2.10.0"
     },
     {
       "id": "opencode",
@@ -369,7 +376,8 @@
           }
         ]
       },
-      "introducedInPuppeteer": "0.3.3"
+      "introducedInPuppeteer": "0.3.3",
+      "candidateVersion": "1.10.0"
     }
   ]
 }

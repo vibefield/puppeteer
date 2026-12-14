@@ -482,8 +482,8 @@ export function parseNativeBehavior(value: unknown): SurfaceBehavior {
   const lanes = record.lanes;
   const nodes = record.nodes;
   const relations = record.relations;
-  if (!Array.isArray(lanes) || lanes.length === 0 || lanes.length > 32) {
-    invalid('nativeBehavior.lanes must contain 1..32 entries');
+  if (!Array.isArray(lanes) || lanes.length === 0 || lanes.length > 64) {
+    invalid('nativeBehavior.lanes must contain 1..64 entries');
   }
   if (!Array.isArray(nodes) || nodes.length === 0 || nodes.length > 256) {
     invalid('nativeBehavior.nodes must contain 1..256 entries');
@@ -708,11 +708,14 @@ function opFields(value: unknown, into: Set<string>): void {
 export function opsFromPersona(persona: Pick<Persona, 'ops' | 'channelFor'>): OpDescriptor[] {
   return Object.entries(persona.ops).map(([op, bindings]) => {
     const fields = new Set<string>();
-    for (const binding of bindings) opFields(binding.with, fields);
+    for (const binding of bindings) {
+      if (binding.tool !== undefined) fields.add('tool');
+      opFields(binding.with, fields);
+    }
     return {
       op,
       channels: [...new Set(bindings.map((binding) => persona.channelFor(binding.channel) ?? binding.channel))],
-      events: bindings.flatMap((binding) => (binding.event ? [binding.event] : [])),
+      events: [...new Set(bindings.flatMap((binding) => (binding.event ? [binding.event] : [])))],
       fields: [...fields].sort(),
       ...(bindings.some((binding) => binding.await) ? { awaits: true } : {}),
     };

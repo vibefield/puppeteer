@@ -3,9 +3,9 @@
   "manifest": {
     "asmVersion": 3,
     "vendor": "kimi",
-    "vendorVersion": "2.4.1",
-    "generatedAt": "2026-11-03",
-    "source": "Kimi Code 2.4.1 controlled print-mode census plus a digest-pinned projection of the exact release source. The generated manifest lists 67 durable record types; three engine-journal records and two undo records outside it are inventory-checked against their producers. Unforced branches remain unverified.",
+    "vendorVersion": "2.10.0",
+    "generatedAt": "2026-12-12",
+    "source": "Kimi Code 2.10.0 controlled print-mode census plus a digest-pinned projection of the exact release source. The generated manifest lists 68 durable record types; two undo records outside it are inventory-checked against their producers. Unforced branches remain unverified.",
     "evidence": "evidence.json"
   },
   "detection": {
@@ -14,7 +14,7 @@
     ],
     "envVar": "PUPPETEER_KIMI_BIN",
     "versionFlag": "--version",
-    "versionOutput": "2.4.1",
+    "versionOutput": "2.10.0",
     "versionPattern": "^(\\d+\\.\\d+\\.\\d+)$",
     "helpFlag": "--help",
     "probedFlags": {
@@ -79,107 +79,62 @@
   "evidenceIndex": {
     "evidenceVersion": 2,
     "vendor": "kimi",
-    "vendorVersion": "2.4.1",
+    "vendorVersion": "2.10.0",
     "artifacts": [
       {
-        "id": "kimi-2.4.1-darwin-arm64",
-        "platform": "darwin-arm64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T06:26:59.844Z",
-        "versionOutput": "2.4.1",
-        "sourceUrl": "https://github.com/MoonshotAI/kimi-code/releases/download/%40moonshot-ai%2Fkimi-code%402.4.1/kimi-code-darwin-arm64.zip",
-        "acquisitionKey": "kimi@2.4.1@darwin-arm64@sha256:1a8539eae87ffbd9bf480b8a47beafc9668f66b048b96cfa631310dc12dab3a7",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:1a8539eae87ffbd9bf480b8a47beafc9668f66b048b96cfa631310dc12dab3a7"
-        }
-      },
-      {
-        "id": "kimi-2.4.1-darwin-x64",
-        "platform": "darwin-x64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T06:27:00.037Z",
-        "versionOutput": "2.4.1",
-        "sourceUrl": "https://github.com/MoonshotAI/kimi-code/releases/download/%40moonshot-ai%2Fkimi-code%402.4.1/kimi-code-darwin-x64.zip",
-        "acquisitionKey": "kimi@2.4.1@darwin-x64@sha256:cfd1134641fe864b4b55134668ad56124a679286b56342fad9d5b8d624932fc8",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:cfd1134641fe864b4b55134668ad56124a679286b56342fad9d5b8d624932fc8"
-        }
-      },
-      {
-        "id": "installed-kimi-2.4.1-linux-x64",
+        "id": "installed-kimi-2.10.0-linux-x64",
         "platform": "linux-x64",
         "channel": "stable",
-        "acquiredAt": "2026-11-03T19:30:14.499Z",
-        "versionOutput": "2.4.1",
-        "fileDescription": "ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=5e67bdf95c7646325b62decd0ca8d375d325ea19, for GNU/Linux 3.2.0, with debug_info, not stripped, too many notes (256)",
-        "bytes": 192613568,
+        "acquiredAt": "2026-12-12T19:26:59.758Z",
+        "versionOutput": "2.10.0",
+        "fileDescription": "ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=34bbdf28afe7d9a2b4987aba75069f65316455ac, for GNU/Linux 3.2.0, with debug_info, not stripped, too many notes (256)",
+        "bytes": 195235008,
         "integrity": {
           "status": "verified",
-          "sha256": "sha256:f2b3634c17b604e5b0f0c578b6a787fd01bcafb40a3c0dd62203ae14ff2ea068"
-        },
-        "artifactKind": "standalone-executable",
-        "sourceUrl": "https://github.com/MoonshotAI/kimi-code/releases/download/%40moonshot-ai%2Fkimi-code%402.4.1/kimi-code-linux-x64.zip",
-        "acquisitionKey": "kimi@2.4.1@linux-x64@sha256:f2b3634c17b604e5b0f0c578b6a787fd01bcafb40a3c0dd62203ae14ff2ea068"
-      },
-      {
-        "id": "kimi-2.4.1-windows-x64",
-        "platform": "windows-x64",
-        "channel": "stable",
-        "artifactKind": "standalone-executable",
-        "acquiredAt": "2026-11-04T06:27:00.410Z",
-        "versionOutput": "2.4.1",
-        "sourceUrl": "https://github.com/MoonshotAI/kimi-code/releases/download/%40moonshot-ai%2Fkimi-code%402.4.1/kimi-code-win32-x64.zip",
-        "acquisitionKey": "kimi@2.4.1@windows-x64@sha256:f785736784a1d3cdbf71d76c1e09826acff6267d38f4b277bece47194b948dce",
-        "integrity": {
-          "status": "verified",
-          "sha256": "sha256:f785736784a1d3cdbf71d76c1e09826acff6267d38f4b277bece47194b948dce"
+          "sha256": "sha256:065a41113b5d7f917e3a9d67314d0ba3620f79fcfd9b2ed29071293918083b14"
         }
       }
     ],
     "sourceReferences": [
       {
         "repository": "https://github.com/moonshotai/kimi-code",
-        "revision": "2c73f3f50af4fa7f2540ca0d2e33b07a1408e3a7",
+        "revision": "1597e9c3553f7e1cebbf534717275237f39da741",
         "relation": "exact-release",
-        "tag": "@moonshot-ai/kimi-code@2.4.1",
-        "contract": "packages/surface/vendors/kimi/references/kimi@2.4.1/source-contract.json"
+        "tag": "@moonshot-ai/kimi-code@2.10.0",
+        "contract": "packages/surface/vendors/kimi/references/kimi@2.10.0/source-contract.json"
       }
     ],
     "records": [
       {
         "id": "sanitized-captures",
         "kind": "capture-set",
-        "path": "packages/surface/vendors/kimi/captures/kimi@2.4.1",
+        "path": "packages/surface/vendors/kimi/captures/kimi@2.10.0",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "a930ca027f80d8d5572ea8f6afefed6acea27891dc8ddaddf0a5cf9710c51585"
+        "sha256": "af837e240d6e328bfe6c9b43dacbfcec6557cfe38252fc8071cf1b8ea484d317"
       },
       {
         "id": "binary-probes",
         "kind": "probe-set",
-        "path": "packages/surface/vendors/kimi/probes/kimi@2.4.1",
+        "path": "packages/surface/vendors/kimi/probes/kimi@2.10.0",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "77c754a7e20509980c9bb6c52abe2df7267b5a63ffdffcd623db911d4ab9dfb7"
+        "sha256": "0a4b261705f4d7afead881ef500fe3001d814ed641f61792d2727b33ce7bf111"
       },
       {
         "id": "exact-source-reference",
         "kind": "reference-snapshot",
-        "path": "packages/surface/vendors/kimi/references/kimi@2.4.1",
+        "path": "packages/surface/vendors/kimi/references/kimi@2.10.0",
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "4826095335653e83e5b532d2a7eec9cafbd53f774f2d5a9cc6d82c9d505ade2a"
+        "sha256": "6f7bc41071dd9180bba0e143473268571d8c03eaadc829374bc5470f197a2198"
       },
       {
         "id": "agent-surface-model",
         "kind": "model-tree",
-        "path": "packages/surface/vendors/kimi/model/kimi@2.4.1",
+        "path": "packages/surface/vendors/kimi/model/kimi@2.10.0",
         "exclude": [
           "evidence.json"
         ],
         "digestAlgorithm": "sha256-path-content-v1",
-        "sha256": "32538767ff8cf45f6a30bca6f430d43ab41c590109eeb6d84eca1cb6dcbd63b0"
+        "sha256": "d8b8f283647f2e17ba187e5a005bef82d079222e039e9a1284bfcf3b02c55078"
       }
     ],
     "claims": [
@@ -188,20 +143,20 @@
         "kind": "runtime-capture",
         "confidence": "verified-headless",
         "record": "sanitized-captures",
-        "artifact": "installed-kimi-2.4.1-linux-x64",
+        "artifact": "installed-kimi-2.10.0-linux-x64",
         "platform": "linux-x64",
         "harness": "isolated KIMI_CODE_HOME with loopback OpenAI-compatible provider, command hooks, multi-invocation resume, detached process task, provider rejection, hook block/deny, HTTP 429 and malformed-SSE step retries, print-mode SIGINT cancellation, and a foreground subagent journal",
-        "capturedAt": "2026-11-03T19:17:30.683Z"
+        "capturedAt": "2026-12-12T19:25:08.637Z"
       },
       {
         "id": "kimi-binary-probe",
         "kind": "binary-probe",
         "confidence": "verified-headless",
         "record": "binary-probes",
-        "artifact": "installed-kimi-2.4.1-linux-x64",
+        "artifact": "installed-kimi-2.10.0-linux-x64",
         "platform": "linux-x64",
         "harness": "SHA-256, file identity, --version, --help, rejected-option, and raw-capture tree probes",
-        "capturedAt": "2026-11-03T19:30:14.499Z"
+        "capturedAt": "2026-12-12T19:26:59.758Z"
       },
       {
         "id": "kimi-exact-release-source",
@@ -209,12 +164,12 @@
         "confidence": "unverified",
         "record": "exact-source-reference",
         "sourceReference": 0,
-        "notes": "Digest-pinned exact release source establishes 67 durable record schemas from the generated manifest, 5 engine-journal/undo records outside it, 20 hook schemas, protocol 1.5, and CLI declarations; it does not promote unforced runtime behavior."
+        "notes": "Digest-pinned exact release source establishes 68 durable record schemas from the generated manifest, 2 undo records outside it, 20 hook schemas, protocol 1.5, and CLI declarations; it does not promote unforced runtime behavior."
       }
     ],
     "limitations": [
       "The controlled census is native print mode, including multi-invocation resume, a detached process task, provider rejection, hook block/deny, HTTP 429 and malformed-SSE step retries, print-mode SIGINT cancellation, and a foreground subagent journal; it is not interactive PTY mode.",
-      "Runtime evidence covers 43 of 95 modelled surfaces; the remaining 52 are exact-source-only.",
+      "Runtime evidence covers 41 of 93 modelled surfaces; the remaining 52 are exact-source-only.",
       "Interactive TUI permissions, questions, steer, queueing, Esc-cancel, compaction, undo/branch switching, swarm, tower mode, and non-success process-task or subagent outcomes remain unverified.",
       "Only the linux-x64 release artifact has runtime evidence; this is not a support promotion."
     ]
@@ -222,83 +177,7 @@
   "events": [
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
-      "event": "agent.message.appended",
-      "schemaFidelity": {
-        "payload": "structural",
-        "carrier": "structural",
-        "limitations": [
-          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
-        ]
-      },
-      "channel": "wire",
-      "channels": [
-        "wire"
-      ],
-      "transport": "jsonl-record",
-      "direction": "agent-local",
-      "payloadSchema": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "message": {
-            "type": "object"
-          }
-        },
-        "required": [
-          "kind",
-          "message"
-        ]
-      },
-      "recordSchema": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "agent.message.appended"
-            ]
-          },
-          "kind": {
-            "type": "string"
-          },
-          "message": {
-            "type": "object"
-          },
-          "time": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "type",
-          "kind",
-          "message",
-          "time"
-        ]
-      },
-      "recordChannel": "wire",
-      "evidence": {
-        "existence": [
-          "kimi-runtime-headless"
-        ],
-        "shape": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ],
-        "carrier": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ]
-      },
-      "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
-    },
-    {
-      "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "agent.switched",
       "schemaFidelity": {
         "payload": "structural",
@@ -421,239 +300,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
-      "event": "agent.turn.ended",
-      "schemaFidelity": {
-        "payload": "structural",
-        "carrier": "structural",
-        "limitations": [
-          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
-        ]
-      },
-      "channel": "wire",
-      "channels": [
-        "wire"
-      ],
-      "transport": "jsonl-record",
-      "direction": "agent-local",
-      "payloadSchema": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "turnId": {
-            "type": "integer"
-          },
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "done",
-              "failed",
-              "aborted"
-            ]
-          },
-          "errorMessage": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "turnId",
-          "outcome"
-        ]
-      },
-      "recordSchema": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "agent.turn.ended"
-            ]
-          },
-          "kind": {
-            "type": "string"
-          },
-          "turnId": {
-            "type": "integer"
-          },
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "done",
-              "failed",
-              "aborted"
-            ]
-          },
-          "errorMessage": {
-            "type": "string"
-          },
-          "time": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "type",
-          "kind",
-          "turnId",
-          "outcome",
-          "time"
-        ]
-      },
-      "recordChannel": "wire",
-      "evidence": {
-        "existence": [
-          "kimi-runtime-headless"
-        ],
-        "shape": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ],
-        "carrier": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ]
-      },
-      "confidence": "verified-headless",
-      "variants": [
-        {
-          "match": {
-            "outcome": "done"
-          },
-          "evidence": {
-            "existence": [
-              "kimi-runtime-headless"
-            ],
-            "shape": [
-              "kimi-runtime-headless",
-              "kimi-exact-release-source"
-            ]
-          },
-          "confidence": "verified-headless"
-        },
-        {
-          "match": {
-            "outcome": "failed"
-          },
-          "evidence": {
-            "existence": [
-              "kimi-runtime-headless"
-            ],
-            "shape": [
-              "kimi-runtime-headless",
-              "kimi-exact-release-source"
-            ]
-          },
-          "confidence": "verified-headless"
-        },
-        {
-          "match": {
-            "outcome": "aborted"
-          },
-          "evidence": {
-            "existence": [
-              "kimi-runtime-headless"
-            ],
-            "shape": [
-              "kimi-runtime-headless",
-              "kimi-exact-release-source"
-            ]
-          },
-          "confidence": "verified-headless"
-        }
-      ],
-      "variantDiscriminants": [
-        "outcome"
-      ],
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
-    },
-    {
-      "surface": "kimi",
-      "surfaceVersion": "2.4.1",
-      "event": "agent.turn.started",
-      "schemaFidelity": {
-        "payload": "structural",
-        "carrier": "structural",
-        "limitations": [
-          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
-        ]
-      },
-      "channel": "wire",
-      "channels": [
-        "wire"
-      ],
-      "transport": "jsonl-record",
-      "direction": "agent-local",
-      "payloadSchema": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "turnId": {
-            "type": "integer"
-          },
-          "queueItemId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "turnId"
-        ]
-      },
-      "recordSchema": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "agent.turn.started"
-            ]
-          },
-          "kind": {
-            "type": "string"
-          },
-          "turnId": {
-            "type": "integer"
-          },
-          "queueItemId": {
-            "type": "string"
-          },
-          "time": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "type",
-          "kind",
-          "turnId",
-          "time"
-        ]
-      },
-      "recordChannel": "wire",
-      "evidence": {
-        "existence": [
-          "kimi-runtime-headless"
-        ],
-        "shape": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ],
-        "carrier": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ]
-      },
-      "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
-    },
-    {
-      "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "changeNotifier.snapshot",
       "schemaFidelity": {
         "payload": "structural",
@@ -721,6 +368,29 @@
             "anyOf": [
               {
                 "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workspacePrimaryByWorkspace": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workspaceAdditionalDirs": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               {
                 "type": "null"
@@ -800,6 +470,29 @@
               }
             ]
           },
+          "workspacePrimaryByWorkspace": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workspaceAdditionalDirs": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "time": {
             "type": "number",
             "minimum": 0
@@ -829,11 +522,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "config.update",
       "schemaFidelity": {
         "payload": "structural",
@@ -980,7 +673,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "context.append_loop_event",
       "schemaFidelity": {
         "payload": "structural",
@@ -1390,7 +1083,6 @@
                 "required": [
                   "inputOther",
                   "output",
-                  "inputCacheRead",
                   "inputCacheCreation"
                 ]
               },
@@ -2269,7 +1961,6 @@
                 "required": [
                   "inputOther",
                   "output",
-                  "inputCacheRead",
                   "inputCacheCreation"
                 ]
               },
@@ -3022,6 +2713,9 @@
               "description": {
                 "type": "string"
               },
+              "model": {
+                "type": "string"
+              },
               "prompt": {
                 "type": "string"
               },
@@ -3073,6 +2767,9 @@
                 },
                 "maxItems": 128,
                 "type": "array"
+              },
+              "model": {
+                "type": "string"
               },
               "prompt_template": {
                 "minLength": 1,
@@ -3759,6 +3456,9 @@
               "args": {
                 "type": "string"
               },
+              "path": {
+                "type": "string"
+              },
               "skill": {
                 "type": "string"
               }
@@ -3964,41 +3664,6 @@
         {
           "match": {
             "event.type": "tool.call",
-            "event.name": "WaitFor"
-          },
-          "path": "event.args",
-          "schema": {
-            "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
-            "properties": {
-              "task_id": {
-                "type": "string"
-              },
-              "timeout": {
-                "exclusiveMinimum": 0,
-                "maximum": 90,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "timeout"
-            ],
-            "type": "object"
-          },
-          "evidence": {
-            "existence": [
-              "kimi-runtime-headless"
-            ],
-            "shape": [
-              "kimi-runtime-headless"
-            ]
-          },
-          "confidence": "verified-headless",
-          "fidelity": "exact"
-        },
-        {
-          "match": {
-            "event.type": "tool.call",
             "event.name": "Write"
           },
           "path": "event.args",
@@ -4038,11 +3703,11 @@
           "fidelity": "exact"
         }
       ],
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "context.append_message",
       "schemaFidelity": {
         "payload": "structural",
@@ -4784,7 +4449,6 @@
                 "required": [
                   "inputOther",
                   "output",
-                  "inputCacheRead",
                   "inputCacheCreation"
                 ]
               },
@@ -5548,7 +5212,6 @@
                 "required": [
                   "inputOther",
                   "output",
-                  "inputCacheRead",
                   "inputCacheCreation"
                 ]
               },
@@ -5923,11 +5586,11 @@
         "message.origin.kind",
         "message.origin.status"
       ],
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "context.apply_compaction",
       "schemaFidelity": {
         "payload": "structural",
@@ -6712,7 +6375,6 @@
                     "required": [
                       "inputOther",
                       "output",
-                      "inputCacheRead",
                       "inputCacheCreation"
                     ]
                   },
@@ -7515,7 +7177,6 @@
                     "required": [
                       "inputOther",
                       "output",
-                      "inputCacheRead",
                       "inputCacheCreation"
                     ]
                   },
@@ -8328,7 +7989,6 @@
                     "required": [
                       "inputOther",
                       "output",
-                      "inputCacheRead",
                       "inputCacheCreation"
                     ]
                   },
@@ -9139,7 +8799,6 @@
                     "required": [
                       "inputOther",
                       "output",
-                      "inputCacheRead",
                       "inputCacheCreation"
                     ]
                   },
@@ -9192,7 +8851,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "context.clear",
       "schemaFidelity": {
         "payload": "structural",
@@ -9257,7 +8916,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "context.undo",
       "schemaFidelity": {
         "payload": "structural",
@@ -9334,7 +8993,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "context.undone",
       "schemaFidelity": {
         "payload": "structural",
@@ -9413,7 +9072,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "cron.add",
       "schemaFidelity": {
         "payload": "structural",
@@ -9536,7 +9195,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "cron.cursor",
       "schemaFidelity": {
         "payload": "structural",
@@ -9609,7 +9268,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "cron.delete",
       "schemaFidelity": {
         "payload": "structural",
@@ -9680,7 +9339,129 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
+      "event": "environment.set_binding",
+      "schemaFidelity": {
+        "payload": "structural",
+        "carrier": "structural",
+        "limitations": [
+          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
+        ]
+      },
+      "channel": "wire",
+      "channels": [
+        "wire"
+      ],
+      "transport": "jsonl-record",
+      "direction": "agent-local",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "originCwd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pendingBaseline": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "agentId",
+          "environmentId"
+        ]
+      },
+      "recordSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "environment.set_binding"
+            ]
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "originCwd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pendingBaseline": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "time": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "agentId",
+          "environmentId",
+          "time"
+        ]
+      },
+      "recordChannel": "wire",
+      "evidence": {
+        "existence": [
+          "kimi-runtime-headless"
+        ],
+        "shape": [
+          "kimi-runtime-headless",
+          "kimi-exact-release-source"
+        ],
+        "carrier": [
+          "kimi-runtime-headless",
+          "kimi-exact-release-source"
+        ]
+      },
+      "confidence": "verified-headless",
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
+    },
+    {
+      "surface": "kimi",
+      "surfaceVersion": "2.10.0",
       "event": "file_history.checkpoint",
       "schemaFidelity": {
         "payload": "structural",
@@ -9775,7 +9556,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "file_history.tracked",
       "schemaFidelity": {
         "payload": "structural",
@@ -9926,7 +9707,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "forked",
       "schemaFidelity": {
         "payload": "structural",
@@ -9991,7 +9772,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "full_compaction.begin",
       "schemaFidelity": {
         "payload": "structural",
@@ -10078,7 +9859,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "full_compaction.cancel",
       "schemaFidelity": {
         "payload": "structural",
@@ -10098,6 +9879,34 @@
         "properties": {
           "agentId": {
             "type": "string"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "cause": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "retryable"
+            ]
           }
         },
         "required": [
@@ -10115,6 +9924,34 @@
           },
           "agentId": {
             "type": "string"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "cause": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "retryable"
+            ]
           },
           "time": {
             "type": "number",
@@ -10143,7 +9980,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "full_compaction.complete",
       "schemaFidelity": {
         "payload": "structural",
@@ -10208,7 +10045,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "goal.clear",
       "schemaFidelity": {
         "payload": "structural",
@@ -10273,7 +10110,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "goal.create",
       "schemaFidelity": {
         "payload": "structural",
@@ -10432,7 +10269,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "goal.update",
       "schemaFidelity": {
         "payload": "structural",
@@ -10454,6 +10291,9 @@
             "type": "string"
           },
           "goalId": {
+            "type": "string"
+          },
+          "objective": {
             "type": "string"
           },
           "status": {
@@ -10522,6 +10362,9 @@
             "type": "string"
           },
           "goalId": {
+            "type": "string"
+          },
+          "objective": {
             "type": "string"
           },
           "status": {
@@ -10599,7 +10442,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "interaction.request",
       "schemaFidelity": {
         "payload": "structural",
@@ -10700,7 +10543,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "interaction.resolved",
       "schemaFidelity": {
         "payload": "structural",
@@ -10777,7 +10620,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "Interrupt",
       "schemaFidelity": {
         "payload": "structural",
@@ -10841,11 +10684,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/interrupt-stream/hooks/Interrupt.jsonl"
+      "fixture": "captures/kimi@2.10.0/interrupt-stream/hooks/Interrupt.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "interruptionReminder.recorded",
       "schemaFidelity": {
         "payload": "structural",
@@ -10907,20 +10750,105 @@
       "recordChannel": "wire",
       "evidence": {
         "existence": [
-          "kimi-exact-release-source"
+          "kimi-runtime-headless"
         ],
         "shape": [
+          "kimi-runtime-headless",
           "kimi-exact-release-source"
         ],
         "carrier": [
+          "kimi-runtime-headless",
           "kimi-exact-release-source"
         ]
       },
-      "confidence": "unverified"
+      "confidence": "verified-headless",
+      "fixture": "captures/kimi@2.10.0/interrupt-stream/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
+      "event": "interruptionReminder.requested",
+      "schemaFidelity": {
+        "payload": "structural",
+        "carrier": "structural",
+        "limitations": [
+          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
+        ]
+      },
+      "channel": "wire",
+      "channels": [
+        "wire"
+      ],
+      "transport": "jsonl-record",
+      "direction": "agent-local",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "turnId": {
+            "type": "number"
+          },
+          "ownerPromptId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "turnId"
+        ]
+      },
+      "recordSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "interruptionReminder.requested"
+            ]
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "turnId": {
+            "type": "number"
+          },
+          "ownerPromptId": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "agentId",
+          "turnId",
+          "time"
+        ]
+      },
+      "recordChannel": "wire",
+      "evidence": {
+        "existence": [
+          "kimi-runtime-headless"
+        ],
+        "shape": [
+          "kimi-runtime-headless",
+          "kimi-exact-release-source"
+        ],
+        "carrier": [
+          "kimi-runtime-headless",
+          "kimi-exact-release-source"
+        ]
+      },
+      "confidence": "verified-headless",
+      "fixture": "captures/kimi@2.10.0/interrupt-stream/wire.jsonl"
+    },
+    {
+      "surface": "kimi",
+      "surfaceVersion": "2.10.0",
       "event": "llm.request",
       "schemaFidelity": {
         "payload": "structural",
@@ -10945,7 +10873,8 @@
             "type": "string",
             "enum": [
               "loop",
-              "compaction"
+              "compaction",
+              "prediction"
             ]
           },
           "provider": {
@@ -11038,7 +10967,8 @@
             "type": "string",
             "enum": [
               "loop",
-              "compaction"
+              "compaction",
+              "prediction"
             ]
           },
           "provider": {
@@ -11124,23 +11054,20 @@
       "recordChannel": "wire",
       "evidence": {
         "existence": [
-          "kimi-runtime-headless"
+          "kimi-exact-release-source"
         ],
         "shape": [
-          "kimi-runtime-headless",
           "kimi-exact-release-source"
         ],
         "carrier": [
-          "kimi-runtime-headless",
           "kimi-exact-release-source"
         ]
       },
-      "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "confidence": "unverified"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "llm.tools_snapshot",
       "schemaFidelity": {
         "payload": "structural",
@@ -11258,11 +11185,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "mcp.server_failed",
       "schemaFidelity": {
         "payload": "structural",
@@ -11359,7 +11286,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "mcp.server_failure_resolved",
       "schemaFidelity": {
         "payload": "structural",
@@ -11470,7 +11397,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "mcp.tools_discovered",
       "schemaFidelity": {
         "payload": "structural",
@@ -11617,7 +11544,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "metadata",
       "schemaFidelity": {
         "payload": "structural",
@@ -11636,6 +11563,12 @@
         "type": "object",
         "properties": {
           "protocol_version": {
+            "type": "string",
+            "enum": [
+              "1.5"
+            ]
+          },
+          "min_protocol_version": {
             "type": "string",
             "enum": [
               "1.5"
@@ -11661,6 +11594,12 @@
             ]
           },
           "protocol_version": {
+            "type": "string",
+            "enum": [
+              "1.5"
+            ]
+          },
+          "min_protocol_version": {
             "type": "string",
             "enum": [
               "1.5"
@@ -11692,11 +11631,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "Notification",
       "schemaFidelity": {
         "payload": "structural",
@@ -11780,14 +11719,13 @@
       },
       "evidence": {
         "existence": [
-          "kimi-runtime-headless"
+          "kimi-exact-release-source"
         ],
         "shape": [
-          "kimi-runtime-headless",
           "kimi-exact-release-source"
         ]
       },
-      "confidence": "verified-headless",
+      "confidence": "unverified",
       "variants": [
         {
           "match": {
@@ -11795,14 +11733,13 @@
           },
           "evidence": {
             "existence": [
-              "kimi-runtime-headless"
+              "kimi-exact-release-source"
             ],
             "shape": [
-              "kimi-runtime-headless",
               "kimi-exact-release-source"
             ]
           },
-          "confidence": "verified-headless"
+          "confidence": "unverified"
         },
         {
           "match": {
@@ -11810,14 +11747,13 @@
           },
           "evidence": {
             "existence": [
-              "kimi-runtime-headless"
+              "kimi-exact-release-source"
             ],
             "shape": [
-              "kimi-runtime-headless",
               "kimi-exact-release-source"
             ]
           },
-          "confidence": "verified-headless"
+          "confidence": "unverified"
         },
         {
           "match": {
@@ -11837,12 +11773,11 @@
       "variantDiscriminants": [
         "sink",
         "severity"
-      ],
-      "fixture": "captures/kimi@2.4.1/background-task/hooks/Notification.jsonl"
+      ]
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "permission.record_approval_result",
       "schemaFidelity": {
         "payload": "structural",
@@ -12003,7 +11938,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "permission.set_mode",
       "schemaFidelity": {
         "payload": "structural",
@@ -12085,11 +12020,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "PermissionRequest",
       "schemaFidelity": {
         "payload": "structural",
@@ -12173,7 +12108,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "PermissionResult",
       "schemaFidelity": {
         "payload": "structural",
@@ -12282,7 +12217,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "plan_mode.cancel",
       "schemaFidelity": {
         "payload": "structural",
@@ -12353,7 +12288,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "plan_mode.enter",
       "schemaFidelity": {
         "payload": "structural",
@@ -12426,7 +12361,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "plan_mode.exit",
       "schemaFidelity": {
         "payload": "structural",
@@ -12497,7 +12432,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "plan.revision",
       "schemaFidelity": {
         "payload": "structural",
@@ -12602,7 +12537,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "plugin.session_start",
       "schemaFidelity": {
         "payload": "structural",
@@ -12688,11 +12623,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "PostCompact",
       "schemaFidelity": {
         "payload": "structural",
@@ -12759,7 +12694,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "PostToolUse",
       "schemaFidelity": {
         "payload": "structural",
@@ -12828,11 +12763,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/background-task/hooks/PostToolUse.jsonl"
+      "fixture": "captures/kimi@2.10.0/tool-success/hooks/PostToolUse.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "PostToolUseFailure",
       "schemaFidelity": {
         "payload": "structural",
@@ -12926,11 +12861,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/tool-nonzero/hooks/PostToolUseFailure.jsonl"
+      "fixture": "captures/kimi@2.10.0/tool-nonzero/hooks/PostToolUseFailure.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "PreCompact",
       "schemaFidelity": {
         "payload": "structural",
@@ -12997,7 +12932,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "PreToolUse",
       "schemaFidelity": {
         "payload": "structural",
@@ -13062,11 +12997,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/tool-success/hooks/PreToolUse.jsonl"
+      "fixture": "captures/kimi@2.10.0/tool-success/hooks/PreToolUse.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "profile.bind",
       "schemaFidelity": {
         "payload": "structural",
@@ -13236,11 +13171,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "prompt.aborted",
       "schemaFidelity": {
         "payload": "structural",
@@ -13320,11 +13255,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/interrupt-stream/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/interrupt-stream/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "prompt.completed",
       "schemaFidelity": {
         "payload": "structural",
@@ -13472,11 +13407,11 @@
       "variantDiscriminants": [
         "reason"
       ],
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "prompt.steered",
       "schemaFidelity": {
         "payload": "structural",
@@ -13868,87 +13803,6 @@
       "recordChannel": "wire",
       "evidence": {
         "existence": [
-          "kimi-exact-release-source"
-        ],
-        "shape": [
-          "kimi-exact-release-source"
-        ],
-        "carrier": [
-          "kimi-exact-release-source"
-        ]
-      },
-      "confidence": "unverified"
-    },
-    {
-      "surface": "kimi",
-      "surfaceVersion": "2.4.1",
-      "event": "runtime.set_binding",
-      "schemaFidelity": {
-        "payload": "structural",
-        "carrier": "structural",
-        "limitations": [
-          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
-        ]
-      },
-      "channel": "wire",
-      "channels": [
-        "wire"
-      ],
-      "transport": "jsonl-record",
-      "direction": "agent-local",
-      "payloadSchema": {
-        "type": "object",
-        "properties": {
-          "agentId": {
-            "type": "string"
-          },
-          "workspaceId": {
-            "type": "string"
-          },
-          "runtimeId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "agentId",
-          "workspaceId",
-          "runtimeId"
-        ]
-      },
-      "recordSchema": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "runtime.set_binding"
-            ]
-          },
-          "agentId": {
-            "type": "string"
-          },
-          "workspaceId": {
-            "type": "string"
-          },
-          "runtimeId": {
-            "type": "string"
-          },
-          "time": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "type",
-          "agentId",
-          "workspaceId",
-          "runtimeId",
-          "time"
-        ]
-      },
-      "recordChannel": "wire",
-      "evidence": {
-        "existence": [
           "kimi-runtime-headless"
         ],
         "shape": [
@@ -13961,11 +13815,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/background-task/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "session_index.entry",
       "schemaFidelity": {
         "payload": "structural",
@@ -14007,11 +13861,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/session-index.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/session-index.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "SessionEnd",
       "schemaFidelity": {
         "payload": "structural",
@@ -14074,7 +13928,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "SessionHeartbeat",
       "schemaFidelity": {
         "payload": "structural",
@@ -14134,7 +13988,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "SessionStart",
       "schemaFidelity": {
         "payload": "structural",
@@ -14237,11 +14091,11 @@
       "variantDiscriminants": [
         "source"
       ],
-      "fixture": "captures/kimi@2.4.1/basic-turn/hooks/SessionStart.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/hooks/SessionStart.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "state.json",
       "schemaFidelity": {
         "payload": "structural",
@@ -14316,11 +14170,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/state.json"
+      "fixture": "captures/kimi@2.10.0/basic-turn/state.json"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "Stop",
       "schemaFidelity": {
         "payload": "structural",
@@ -14377,11 +14231,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/hooks/Stop.jsonl"
+      "fixture": "captures/kimi@2.10.0/subagent-turn/hooks/Stop.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "StopFailure",
       "schemaFidelity": {
         "payload": "structural",
@@ -14441,11 +14295,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/provider-error/hooks/StopFailure.jsonl"
+      "fixture": "captures/kimi@2.10.0/provider-error/hooks/StopFailure.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "subagent.cancelled",
       "schemaFidelity": {
         "payload": "structural",
@@ -14510,7 +14364,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "subagent.completed",
       "schemaFidelity": {
         "payload": "structural",
@@ -14556,7 +14410,6 @@
             "required": [
               "inputOther",
               "output",
-              "inputCacheRead",
               "inputCacheCreation"
             ]
           },
@@ -14606,7 +14459,6 @@
             "required": [
               "inputOther",
               "output",
-              "inputCacheRead",
               "inputCacheCreation"
             ]
           },
@@ -14640,11 +14492,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/subagent-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/subagent-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "subagent.failed",
       "schemaFidelity": {
         "payload": "structural",
@@ -14717,7 +14569,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "subagent.spawned",
       "schemaFidelity": {
         "payload": "structural",
@@ -14853,11 +14705,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/subagent-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/subagent-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "subagent.started",
       "schemaFidelity": {
         "payload": "structural",
@@ -14921,11 +14773,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/subagent-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/subagent-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "SubagentStart",
       "schemaFidelity": {
         "payload": "structural",
@@ -14986,11 +14838,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/subagent-turn/hooks/SubagentStart.jsonl"
+      "fixture": "captures/kimi@2.10.0/subagent-turn/hooks/SubagentStart.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "SubagentStop",
       "schemaFidelity": {
         "payload": "structural",
@@ -15051,11 +14903,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/subagent-turn/hooks/SubagentStop.jsonl"
+      "fixture": "captures/kimi@2.10.0/subagent-turn/hooks/SubagentStop.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "swarm_mode.enter",
       "schemaFidelity": {
         "payload": "structural",
@@ -15138,7 +14990,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "swarm_mode.exit",
       "schemaFidelity": {
         "payload": "structural",
@@ -15203,7 +15055,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "task.started",
       "schemaFidelity": {
         "payload": "structural",
@@ -15615,11 +15467,11 @@
         "info.kind",
         "info.status"
       ],
-      "fixture": "captures/kimi@2.4.1/background-task/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/background-task/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "task.terminated",
       "schemaFidelity": {
         "payload": "structural",
@@ -15745,9 +15597,6 @@
               "startedAt",
               "endedAt"
             ]
-          },
-          "outputTail": {
-            "type": "string"
           }
         },
         "required": [
@@ -15872,9 +15721,6 @@
               "startedAt",
               "endedAt"
             ]
-          },
-          "outputTail": {
-            "type": "string"
           },
           "time": {
             "type": "number",
@@ -16037,90 +15883,11 @@
         "info.kind",
         "info.status"
       ],
-      "fixture": "captures/kimi@2.4.1/background-task/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/background-task/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
-      "event": "task.waitDelivered",
-      "schemaFidelity": {
-        "payload": "structural",
-        "carrier": "structural",
-        "limitations": [
-          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
-        ]
-      },
-      "channel": "wire",
-      "channels": [
-        "wire"
-      ],
-      "transport": "jsonl-record",
-      "direction": "agent-local",
-      "payloadSchema": {
-        "type": "object",
-        "properties": {
-          "agentId": {
-            "type": "string"
-          },
-          "keys": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "agentId",
-          "keys"
-        ]
-      },
-      "recordSchema": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "task.waitDelivered"
-            ]
-          },
-          "agentId": {
-            "type": "string"
-          },
-          "keys": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "time": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "type",
-          "agentId",
-          "keys",
-          "time"
-        ]
-      },
-      "recordChannel": "wire",
-      "evidence": {
-        "existence": [
-          "kimi-exact-release-source"
-        ],
-        "shape": [
-          "kimi-exact-release-source"
-        ],
-        "carrier": [
-          "kimi-exact-release-source"
-        ]
-      },
-      "confidence": "unverified"
-    },
-    {
-      "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "TaskStarted",
       "schemaFidelity": {
         "payload": "structural",
@@ -16343,11 +16110,11 @@
         "kind",
         "status"
       ],
-      "fixture": "captures/kimi@2.4.1/background-task/hooks/TaskStarted.jsonl"
+      "fixture": "captures/kimi@2.10.0/background-task/hooks/TaskStarted.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "token_counting.measured",
       "schemaFidelity": {
         "payload": "structural",
@@ -16415,23 +16182,20 @@
       "recordChannel": "wire",
       "evidence": {
         "existence": [
-          "kimi-runtime-headless"
+          "kimi-exact-release-source"
         ],
         "shape": [
-          "kimi-runtime-headless",
           "kimi-exact-release-source"
         ],
         "carrier": [
-          "kimi-runtime-headless",
           "kimi-exact-release-source"
         ]
       },
-      "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "confidence": "unverified"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "token_counting.rebased",
       "schemaFidelity": {
         "payload": "structural",
@@ -16520,7 +16284,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "token_counting.truncated",
       "schemaFidelity": {
         "payload": "structural",
@@ -16601,7 +16365,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "token_counting.turn_recorded",
       "schemaFidelity": {
         "payload": "structural",
@@ -16689,11 +16453,426 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
+      "event": "tool_select.initialized",
+      "schemaFidelity": {
+        "payload": "structural",
+        "carrier": "structural",
+        "limitations": [
+          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
+        ]
+      },
+      "channel": "wire",
+      "channels": [
+        "wire"
+      ],
+      "transport": "jsonl-record",
+      "direction": "agent-local",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "builtin",
+                    "user",
+                    "mcp"
+                  ]
+                },
+                "disclosure": {
+                  "type": "string",
+                  "enum": [
+                    "inline",
+                    "deferred"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "initial",
+                    "runtime"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "parameters",
+                "source",
+                "origin"
+              ]
+            }
+          }
+        },
+        "required": [
+          "agentId",
+          "tools"
+        ]
+      },
+      "recordSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "tool_select.initialized"
+            ]
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "builtin",
+                    "user",
+                    "mcp"
+                  ]
+                },
+                "disclosure": {
+                  "type": "string",
+                  "enum": [
+                    "inline",
+                    "deferred"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "initial",
+                    "runtime"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "parameters",
+                "source",
+                "origin"
+              ]
+            }
+          },
+          "time": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "agentId",
+          "tools",
+          "time"
+        ]
+      },
+      "recordChannel": "wire",
+      "evidence": {
+        "existence": [
+          "kimi-runtime-headless"
+        ],
+        "shape": [
+          "kimi-runtime-headless",
+          "kimi-exact-release-source"
+        ],
+        "carrier": [
+          "kimi-runtime-headless",
+          "kimi-exact-release-source"
+        ]
+      },
+      "confidence": "verified-headless",
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
+    },
+    {
+      "surface": "kimi",
+      "surfaceVersion": "2.10.0",
+      "event": "tool_select.tools_changed",
+      "schemaFidelity": {
+        "payload": "structural",
+        "carrier": "structural",
+        "limitations": [
+          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
+        ]
+      },
+      "channel": "wire",
+      "channels": [
+        "wire"
+      ],
+      "transport": "jsonl-record",
+      "direction": "agent-local",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "builtin",
+                    "user",
+                    "mcp"
+                  ]
+                },
+                "disclosure": {
+                  "type": "string",
+                  "enum": [
+                    "inline",
+                    "deferred"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "initial",
+                    "runtime"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "parameters",
+                "source",
+                "origin"
+              ]
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "builtin",
+                    "user",
+                    "mcp"
+                  ]
+                },
+                "disclosure": {
+                  "type": "string",
+                  "enum": [
+                    "inline",
+                    "deferred"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "initial",
+                    "runtime"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "parameters",
+                "source",
+                "origin"
+              ]
+            }
+          }
+        },
+        "required": [
+          "agentId",
+          "added",
+          "removed"
+        ]
+      },
+      "recordSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "tool_select.tools_changed"
+            ]
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "builtin",
+                    "user",
+                    "mcp"
+                  ]
+                },
+                "disclosure": {
+                  "type": "string",
+                  "enum": [
+                    "inline",
+                    "deferred"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "initial",
+                    "runtime"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "parameters",
+                "source",
+                "origin"
+              ]
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "builtin",
+                    "user",
+                    "mcp"
+                  ]
+                },
+                "disclosure": {
+                  "type": "string",
+                  "enum": [
+                    "inline",
+                    "deferred"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "initial",
+                    "runtime"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "parameters",
+                "source",
+                "origin"
+              ]
+            }
+          },
+          "time": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "agentId",
+          "added",
+          "removed",
+          "time"
+        ]
+      },
+      "recordChannel": "wire",
+      "evidence": {
+        "existence": [
+          "kimi-exact-release-source"
+        ],
+        "shape": [
+          "kimi-exact-release-source"
+        ],
+        "carrier": [
+          "kimi-exact-release-source"
+        ]
+      },
+      "confidence": "unverified"
+    },
+    {
+      "surface": "kimi",
+      "surfaceVersion": "2.10.0",
       "event": "tools.register_user_tool",
       "schemaFidelity": {
         "payload": "structural",
@@ -16796,7 +16975,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "tools.reset_active_tools",
       "schemaFidelity": {
         "payload": "structural",
@@ -16861,7 +17040,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "tools.set_active_tools",
       "schemaFidelity": {
         "payload": "structural",
@@ -16940,7 +17119,133 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
+      "event": "tools.settled",
+      "schemaFidelity": {
+        "payload": "structural",
+        "carrier": "structural",
+        "limitations": [
+          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
+        ]
+      },
+      "channel": "wire",
+      "channels": [
+        "wire"
+      ],
+      "transport": "jsonl-record",
+      "direction": "agent-local",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "deferred": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "parameters"
+              ]
+            }
+          }
+        },
+        "required": [
+          "agentId",
+          "tools"
+        ]
+      },
+      "recordSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "tools.settled"
+            ]
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "deferred": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "parameters"
+              ]
+            }
+          },
+          "time": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "agentId",
+          "tools",
+          "time"
+        ]
+      },
+      "recordChannel": "wire",
+      "evidence": {
+        "existence": [
+          "kimi-runtime-headless"
+        ],
+        "shape": [
+          "kimi-runtime-headless",
+          "kimi-exact-release-source"
+        ],
+        "carrier": [
+          "kimi-runtime-headless",
+          "kimi-exact-release-source"
+        ]
+      },
+      "confidence": "verified-headless",
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
+    },
+    {
+      "surface": "kimi",
+      "surfaceVersion": "2.10.0",
       "event": "tools.unregister_user_tool",
       "schemaFidelity": {
         "payload": "structural",
@@ -17013,7 +17318,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "tools.update_store",
       "schemaFidelity": {
         "payload": "structural",
@@ -17090,7 +17395,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "tower_mode.enter",
       "schemaFidelity": {
         "payload": "structural",
@@ -17161,7 +17466,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "tower_mode.exit",
       "schemaFidelity": {
         "payload": "structural",
@@ -17226,7 +17531,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "turn.cancel",
       "schemaFidelity": {
         "payload": "structural",
@@ -17388,11 +17693,11 @@
         "target",
         "reason"
       ],
-      "fixture": "captures/kimi@2.4.1/interrupt-stream/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/interrupt-stream/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "turn.ended",
       "schemaFidelity": {
         "payload": "structural",
@@ -17459,8 +17764,68 @@
           "stopReason": {
             "type": "string"
           },
-          "traceId": {
+          "requestId": {
             "type": "string"
+          },
+          "replyModel": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider",
+              "model"
+            ]
+          },
+          "modelSteps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "step": {
+                  "type": "number"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "step",
+                    "subagent"
+                  ]
+                },
+                "isKfc": {
+                  "type": "boolean"
+                },
+                "requestId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "step",
+                "role",
+                "model",
+                "provider",
+                "isKfc"
+              ]
+            }
+          },
+          "continuation": {
+            "type": "string",
+            "enum": [
+              "turn",
+              "background",
+              "none"
+            ]
           }
         },
         "required": [
@@ -17527,8 +17892,68 @@
           "stopReason": {
             "type": "string"
           },
-          "traceId": {
+          "requestId": {
             "type": "string"
+          },
+          "replyModel": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider",
+              "model"
+            ]
+          },
+          "modelSteps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "step": {
+                  "type": "number"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "step",
+                    "subagent"
+                  ]
+                },
+                "isKfc": {
+                  "type": "boolean"
+                },
+                "requestId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "step",
+                "role",
+                "model",
+                "provider",
+                "isKfc"
+              ]
+            }
+          },
+          "continuation": {
+            "type": "string",
+            "enum": [
+              "turn",
+              "background",
+              "none"
+            ]
           },
           "time": {
             "type": "number",
@@ -17622,11 +18047,11 @@
       "variantDiscriminants": [
         "reason"
       ],
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "turn.prompt",
       "schemaFidelity": {
         "payload": "structural",
@@ -18238,6 +18663,14 @@
           },
           "turnId": {
             "type": "number"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "notify",
+              "continue"
+            ]
           }
         },
         "required": [
@@ -18850,6 +19283,14 @@
           "turnId": {
             "type": "number"
           },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "notify",
+              "continue"
+            ]
+          },
           "time": {
             "type": "number",
             "minimum": 0
@@ -18878,11 +19319,60 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "variants": [
+        {
+          "match": {
+            "trigger": "normal"
+          },
+          "evidence": {
+            "existence": [
+              "kimi-runtime-headless"
+            ],
+            "shape": [
+              "kimi-runtime-headless",
+              "kimi-exact-release-source"
+            ]
+          },
+          "confidence": "verified-headless"
+        },
+        {
+          "match": {
+            "trigger": "notify"
+          },
+          "evidence": {
+            "existence": [
+              "kimi-runtime-headless"
+            ],
+            "shape": [
+              "kimi-runtime-headless",
+              "kimi-exact-release-source"
+            ]
+          },
+          "confidence": "verified-headless"
+        },
+        {
+          "match": {
+            "trigger": "continue"
+          },
+          "evidence": {
+            "existence": [
+              "kimi-exact-release-source"
+            ],
+            "shape": [
+              "kimi-exact-release-source"
+            ]
+          },
+          "confidence": "unverified"
+        }
+      ],
+      "variantDiscriminants": [
+        "trigger"
+      ],
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "turn.steer",
       "schemaFidelity": {
         "payload": "structural",
@@ -20147,255 +20637,7 @@
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
-      "event": "turn.step.interrupted",
-      "schemaFidelity": {
-        "payload": "structural",
-        "carrier": "structural",
-        "limitations": [
-          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
-        ]
-      },
-      "channel": "wire",
-      "channels": [
-        "wire"
-      ],
-      "transport": "jsonl-record",
-      "direction": "agent-local",
-      "payloadSchema": {
-        "type": "object",
-        "properties": {
-          "agentId": {
-            "type": "string"
-          },
-          "turnId": {
-            "type": "number"
-          },
-          "step": {
-            "type": "number"
-          },
-          "stepId": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "agentId",
-          "turnId",
-          "step",
-          "reason"
-        ]
-      },
-      "recordSchema": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "turn.step.interrupted"
-            ]
-          },
-          "agentId": {
-            "type": "string"
-          },
-          "turnId": {
-            "type": "number"
-          },
-          "step": {
-            "type": "number"
-          },
-          "stepId": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "time": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "type",
-          "agentId",
-          "turnId",
-          "step",
-          "reason",
-          "time"
-        ]
-      },
-      "recordChannel": "wire",
-      "evidence": {
-        "existence": [
-          "kimi-runtime-headless"
-        ],
-        "shape": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ],
-        "carrier": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ]
-      },
-      "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/provider-error/wire.jsonl"
-    },
-    {
-      "surface": "kimi",
-      "surfaceVersion": "2.4.1",
-      "event": "turn.step.retrying",
-      "schemaFidelity": {
-        "payload": "structural",
-        "carrier": "structural",
-        "limitations": [
-          "The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances."
-        ]
-      },
-      "channel": "wire",
-      "channels": [
-        "wire"
-      ],
-      "transport": "jsonl-record",
-      "direction": "agent-local",
-      "payloadSchema": {
-        "type": "object",
-        "properties": {
-          "agentId": {
-            "type": "string"
-          },
-          "turnId": {
-            "type": "number"
-          },
-          "step": {
-            "type": "number"
-          },
-          "stepId": {
-            "type": "string"
-          },
-          "failedAttempt": {
-            "type": "number"
-          },
-          "nextAttempt": {
-            "type": "number"
-          },
-          "maxAttempts": {
-            "type": "number"
-          },
-          "delayMs": {
-            "type": "number"
-          },
-          "errorName": {
-            "type": "string"
-          },
-          "errorMessage": {
-            "type": "string"
-          },
-          "statusCode": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "agentId",
-          "turnId",
-          "step",
-          "failedAttempt",
-          "nextAttempt",
-          "maxAttempts",
-          "delayMs",
-          "errorName",
-          "errorMessage"
-        ]
-      },
-      "recordSchema": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "turn.step.retrying"
-            ]
-          },
-          "agentId": {
-            "type": "string"
-          },
-          "turnId": {
-            "type": "number"
-          },
-          "step": {
-            "type": "number"
-          },
-          "stepId": {
-            "type": "string"
-          },
-          "failedAttempt": {
-            "type": "number"
-          },
-          "nextAttempt": {
-            "type": "number"
-          },
-          "maxAttempts": {
-            "type": "number"
-          },
-          "delayMs": {
-            "type": "number"
-          },
-          "errorName": {
-            "type": "string"
-          },
-          "errorMessage": {
-            "type": "string"
-          },
-          "statusCode": {
-            "type": "number"
-          },
-          "time": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "type",
-          "agentId",
-          "turnId",
-          "step",
-          "failedAttempt",
-          "nextAttempt",
-          "maxAttempts",
-          "delayMs",
-          "errorName",
-          "errorMessage",
-          "time"
-        ]
-      },
-      "recordChannel": "wire",
-      "evidence": {
-        "existence": [
-          "kimi-runtime-headless"
-        ],
-        "shape": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ],
-        "carrier": [
-          "kimi-runtime-headless",
-          "kimi-exact-release-source"
-        ]
-      },
-      "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/provider-retry/wire.jsonl"
-    },
-    {
-      "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "TurnStarted",
       "schemaFidelity": {
         "payload": "structural",
@@ -20583,13 +20825,14 @@
           },
           "evidence": {
             "existence": [
-              "kimi-exact-release-source"
+              "kimi-runtime-headless"
             ],
             "shape": [
+              "kimi-runtime-headless",
               "kimi-exact-release-source"
             ]
           },
-          "confidence": "unverified"
+          "confidence": "verified-headless"
         },
         {
           "match": {
@@ -20651,11 +20894,11 @@
       "variantDiscriminants": [
         "origin_kind"
       ],
-      "fixture": "captures/kimi@2.4.1/basic-turn/hooks/TurnStarted.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/hooks/TurnStarted.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "usage.record",
       "schemaFidelity": {
         "payload": "structural",
@@ -20701,7 +20944,6 @@
             "required": [
               "inputOther",
               "output",
-              "inputCacheRead",
               "inputCacheCreation"
             ]
           },
@@ -20709,7 +20951,8 @@
             "type": "string",
             "enum": [
               "session",
-              "turn"
+              "turn",
+              "prediction"
             ]
           }
         },
@@ -20756,7 +20999,6 @@
             "required": [
               "inputOther",
               "output",
-              "inputCacheRead",
               "inputCacheCreation"
             ]
           },
@@ -20764,7 +21006,8 @@
             "type": "string",
             "enum": [
               "session",
-              "turn"
+              "turn",
+              "prediction"
             ]
           },
           "time": {
@@ -20795,11 +21038,11 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/wire.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/wire.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "UserPromptQueued",
       "schemaFidelity": {
         "payload": "structural",
@@ -21004,17 +21247,19 @@
       },
       "evidence": {
         "existence": [
-          "kimi-exact-release-source"
+          "kimi-runtime-headless"
         ],
         "shape": [
+          "kimi-runtime-headless",
           "kimi-exact-release-source"
         ]
       },
-      "confidence": "unverified"
+      "confidence": "verified-headless",
+      "fixture": "captures/kimi@2.10.0/background-task/hooks/UserPromptQueued.jsonl"
     },
     {
       "surface": "kimi",
-      "surfaceVersion": "2.4.1",
+      "surfaceVersion": "2.10.0",
       "event": "UserPromptSubmit",
       "schemaFidelity": {
         "payload": "structural",
@@ -21223,14 +21468,14 @@
         ]
       },
       "confidence": "verified-headless",
-      "fixture": "captures/kimi@2.4.1/basic-turn/hooks/UserPromptSubmit.jsonl"
+      "fixture": "captures/kimi@2.10.0/basic-turn/hooks/UserPromptSubmit.jsonl"
     }
   ],
   "behavior": {
     "behaviorVersion": 1,
-    "title": "Kimi Code 2.4.1 native wire and hook lifecycle",
-    "description": "Partial order over the durable v2 journal, its interleaved engine-journal records, and external hooks. Only hermetically captured print-mode branches are verified.",
-    "source": "Controlled Kimi 2.4.1 census plus exact release source. Source-only branches remain unverified.",
+    "title": "Kimi Code 2.10.0 native wire and hook lifecycle",
+    "description": "Partial order over the durable v2 journal and external hooks. Only hermetically captured print-mode branches are verified.",
+    "source": "Controlled Kimi 2.10.0 census plus exact release source. Source-only branches remain unverified.",
     "lanes": [
       {
         "id": "session",
@@ -21275,8 +21520,8 @@
         }
       },
       {
-        "id": "runtime-binding",
-        "event": "runtime.set_binding",
+        "id": "environment-binding",
+        "event": "environment.set_binding",
         "lane": "session",
         "order": 1,
         "confidence": "verified-headless",
@@ -21294,7 +21539,7 @@
         "id": "profile-bind",
         "event": "profile.bind",
         "lane": "session",
-        "order": 2,
+        "order": 3,
         "confidence": "verified-headless",
         "evidence": {
           "existence": [
@@ -21310,7 +21555,7 @@
         "id": "change-snapshot",
         "event": "changeNotifier.snapshot",
         "lane": "session",
-        "order": 3,
+        "order": 2,
         "confidence": "verified-headless",
         "evidence": {
           "existence": [
@@ -21393,9 +21638,9 @@
         }
       },
       {
-        "id": "engine-turn-started",
-        "event": "agent.turn.started",
-        "lane": "turn",
+        "id": "tools-settled",
+        "event": "tools.settled",
+        "lane": "tool",
         "order": 7,
         "confidence": "verified-headless",
         "evidence": {
@@ -21504,58 +21749,10 @@
         }
       },
       {
-        "id": "step-retrying",
-        "event": "turn.step.retrying",
-        "lane": "turn",
-        "order": 13,
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "kimi-runtime-headless"
-          ],
-          "shape": [
-            "kimi-runtime-headless",
-            "kimi-exact-release-source"
-          ]
-        }
-      },
-      {
-        "id": "step-interrupted",
-        "event": "turn.step.interrupted",
-        "lane": "turn",
-        "order": 13,
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "kimi-runtime-headless"
-          ],
-          "shape": [
-            "kimi-runtime-headless",
-            "kimi-exact-release-source"
-          ]
-        }
-      },
-      {
         "id": "turn-cancel",
         "event": "turn.cancel",
         "lane": "turn",
         "order": 11,
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "kimi-runtime-headless"
-          ],
-          "shape": [
-            "kimi-runtime-headless",
-            "kimi-exact-release-source"
-          ]
-        }
-      },
-      {
-        "id": "engine-turn-ended",
-        "event": "agent.turn.ended",
-        "lane": "turn",
-        "order": 14,
         "confidence": "verified-headless",
         "evidence": {
           "existence": [
@@ -21732,13 +21929,12 @@
         "event": "Notification",
         "lane": "hook",
         "order": 13,
-        "confidence": "verified-headless",
+        "confidence": "unverified",
         "evidence": {
           "existence": [
-            "kimi-runtime-headless"
+            "kimi-exact-release-source"
           ],
           "shape": [
-            "kimi-runtime-headless",
             "kimi-exact-release-source"
           ]
         }
@@ -22117,7 +22313,7 @@
     "relations": [
       {
         "from": "metadata",
-        "to": "runtime-binding",
+        "to": "environment-binding",
         "kind": "sequence",
         "confidence": "verified-headless",
         "evidence": {
@@ -22134,25 +22330,7 @@
         }
       },
       {
-        "from": "runtime-binding",
-        "to": "profile-bind",
-        "kind": "sequence",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "kimi-runtime-headless"
-          ],
-          "shape": [
-            "kimi-runtime-headless",
-            "kimi-exact-release-source"
-          ],
-          "ordering": [
-            "kimi-runtime-headless"
-          ]
-        }
-      },
-      {
-        "from": "profile-bind",
+        "from": "environment-binding",
         "to": "change-snapshot",
         "kind": "sequence",
         "confidence": "verified-headless",
@@ -22171,6 +22349,24 @@
       },
       {
         "from": "change-snapshot",
+        "to": "profile-bind",
+        "kind": "sequence",
+        "confidence": "verified-headless",
+        "evidence": {
+          "existence": [
+            "kimi-runtime-headless"
+          ],
+          "shape": [
+            "kimi-runtime-headless",
+            "kimi-exact-release-source"
+          ],
+          "ordering": [
+            "kimi-runtime-headless"
+          ]
+        }
+      },
+      {
+        "from": "profile-bind",
         "to": "permission-mode",
         "kind": "sequence",
         "confidence": "verified-headless",
@@ -22206,7 +22402,7 @@
         }
       },
       {
-        "from": "permission-mode",
+        "from": "turn-prompt",
         "to": "context-hook-result",
         "kind": "conditional",
         "label": "UserPromptSubmit block",
@@ -22244,8 +22440,9 @@
       },
       {
         "from": "context-user",
-        "to": "engine-turn-started",
-        "kind": "sequence",
+        "to": "tools-settled",
+        "kind": "conditional",
+        "label": "first model step",
         "confidence": "verified-headless",
         "evidence": {
           "existence": [
@@ -22261,7 +22458,7 @@
         }
       },
       {
-        "from": "engine-turn-started",
+        "from": "tools-settled",
         "to": "step-begin",
         "kind": "sequence",
         "confidence": "verified-headless",
@@ -22390,63 +22587,6 @@
         }
       },
       {
-        "from": "step-end",
-        "to": "step-retrying",
-        "kind": "conditional",
-        "label": "finishReason error, retryable",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "kimi-runtime-headless"
-          ],
-          "shape": [
-            "kimi-runtime-headless",
-            "kimi-exact-release-source"
-          ],
-          "ordering": [
-            "kimi-runtime-headless"
-          ]
-        }
-      },
-      {
-        "from": "step-retrying",
-        "to": "step-begin",
-        "kind": "loop",
-        "label": "retried step",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "kimi-runtime-headless"
-          ],
-          "shape": [
-            "kimi-runtime-headless",
-            "kimi-exact-release-source"
-          ],
-          "ordering": [
-            "kimi-runtime-headless"
-          ]
-        }
-      },
-      {
-        "from": "step-end",
-        "to": "step-interrupted",
-        "kind": "conditional",
-        "label": "finishReason error or interrupted",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "kimi-runtime-headless"
-          ],
-          "shape": [
-            "kimi-runtime-headless",
-            "kimi-exact-release-source"
-          ],
-          "ordering": [
-            "kimi-runtime-headless"
-          ]
-        }
-      },
-      {
         "from": "turn-cancel",
         "to": "step-end",
         "kind": "conditional",
@@ -22466,44 +22606,7 @@
         }
       },
       {
-        "from": "step-interrupted",
-        "to": "engine-turn-ended",
-        "kind": "sequence",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "kimi-runtime-headless"
-          ],
-          "shape": [
-            "kimi-runtime-headless",
-            "kimi-exact-release-source"
-          ],
-          "ordering": [
-            "kimi-runtime-headless"
-          ]
-        }
-      },
-      {
         "from": "step-end",
-        "to": "engine-turn-ended",
-        "kind": "conditional",
-        "label": "end_turn",
-        "confidence": "verified-headless",
-        "evidence": {
-          "existence": [
-            "kimi-runtime-headless"
-          ],
-          "shape": [
-            "kimi-runtime-headless",
-            "kimi-exact-release-source"
-          ],
-          "ordering": [
-            "kimi-runtime-headless"
-          ]
-        }
-      },
-      {
-        "from": "engine-turn-ended",
         "to": "turn-ended",
         "kind": "sequence",
         "confidence": "verified-headless",

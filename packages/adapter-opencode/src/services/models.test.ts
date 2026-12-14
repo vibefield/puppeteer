@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLoopbackFetch, loopbackFetch } from '../transport/loopback-fetch.js';
-import { createOpenCodeModelService, openCodeCatalogVersion, readOpenCodeProviders } from './models.js';
+import {
+  decodeOpenCodeV2Models,
+  createOpenCodeModelService,
+  openCodeCatalogVersion,
+  readOpenCodeProviders,
+} from './models.js';
 
 vi.mock('../transport/loopback-fetch.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../transport/loopback-fetch.js')>();
@@ -61,6 +66,20 @@ describe('OpenCode provider catalog read', () => {
 });
 
 describe('OpenCode model discovery release line', () => {
+  it('offers only enabled 2.5.1 chat models and maps their array of variants', () => {
+    const choice = { id: 'fast', providerID: 'test', name: 'Fast', enabled: true, variants: [{ id: 'high' }] };
+    expect(
+      decodeOpenCodeV2Models({ data: [choice, { ...choice, enabled: false }, { ...choice, type: 'image' }] }),
+    ).toEqual([
+      {
+        id: JSON.stringify(['test', 'fast']),
+        label: 'Fast',
+        group: 'test',
+        controls: [{ id: 'variant', label: 'Variant', role: 'variant', values: [{ id: 'high', label: 'high' }] }],
+      },
+    ]);
+  });
+
   it('stamps the catalog as the shared probe did, and refuses only the 2.x line', () => {
     expect(openCodeCatalogVersion('1.19.5\n')).toBe('1.19.5');
     // Outputs the strict launch pattern does not accept keep their stamp, as nativeVersion gave them.

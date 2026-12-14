@@ -87,6 +87,15 @@ describe('control protocol', () => {
     expect(parsed.runflows[0]).toMatchObject({ id: 'happy-turn', steps: 3, events: ['UserPromptSubmit', 'Stop'] });
   });
 
+  it('accepts the full Surface lane limit and rejects oversized graphs', () => {
+    const lanes = [...nativeBehavior.lanes];
+    for (let i = 1; i < 64; i++) lanes.push({ id: `stream-${i}`, label: `Stream ${i}` });
+    const message = { ...hello, nativeBehavior: { ...nativeBehavior, lanes } };
+    expect(parseHello(message).nativeBehavior.lanes).toHaveLength(64);
+    lanes.push({ id: 'overflow', label: 'Overflow' });
+    expect(() => parseHello(message)).toThrow(/nativeBehavior.lanes/);
+  });
+
   it('validates curated runflows and defaults older hello messages to none', () => {
     expect(parseHello({ ...hello, runflows: undefined }).runflows).toEqual([]);
     expect(parseRunflows(hello.runflows)).toHaveLength(1);

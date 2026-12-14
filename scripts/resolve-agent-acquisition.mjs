@@ -4,6 +4,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validatePythonUvLockPolicy } from './lib/installed-console-contract.mjs';
+import { reviewedInstalledConsole } from './lib/source-acquisition.mjs';
 
 import { validateReleaseBundlePolicy } from './lib/release-bundle.mjs';
 
@@ -31,7 +32,7 @@ export function resolveAgentAcquisition(config, { vendor, platform, sourceRefere
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(sourceReference ?? '')) {
     throw new Error('source-revision acquisition requires --source-reference');
   }
-  const installed = config.acquisition.installedConsole;
+  const installed = reviewedInstalledConsole(config.acquisition, { sourceReference });
   validatePythonUvLockPolicy(installed);
   if (!['tar.gz', 'zip'].includes(config.acquisition.sourceArchive?.format)) {
     throw new Error('unsupported source archive format');

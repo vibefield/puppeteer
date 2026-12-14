@@ -1,0 +1,10 @@
+{
+  "vendor": "hermes",
+  "vendorVersion": "1.0.3",
+  "releaseTag": "v1.0.3",
+  "sourceRevision": "0d1146454c1f98757ec420f14ab480c29dc8367e",
+  "tagObject": "be3ead9c1f29aa2236dfcc5f46f33122f15cb95a",
+  "relation": "annotated-tag-peels-to-release-commit",
+  "pyprojectSha256": "02693768252add0d93b86145c01663d66aa63f82313d71f5d2ec7ff242c88913",
+  "uvLockSha256": "d62b333e2f7dd30426cfe25f4d03edb3b9bca63253a48c00e68926c188af7494"
+}

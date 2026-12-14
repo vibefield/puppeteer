@@ -16,7 +16,7 @@
       "intent": "subagent.lifecycle",
       "scenario": "agent-team-lifecycle",
       "title": "Agent-team lifecycle",
-      "summary": "A child agent is spawned, reports progress, and finishes; 1.0.70 persists the spawn just before the parent turn ends.",
+      "summary": "A child agent is spawned, reports progress, and finishes; 1.0.106 persists the spawn just before the parent turn ends.",
       "kind": "vendor",
       "tags": ["subagent", "team", "progress"],
       "defaultSpeed": 4
@@ -37,7 +37,7 @@
       "intent": "session.ambient",
       "scenario": "remote-ambient",
       "title": "Remote ambient updates",
-      "summary": "Only with remote settings, announcements, and MCP init: the four ambient notifications (unverified on 1.0.70).",
+      "summary": "Only with remote settings, announcements, and MCP init: the four ambient notifications (unverified on 1.0.106).",
       "kind": "vendor",
       "danger": "safe",
       "tags": ["ambient", "conditional", "unverified"],

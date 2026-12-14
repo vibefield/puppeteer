@@ -25,8 +25,8 @@ function copilotPermissionMode(raw: string): AgentProviderMode {
 }
 
 export function normalizeCopilotMode(type: string, data: Record<string, unknown>): AgentEvent[] | undefined {
-  if (type === 'session.mode_changed') {
-    const raw = copilotString(data.newMode);
+  if (type === 'session.mode_changed' || type === 'assistant.turn_start') {
+    const raw = copilotString(type === 'assistant.turn_start' ? data.agentMode : data.newMode);
     return raw
       ? [{ type: 'mode:updated', intent: 'observed', modeKind: 'provider-session', mode: { raw, normalized: raw } }]
       : [];

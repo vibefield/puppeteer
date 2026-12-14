@@ -211,6 +211,24 @@ describe("the gateway host's interpreter", () => {
     expect((await spawned({ host: pathOnly(wrapper.directory) })).command).toBe(wrapper.python);
   });
 
+  it.skipIf(process.platform === 'win32')('activates the exact checkout beside a managed 1.0 interpreter', async () => {
+    const executable = join(scratch, 'hermes');
+    const launcher = [
+      '#!/bin/sh',
+      "exec /opt/store/bin/python3 -I -c 'import os, re, sys",
+      `sys.path.insert(0, '"'"'/opt/agent'"'"')`,
+      'import hermes_bootstrap',
+    ].join('\n');
+    await writeFile(executable, launcher, { mode: 0o755 });
+    const { command, args } = await spawned({ executable });
+    expect(command).toBe('/opt/store/bin/python3');
+    expect(args.slice(0, 3)).toEqual(['-I', '-B', '-c']);
+    expect(args[3]).toContain('_puppeteer_boot(Path(sys.argv[1]), bootstrap=True)');
+    expect(args[3]).toContain(TUI_GATEWAY_HOST_SOURCE);
+    expect(args[3]).not.toContain('/opt/agent');
+    expect(args[4]).toBe('/opt/agent');
+  });
+
   it('takes the explicit python first, then the wrapper, then HERMES_PYTHON', async () => {
     const wrapper = await wrapperOnPath();
     vi.stubEnv('HERMES_PYTHON', '/env/python');

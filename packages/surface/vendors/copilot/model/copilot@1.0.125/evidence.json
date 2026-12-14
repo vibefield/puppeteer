@@ -1,0 +1,83 @@
+{
+  "evidenceVersion": 2,
+  "vendor": "copilot",
+  "vendorVersion": "1.0.125",
+  "artifacts": [
+    {
+      "id": "copilot-1.0.125-rosetta-fixture-corpus",
+      "kind": "controlled-fixture-corpus",
+      "versionOutput": "1.0.125",
+      "platform": "linux-x64",
+      "capturedAt": "2026-12-12T19:27:57.688Z",
+      "integrity": {
+        "status": "verified",
+        "sha256": "sha256:01ba27f37ff7a33a6f01dbb4e7a7bdbba14374685ca5266357e9ce7f8e6ec1ae"
+      }
+    }
+  ],
+  "sourceReferences": [
+    {
+      "repository": "https://github.com/github/copilot-cli",
+      "revision": "v1.0.125",
+      "relation": "exact-release"
+    }
+  ],
+  "records": [
+    {
+      "id": "copilot-captures",
+      "path": "packages/surface/vendors/copilot/captures/copilot@1.0.125",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "f19791b36b0c80cb0f94c4e1b1168139389b7017833035a5f4b8e6bd63d8375e"
+    },
+    {
+      "id": "copilot-references",
+      "path": "packages/surface/vendors/copilot/references/copilot@1.0.125",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "46b72ef6845cd0895955d95620028a7dfb55dced66a3f5ba7e01b3b5a7363c59"
+    },
+    {
+      "id": "agent-surface-model",
+      "kind": "model-tree",
+      "path": "packages/surface/vendors/copilot/model/copilot@1.0.125",
+      "exclude": [
+        "evidence.json"
+      ],
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "271b65ed204bb30092057bb361a7b0858d2aa190842c2f7cf915485661e91b9c"
+    }
+  ],
+  "claims": [
+    {
+      "id": "copilot-rosetta-runtime",
+      "kind": "runtime-capture",
+      "confidence": "verified-headless",
+      "record": "copilot-captures",
+      "artifact": "copilot-1.0.125-rosetta-fixture-corpus",
+      "platform": "linux-x64",
+      "harness": "rosetta controlled mock-provider farm",
+      "capturedAt": "2026-12-12T19:27:57.688Z",
+      "notes": "Type-preserving events native journal captures."
+    },
+    {
+      "id": "copilot-rosetta-observed",
+      "kind": "generated-schema",
+      "confidence": "verified-headless",
+      "record": "copilot-references",
+      "artifact": "copilot-1.0.125-rosetta-fixture-corpus",
+      "sourceReference": 0,
+      "platform": "linux-x64",
+      "harness": "rosetta controlled mock-provider farm",
+      "capturedAt": "2026-12-12T19:27:57.688Z",
+      "notes": "Digest-pinned Rosetta record inventory whose occurrence count is non-zero. It proves occurrence; it proves retained shape only for records classified as fixture or observed rather than writer evidence. Counts and shapes come from the 1.0.125 writer and fixture sources only, not from the cumulative multi-release inventory."
+    },
+    {
+      "id": "copilot-rosetta-contract",
+      "kind": "generated-schema",
+      "confidence": "unverified",
+      "record": "copilot-references",
+      "artifact": "copilot-1.0.125-rosetta-fixture-corpus",
+      "sourceReference": 0,
+      "notes": "Digest-pinned complete Rosetta stream/shape inventory for copilot@1.0.125; writer-only and zero-occurrence records establish a reviewable contract lead, not runtime occurrence."
+    }
+  ]
+}

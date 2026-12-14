@@ -81,6 +81,30 @@ describe('OpenCode native invocation normalization', () => {
     });
   });
 
+  it('uses the 2.5.1 grammar on explicit request and refuses a conflicting server or unsupported TUI', () => {
+    const configuration = { experimentalV2DataHome: resolve('/profiles/opencode/2') };
+    const normalize = (argv: string[]) => normalizeOpenCodeNativeInvocation(invocation(argv), configuration);
+    expect(normalize(['--session=ses_one'])).toEqual({ status: 'accepted', resume: 'ses_one', options: configuration });
+    for (const argv of [['-sfoo'], ['--pure'], ['--server', 'http://localhost'], ['mini'], ['-p', 'hello']]) {
+      expect(normalize(argv).status).toBe('rejected');
+    }
+    expect(normalize(['api'])).toMatchObject({ status: 'passthrough', kind: 'utility' });
+    expect(normalize(['run', 'hello'])).toMatchObject({ status: 'passthrough', kind: 'one-shot' });
+  });
+
+  it('resumes OpenCode 2 only in the explicitly selected store without persisting secrets', () => {
+    const home = resolve('/profiles/opencode/2');
+    const state = captureOpenCodeContinuationState(
+      { experimentalV2DataHome: home, env: { OPENCODE_PASSWORD: 'do-not-save', XDG_DATA_HOME: '/ignored' } },
+      resolve('/repo'),
+    );
+    expect(JSON.parse(state!)).toEqual({ version: 3, experimentalV2DataHome: home });
+    expect(restoreOpenCodeContinuationState(state)).toEqual({ experimentalV2DataHome: home });
+    expect(() =>
+      restoreOpenCodeContinuationState(JSON.stringify({ version: 3, experimentalV2DataHome: 'relative' })),
+    ).toThrow('invalid OpenCode continuation');
+  });
+
   it('round-trips a data root and an imposter root together', () => {
     const state = captureOpenCodeContinuationState(
       {

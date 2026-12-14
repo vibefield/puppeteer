@@ -1,8 +1,9 @@
 import type { TurnEvent } from '@vibefield/puppeteer-core';
-import { hermesString } from './types.js';
+import { boundedHermesMapSet, hermesString } from './types.js';
 
 /** Owns Hermes turn identity and lifecycle independently from message text. */
 export class HermesTurnNormalizer {
+  private readonly started = new Map<string, true>();
   private turnCount = 0;
   private turnId: string | undefined;
 
@@ -10,8 +11,11 @@ export class HermesTurnNormalizer {
     return this.turnId;
   }
 
-  start(): { turnId: string; events: TurnEvent[] } {
-    const turnId = `hermes-turn-${++this.turnCount}`;
+  start(payload: Record<string, unknown>): { turnId: string; events: TurnEvent[] } | undefined {
+    const stamp = hermesString(payload.turn_id);
+    if (stamp && this.started.has(stamp)) return undefined;
+    if (stamp) boundedHermesMapSet(this.started, stamp, true);
+    const turnId = stamp ?? `hermes-turn-${++this.turnCount}`;
     this.turnId = turnId;
     return { turnId, events: [{ type: 'turn:started', turnId }] };
   }

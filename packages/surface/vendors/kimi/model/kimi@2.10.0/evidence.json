@@ -1,0 +1,96 @@
+{
+  "evidenceVersion": 2,
+  "vendor": "kimi",
+  "vendorVersion": "2.10.0",
+  "artifacts": [
+    {
+      "id": "installed-kimi-2.10.0-linux-x64",
+      "platform": "linux-x64",
+      "channel": "stable",
+      "acquiredAt": "2026-12-12T19:26:59.758Z",
+      "versionOutput": "2.10.0",
+      "fileDescription": "ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=34bbdf28afe7d9a2b4987aba75069f65316455ac, for GNU/Linux 3.2.0, with debug_info, not stripped, too many notes (256)",
+      "bytes": 195235008,
+      "integrity": {
+        "status": "verified",
+        "sha256": "sha256:065a41113b5d7f917e3a9d67314d0ba3620f79fcfd9b2ed29071293918083b14"
+      }
+    }
+  ],
+  "sourceReferences": [
+    {
+      "repository": "https://github.com/moonshotai/kimi-code",
+      "revision": "1597e9c3553f7e1cebbf534717275237f39da741",
+      "relation": "exact-release",
+      "tag": "@moonshot-ai/kimi-code@2.10.0",
+      "contract": "packages/surface/vendors/kimi/references/kimi@2.10.0/source-contract.json"
+    }
+  ],
+  "records": [
+    {
+      "id": "sanitized-captures",
+      "kind": "capture-set",
+      "path": "packages/surface/vendors/kimi/captures/kimi@2.10.0",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "af837e240d6e328bfe6c9b43dacbfcec6557cfe38252fc8071cf1b8ea484d317"
+    },
+    {
+      "id": "binary-probes",
+      "kind": "probe-set",
+      "path": "packages/surface/vendors/kimi/probes/kimi@2.10.0",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "0a4b261705f4d7afead881ef500fe3001d814ed641f61792d2727b33ce7bf111"
+    },
+    {
+      "id": "exact-source-reference",
+      "kind": "reference-snapshot",
+      "path": "packages/surface/vendors/kimi/references/kimi@2.10.0",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "6f7bc41071dd9180bba0e143473268571d8c03eaadc829374bc5470f197a2198"
+    },
+    {
+      "id": "agent-surface-model",
+      "kind": "model-tree",
+      "path": "packages/surface/vendors/kimi/model/kimi@2.10.0",
+      "exclude": ["evidence.json"],
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "d8b8f283647f2e17ba187e5a005bef82d079222e039e9a1284bfcf3b02c55078"
+    }
+  ],
+  "claims": [
+    {
+      "id": "kimi-runtime-headless",
+      "kind": "runtime-capture",
+      "confidence": "verified-headless",
+      "record": "sanitized-captures",
+      "artifact": "installed-kimi-2.10.0-linux-x64",
+      "platform": "linux-x64",
+      "harness": "isolated KIMI_CODE_HOME with loopback OpenAI-compatible provider, command hooks, multi-invocation resume, detached process task, provider rejection, hook block/deny, HTTP 429 and malformed-SSE step retries, print-mode SIGINT cancellation, and a foreground subagent journal",
+      "capturedAt": "2026-12-12T19:25:08.637Z"
+    },
+    {
+      "id": "kimi-binary-probe",
+      "kind": "binary-probe",
+      "confidence": "verified-headless",
+      "record": "binary-probes",
+      "artifact": "installed-kimi-2.10.0-linux-x64",
+      "platform": "linux-x64",
+      "harness": "SHA-256, file identity, --version, --help, rejected-option, and raw-capture tree probes",
+      "capturedAt": "2026-12-12T19:26:59.758Z"
+    },
+    {
+      "id": "kimi-exact-release-source",
+      "kind": "exact-source",
+      "confidence": "unverified",
+      "record": "exact-source-reference",
+      "sourceReference": 0,
+      "notes": "Digest-pinned exact release source establishes 68 durable record schemas from the generated manifest, 2 undo records outside it, 20 hook schemas, protocol 1.5, and CLI declarations; it does not promote unforced runtime behavior."
+    }
+  ],
+  "limitations": [
+    "The controlled census is native print mode, including multi-invocation resume, a detached process task, provider rejection, hook block/deny, HTTP 429 and malformed-SSE step retries, print-mode SIGINT cancellation, and a foreground subagent journal; it is not interactive PTY mode.",
+    "Runtime evidence covers 41 of 93 modelled surfaces; the remaining 52 are exact-source-only.",
+    "Interactive TUI permissions, questions, steer, queueing, Esc-cancel, compaction, undo/branch switching, swarm, tower mode, and non-success process-task or subagent outcomes remain unverified.",
+    "Only the linux-x64 release artifact has runtime evidence; this is not a support promotion."
+  ]
+}

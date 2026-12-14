@@ -58,8 +58,8 @@ describe(`the Grok ${selected.version} candidate ASM`, () => {
     expect(
       model.evidenceIndex?.limitations?.some((entry) => entry.includes('absent from the public source mirror')),
     ).toBe(true);
-    expect(model.detection.versionOutput).toBe(`grok ${selected.version} (f50904eaee6c)`);
-    expect(new RegExp(model.detection.versionPattern!).test('grok 1.0.70 (f50904eaee6c) [stable]')).toBe(true);
+    expect(model.detection.versionOutput).toBe(`grok ${selected.version} (f5c6f2a85b5a)`);
+    expect(new RegExp(model.detection.versionPattern!).test('grok 1.0.106 (f5c6f2a85b5a) [stable]')).toBe(true);
   });
 
   it('models every captured method in its captured direction and accepts every payload and result', () => {
@@ -107,7 +107,19 @@ describe(`the Grok ${selected.version} candidate ASM`, () => {
     }
   });
 
-  it('retains the 1.0.70 ACP capability and permission contracts', () => {
+  it('models only the session setup phases captured by the controller', () => {
+    const phases = new Set(
+      allWire
+        .filter(({ message }) => message.method === '_x.ai/session/setup')
+        .map(({ message }) => message.params.phase),
+    );
+    const modeled = model.behavior.nodes
+      .filter((node) => node.event === '_x.ai/session/setup')
+      .map((node) => node.match?.phase);
+    expect([...phases].sort()).toEqual(modeled.sort());
+  });
+
+  it('retains the 1.0.106 ACP capability and permission contracts', () => {
     const initialize = allWire.find((frame) => frame.message.id === 1 && frame.message.result?.agentCapabilities);
     expect(initialize?.message.result.agentCapabilities.promptCapabilities).toEqual({
       image: true,

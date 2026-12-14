@@ -156,6 +156,12 @@ function writeHermesConfiguration(home: string, baseUrl: string): void {
       '  provider: custom',
       `  base_url: ${JSON.stringify(baseUrl)}`,
       '  api_key: not-a-real-key',
+      // The 1.0 consent prompt blocks the disposable TUI before session.resume.
+      'telemetry:',
+      '  shared_metrics:',
+      '    enabled: false',
+      '    send: false',
+      '    offer_version: 2',
       'approvals:',
       '  mode: manual',
       '  timeout: 20',

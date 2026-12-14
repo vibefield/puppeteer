@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { KimiWireNormalizer } from './pipeline.js';
 
-function capture(name: string): unknown[] {
-  const path = new URL(`../../../surface/vendors/kimi/captures/kimi@2.4.1/${name}/wire.jsonl`, import.meta.url);
+function capture(name: string, version = '2.10.0'): unknown[] {
+  const path = new URL(`../../../surface/vendors/kimi/captures/kimi@${version}/${name}/wire.jsonl`, import.meta.url);
   return readFileSync(path, 'utf8')
     .trim()
     .split('\n')
@@ -21,12 +21,14 @@ describe('KimiWireNormalizer', () => {
     ['permission-allow', 'interaction:permission-resolved', { outcome: 'allowed' }],
     ['escape-interrupt', 'turn:completed', { stopReason: 'cancelled' }],
   ])('replays the native TUI %s capture exactly once', (scenario, type, expected) => {
-    const captured = JSON.parse(
-      readFileSync(new URL(`../test-support/fixtures/native-interactions/${scenario}.json`, import.meta.url), 'utf8'),
-    ) as { records: unknown[] };
-    expect(normalize(captured.records).filter((event) => event.type === type)).toEqual([
-      expect.objectContaining(expected),
-    ]);
+    for (const prefix of ['', '2.10.0/']) {
+      const path = new URL(`../test-support/fixtures/native-interactions/${prefix}${scenario}.json`, import.meta.url);
+      const captured = JSON.parse(readFileSync(path, 'utf8')) as { records: unknown[] };
+      expect(
+        normalize(captured.records).filter((event) => event.type === type),
+        path.href,
+      ).toEqual([expect.objectContaining(expected)]);
+    }
   });
 
   it('maps the captured basic turn without exposing hidden reasoning text', () => {
@@ -51,7 +53,7 @@ describe('KimiWireNormalizer', () => {
       stopReason: 'completed',
       lastAssistantMessage: '<redacted:text>',
     });
-    // 2.4.1 settles the prompt after the turn; that lifecycle fact stays native.
+    // Kimi settles the prompt after the turn; that lifecycle fact stays native.
     expect(events.slice(events.findIndex((event) => event.type === 'turn:completed') + 1)).toEqual([
       { type: 'adapter:native-event', adapter: 'kimi', nativeType: 'token_counting.turn_recorded' },
       { type: 'adapter:native-event', adapter: 'kimi', nativeType: 'prompt.completed' },
@@ -70,10 +72,27 @@ describe('KimiWireNormalizer', () => {
         }),
         expect.objectContaining({
           intent: 'observed',
-          model: expect.objectContaining({ id: 'puppeteer-kimi-census' }),
+          model: expect.objectContaining({ id: 'puppeteer-kimi-census', provider: 'openai' }),
         }),
       ]),
     );
+  });
+
+  it('drops a blocked prompt without attaching it to the next turn', () => {
+    const events = normalize([
+      ...capture('hook-block-prompt'),
+      { type: 'turn.prompt', promptId: 'next', input: [{ type: 'text', text: 'next question' }] },
+      { type: 'context.append_loop_event', event: { type: 'step.begin', turnId: '1' } },
+    ]);
+    expect(events.filter((event) => event.type === 'turn:started')).toEqual([
+      { type: 'turn:started', turnId: '1', prompt: 'next question' },
+    ]);
+  });
+
+  it('retains prediction requests without changing the active model or effort', () => {
+    expect(normalize([{ type: 'llm.request', kind: 'prediction', model: 'other', thinkingEffort: 'low' }])).toEqual([
+      { type: 'adapter:native-event', adapter: 'kimi', nativeType: 'llm.request' },
+    ]);
   });
 
   it('keeps configured profile intent separate from the applied request model and effort', () => {
@@ -256,7 +275,7 @@ describe('KimiWireNormalizer', () => {
 
   it('treats 2.4.1 engine-journal projections and configuration snapshots as known non-portable records', () => {
     const normalizer = new KimiWireNormalizer();
-    const dispositions = capture('basic-turn')
+    const dispositions = capture('basic-turn', '2.4.1')
       .map((entry) => [(entry as { type: string }).type, normalizer.normalize(entry).disposition] as const)
       .filter(([type]) => type.startsWith('agent.') || /^(?:runtime|changeNotifier|plugin)\./.test(type));
     expect(new Set(dispositions.map(([, disposition]) => disposition))).toEqual(new Set(['no-output']));
@@ -362,20 +381,20 @@ describe('KimiWireNormalizer', () => {
       { type: 'turn:completed', turnId: '0', stopReason: 'cancelled' },
     ]);
     expect(events.filter((event) => event.type === 'adapter:native-event').map((event) => event.nativeType)).toEqual(
-      expect.arrayContaining(['turn.cancel', 'turn.step.interrupted', 'prompt.aborted']),
+      expect.arrayContaining(['turn.cancel', 'interruptionReminder.requested', 'prompt.aborted']),
     );
   });
 
-  it('keeps a captured step retry inside one turn', () => {
+  it.each(['2.4.1', '2.10.0'])('keeps a captured retry inside one turn on %s', (version) => {
     for (const name of ['provider-retry', 'malformed-stream']) {
-      const events = normalize(capture(name));
+      const events = normalize(capture(name, version));
       expect(
         events.filter((event) => event.type.startsWith('turn:')).map((event) => event.type),
         name,
       ).toEqual(['turn:started', 'turn:completed']);
       expect(
         events.some((event) => event.type === 'adapter:native-event' && event.nativeType === 'turn.step.retrying'),
-      ).toBe(true);
+      ).toBe(version === '2.4.1');
     }
   });
 

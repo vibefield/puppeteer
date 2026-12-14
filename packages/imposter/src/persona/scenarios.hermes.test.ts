@@ -16,7 +16,7 @@ afterEach(() => {
 describe('Hermes native persona', () => {
   it('loads the Surface ASM and serves the observed tui_gateway methods', () => {
     expect(persona.vendor).toBe('hermes');
-    expect(persona.version).toBe('0.21.5');
+    expect(persona.version).toBe('1.0.3');
     expect(persona.serve).toBeDefined();
     expect(
       Object.keys(persona.serve ?? {})
@@ -62,8 +62,10 @@ describe('Hermes native persona', () => {
 
     const payload = (event: string) => session.emitted.find((entry) => entry.event === event)?.payload;
     expect(payload('thinking.delta')).toEqual({ text: '(⊙_⊙) pondering...' });
-    expect(payload('message.delta')).toEqual({ text: 'SURFACE_HERMES_OK' });
-    expect(payload('reasoning.available')).toEqual({ text: 'SURFACE_HERMES_OK' });
+    const turnId = payload('message.start')?.turn_id;
+    expect(turnId).toEqual(expect.any(String));
+    expect(payload('message.delta')).toEqual({ text: 'SURFACE_HERMES_OK', turn_id: turnId, segment: 0, offset: 0 });
+    expect(payload('reasoning.available')).toBeUndefined();
     expect(payload('message.complete')).toMatchObject({
       text: 'SURFACE_HERMES_OK',
       status: 'complete',

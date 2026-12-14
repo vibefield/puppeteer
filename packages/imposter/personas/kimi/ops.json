@@ -3,12 +3,12 @@
     {
       "channel": "native-log",
       "event": "metadata",
-      "with": { "protocol_version": "1.5", "created_at": "$sessionCreatedAt" }
+      "with": { "protocol_version": "1.5", "min_protocol_version": "1.5", "created_at": "$sessionCreatedAt" }
     },
     {
       "channel": "native-log",
-      "event": "runtime.set_binding",
-      "with": { "agentId": "main", "workspaceId": "$workdirKey", "runtimeId": "local" }
+      "event": "environment.set_binding",
+      "with": { "agentId": "main", "environmentId": "local" }
     },
     {
       "channel": "native-log",
@@ -104,6 +104,7 @@
         "input": [{ "type": "text", "text": "$op.text" }],
         "origin": { "kind": "user" },
         "promptId": "$nativeId:msg:prompt",
+        "trigger": "normal",
         "turnId": "$turnIndex"
       }
     },
@@ -151,25 +152,6 @@
       "channel": "native-log",
       "event": "llm.tools_snapshot",
       "with": { "agentId": "main", "hash": "imposter-tools", "tools": [] }
-    },
-    {
-      "channel": "native-log",
-      "event": "llm.request",
-      "with": {
-        "agentId": "main",
-        "kind": "loop",
-        "provider": "imposter",
-        "model": "kimi-imposter",
-        "modelAlias": "kimi-imposter",
-        "thinkingEffort": "on",
-        "thinkingKeep": "all",
-        "maxTokens": 32768,
-        "toolSelect": false,
-        "systemPromptHash": "imposter-system",
-        "toolsHash": "imposter-tools",
-        "messageCount": 2,
-        "turnStep": "$turnStep"
-      }
     },
     {
       "channel": "native-log",
@@ -336,7 +318,7 @@
     {
       "channel": "native-log",
       "event": "turn.ended",
-      "with": { "agentId": "main", "turnId": "$turnIndex", "reason": "completed", "durationMs": 100 }
+      "with": { "agentId": "main", "turnId": "$turnIndex", "reason": "completed", "durationMs": 100, "replyModel": { "provider": "imposter", "model": "kimi-imposter" }, "continuation": "none" }
     },
     {
       "channel": "native-log",

@@ -147,7 +147,7 @@ function census(rootHelp: string, resumeHelp: string): string[] {
     }
   }
   for (const row of CODEX_SUBCOMMANDS) {
-    if (!row.hidden && !root.commands.some((command) => command.name === row.name)) {
+    if (!row.hidden && !row.absentFromLinuxHelp && !root.commands.some((command) => command.name === row.name)) {
       problems.push(`row not in codex --help: ${row.name}`);
     }
   }
@@ -162,10 +162,16 @@ describe(`codex ${CODEX_GRAMMAR_VERSION} grammar census`, () => {
   it('holds every row to the captured help, and the help to the rows', () => {
     const root = parseHelp(fixture('codex-help'));
     const resume = parseHelp(fixture('codex-resume-help'));
-    expect(root.options).toHaveLength(24);
-    expect(resume.options).toHaveLength(27);
-    expect(root.commands).toHaveLength(28);
+    expect(root.options).toHaveLength(26);
+    expect(resume.options).toHaveLength(29);
+    expect(root.commands).toHaveLength(25);
     expect(census(fixture('codex-help'), fixture('codex-resume-help'))).toEqual([]);
+    expect(CODEX_SUBCOMMANDS.filter((row) => row.absentFromLinuxHelp).map((row) => row.name)).toEqual([
+      'app',
+      'apply',
+      'cloud',
+      'stdio-to-uds',
+    ]);
   });
 
   it('names exactly the new and changed rows when a release changes the help', () => {
@@ -198,13 +204,13 @@ describe(`codex ${CODEX_GRAMMAR_VERSION} grammar census`, () => {
       if (row.class === 'rejected') expect(row.why, row.names.join()).toMatch(/^[a-zA-Z][^.]*[^.]$/u);
     }
     for (const row of CODEX_SUBCOMMANDS) {
-      if (row.hidden) expect(row.hidden).toMatch(/^parse batch3: /u);
+      if (row.hidden) expect(row.hidden).toMatch(/^parse batch[38]: /u);
       for (const evidence of Object.values(row.hiddenAliases ?? {})) expect(evidence).toMatch(/^parse batch3: /u);
     }
   });
 });
 
-describe('the walker reads argv as clap does (parse probes, codex 0.157.1, re-run on 0.164.0)', () => {
+describe('the walker reads argv as clap does (parse probes, codex 0.157.1, re-run on 0.177.3)', () => {
   const session = (argv: string[]) => {
     const reading = readCodexInvocation(argv);
     if (reading.kind !== 'session') throw new Error(`expected a session, got ${JSON.stringify(reading)}`);
@@ -286,7 +292,7 @@ describe('the walker reads argv as clap does (parse probes, codex 0.157.1, re-ru
   });
 
   it('knows the hidden subcommands and alias, and reads a near miss as a prompt', () => {
-    for (const name of ['execpolicy', 'responses-api-proxy', 'stdio-to-uds', 'tcp-tunnel']) {
+    for (const name of ['execpolicy', 'responses-api-proxy', 'stdio-to-uds', 'tcp-tunnel', 'git-credential']) {
       expect(readCodexInvocation([name])).toMatchObject({ kind: 'passthrough', passthrough: 'utility' });
     }
     expect(readCodexInvocation(['cloud-tasks'])).toMatchObject({ kind: 'passthrough', passthrough: 'elsewhere' });

@@ -7,7 +7,7 @@ import { checkCaptureDirectory } from '@vibefield/puppeteer-surface/sanitize';
 import { kimiRules } from './sanitize-captures.mjs';
 
 const vendorRoot = dirname(fileURLToPath(import.meta.url));
-const version = '2.4.1';
+const version = '2.10.0';
 const capturesRoot = join(vendorRoot, 'captures', `kimi@${version}`);
 const model = loadModel(vendorRoot);
 const events = new Map(model.events.map((event) => [event.event, event]));
@@ -121,17 +121,15 @@ describe(`the Kimi ${version} candidate ASM`, () => {
       'task.started',
       'task.terminated',
       'turn.cancel',
-      'turn.step.retrying',
-      'turn.step.interrupted',
+      'interruptionReminder.requested',
+      'tools.settled',
+      'tool_select.initialized',
       'prompt.aborted',
       'subagent.spawned',
       'subagent.started',
       'subagent.completed',
-      'agent.turn.started',
-      'agent.turn.ended',
-      'agent.message.appended',
+      'environment.set_binding',
       'TaskStarted',
-      'Notification',
       'StopFailure',
       'Interrupt',
       'SubagentStart',
@@ -144,10 +142,11 @@ describe(`the Kimi ${version} candidate ASM`, () => {
         .get('context.append_message')
         ?.variants?.find((entry) => entry.match['message.origin.kind'] === 'hook_result')?.confidence,
     ).toBe('verified-headless');
-    expect(
-      events.get('TurnStarted')?.variants?.find((entry) => entry.match.origin_kind === 'system_trigger')?.confidence,
-    ).toBe('verified-headless');
+    expect(events.get('TurnStarted')?.variants?.find((entry) => entry.match.origin_kind === 'task')?.confidence).toBe(
+      'verified-headless',
+    );
     for (const name of [
+      'Notification',
       'interaction.request',
       'full_compaction.begin',
       'subagent.failed',
@@ -160,12 +159,19 @@ describe(`the Kimi ${version} candidate ASM`, () => {
     }
   });
 
-  it('uses the 67-record durable manifest plus the supplemental engine/undo contract verbatim', () => {
+  it('uses the 68-record durable manifest plus the supplemental undo contract verbatim', () => {
     expect(sourceReference.wire).toMatchObject({
-      totalOperationTypes: 67,
-      persistedOperationTypes: 67,
+      totalOperationTypes: 68,
+      persistedOperationTypes: 68,
       transientOperationTypes: 0,
-      retired: ['permission.rules.add', 'skill.activate'],
+      retired: [
+        'permission.rules.add',
+        'skill.activate',
+        'runtime.set_binding',
+        'task.waitDelivered',
+        'turn.step.interrupted',
+        'turn.step.retrying',
+      ],
     });
     expect(sourceReference.hooks.events).toHaveLength(20);
     for (const [name, schema] of Object.entries({
@@ -180,7 +186,7 @@ describe(`the Kimi ${version} candidate ASM`, () => {
     for (const retired of sourceReference.wire.retired as string[]) expect(events.has(retired)).toBe(false);
   });
 
-  it('requires the agent identity 2.4.1 stamps on agent-scoped records', () => {
+  it('requires the agent identity 2.10.0 stamps on agent-scoped records', () => {
     for (const name of ['turn.prompt', 'turn.ended', 'context.append_loop_event', 'profile.bind', 'task.started']) {
       expect(events.get(name)?.payloadSchema?.required, name).toContain('agentId');
     }
@@ -218,7 +224,7 @@ describe(`the Kimi ${version} candidate ASM`, () => {
 
   it('retains exact runtime input contracts for every discovered tool, including Edit and Write', () => {
     const refinements = events.get('context.append_loop_event')!.payloadRefinements!;
-    expect(refinements).toHaveLength(24);
+    expect(refinements).toHaveLength(23);
     const edit = refinements.find((entry) => entry.match?.['event.name'] === 'Edit')!;
     const write = refinements.find((entry) => entry.match?.['event.name'] === 'Write')!;
 
@@ -277,7 +283,6 @@ describe(`the Kimi ${version} candidate ASM`, () => {
       'PostToolUse',
       'PostToolUseFailure',
       'TaskStarted',
-      'Notification',
       'StopFailure',
       'SubagentStart',
       'SubagentStop',
@@ -294,7 +299,7 @@ describe(`the Kimi ${version} candidate ASM`, () => {
     ) as Record<string, unknown>;
     expect(artifact.versionOutput).toBe(version);
     expect((artifact.integrity as Record<string, unknown>).sha256).toBe(
-      'sha256:f2b3634c17b604e5b0f0c578b6a787fd01bcafb40a3c0dd62203ae14ff2ea068',
+      'sha256:065a41113b5d7f917e3a9d67314d0ba3620f79fcfd9b2ed29071293918083b14',
     );
     expect(checkCaptureDirectory(capturesRoot, kimiRules)).toEqual([]);
     expect(model.evidenceIndex?.records.map((record) => record.id)).toEqual(

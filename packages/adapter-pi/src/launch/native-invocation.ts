@@ -1,4 +1,7 @@
-import { resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { resolvePiSessionDir } from '../observation/session-store.js';
 import { readInvocation } from './invocation-grammar.js';
 import { z } from 'zod';
 import type { AgentNativeInvocation, AgentNativeInvocationResolution } from '@vibefield/puppeteer-core';
@@ -22,6 +25,13 @@ export interface PiNativeInvocationOptions {
   model?: string | undefined;
   thinking?: string | undefined;
   name?: string | undefined;
+}
+
+function resolveDirectory(cwd: string, path: string, home: string): string {
+  if (path === '~') return home;
+  if (path.startsWith('~/') || (process.platform === 'win32' && path.startsWith('~\\')))
+    return join(home, path.slice(2));
+  return resolve(cwd, path.startsWith('file://') ? fileURLToPath(path) : path);
 }
 
 export function normalizePiNativeInvocation(
@@ -60,15 +70,28 @@ export function normalizePiNativeInvocation(
     const value = field ? (inlineValue ?? argv[++index]) : undefined;
     if (!field || !value || value.startsWith('-') || options[field] !== undefined)
       return { status: 'rejected', reason: REJECTED, argument };
-    options[field] = field === 'sessionDir' ? resolve(invocation.cwd, value) : value;
+    options[field] = value;
   }
   // Pi 1.5.0 exits with `--provider requires --model`; refuse the clause rather than launch a session that cannot start.
   if (options.provider !== undefined && options.model === undefined)
     return { status: 'rejected', reason: PROVIDER_WITHOUT_MODEL, argument: '--provider' };
-  const agentDir = invocation.environment.PI_CODING_AGENT_DIR;
-  const sessionDir = invocation.environment.PI_CODING_AGENT_SESSION_DIR;
-  if (agentDir) options.piAgentDir = resolve(invocation.cwd, agentDir);
-  if (sessionDir && !options.sessionDir) options.sessionDir = resolve(invocation.cwd, sessionDir);
+  const hostHome = homedir();
+  const home = invocation.environment.HOME ? resolve(invocation.cwd, invocation.environment.HOME) : hostHome;
+  const agentDir = reading.agentDir ?? invocation.environment.PI_CODING_AGENT_DIR;
+  const sessionDir = options.sessionDir ?? invocation.environment.PI_CODING_AGENT_SESSION_DIR;
+  try {
+    if (agentDir) options.piAgentDir = resolveDirectory(invocation.cwd, agentDir, home);
+    else if (home !== hostHome) options.piAgentDir = join(home, '.pi', 'agent');
+  } catch {
+    return { status: 'rejected', argument: '--agent-dir', reason: 'Pi requires a local config directory' };
+  }
+  if (sessionDir) {
+    try {
+      options.sessionDir = resolveDirectory(invocation.cwd, sessionDir, home);
+    } catch {
+      return { status: 'rejected', argument: '--session-dir', reason: 'Pi requires a local session directory' };
+    }
+  }
   if (invocation.implementation.kind === 'imposter') {
     const root = invocation.implementation.stateRoot;
     if (!root) return { status: 'rejected', reason: 'Pi imposter requires an isolated state root' };
@@ -82,7 +105,12 @@ export function normalizePiNativeInvocation(
       PUPPETEER_IMPOSTER_HOME: root,
     };
   }
-  return { status: 'accepted', ...(resume ? { resume } : {}), ...(Object.keys(options).length ? { options } : {}) };
+  return {
+    status: 'accepted',
+    ...(resume ? { resume } : {}),
+    ...(Object.keys(options).length ? { options } : {}),
+    ...(options.piAgentDir ? { profileBinding: { PI_CODING_AGENT_DIR: options.piAgentDir } } : {}),
+  };
 }
 
 export function capturePiContinuationState(
@@ -93,11 +121,11 @@ export function capturePiContinuationState(
     options?.sessionDir ?? options?.env?.PI_CODING_AGENT_SESSION_DIR ?? process.env.PI_CODING_AGENT_SESSION_DIR;
   const agentDir = options?.piAgentDir ?? options?.env?.PI_CODING_AGENT_DIR ?? process.env.PI_CODING_AGENT_DIR;
   const imposterRoot = options?.env?.PUPPETEER_IMPOSTER_HOME;
-  if (!sessionDir) return undefined;
+  if (!sessionDir && !agentDir) return undefined;
   return JSON.stringify({
     version: 1,
     ...(agentDir ? { agentDir: resolve(cwd, agentDir) } : {}),
-    sessionDir: resolve(cwd, sessionDir),
+    sessionDir: sessionDir ? resolve(cwd, sessionDir) : resolvePiSessionDir(cwd, resolve(cwd, agentDir!)),
     ...(imposterRoot ? { imposterRoot: resolve(cwd, imposterRoot) } : {}),
   });
 }

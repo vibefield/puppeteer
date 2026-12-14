@@ -11,10 +11,10 @@ import {
 } from '@vibefield/puppeteer-core';
 import { HermesGatewayNormalizer } from './pipeline.js';
 
-/** The sanitized 0.21.5 census stream (Surface evidence), one native JSON-RPC frame per line. */
-function census(scenario: string): Record<string, unknown>[] {
+/** The sanitized census stream (Surface evidence), one native JSON-RPC frame per line. */
+function census(scenario: string, version = '0.21.5'): Record<string, unknown>[] {
   const path = fileURLToPath(
-    new URL(`../../../surface/vendors/hermes/captures/hermes@0.21.5/${scenario}/rpc.jsonl`, import.meta.url),
+    new URL(`../../../surface/vendors/hermes/captures/hermes@${version}/${scenario}/rpc.jsonl`, import.meta.url),
   );
   return readFileSync(path, 'utf8')
     .split('\n')
@@ -51,6 +51,77 @@ function coreState(events: readonly AgentEvent[]) {
 }
 
 describe('HermesGatewayNormalizer', () => {
+  it.each(['basic-turn', 'tool-success', 'interrupt'])(
+    'replays Hermes 1.0.3 %s with the stamped turn id',
+    (scenario) => {
+      const normalizer = new HermesGatewayNormalizer();
+      const frames = census(scenario, '1.0.3');
+      const events = frames.flatMap((frame) => normalizer.normalize(frame).events);
+      const start = events.find((item) => item.type === 'turn:started');
+      expect(start?.turnId).toMatch(/^anon-/);
+      expect(events.filter((item) => item.type.startsWith('turn:'))).toEqual([
+        start,
+        expect.objectContaining({
+          type: 'turn:completed',
+          turnId: start?.turnId,
+          ...(scenario === 'interrupt' ? { outcome: 'interrupted' } : {}),
+        }),
+      ]);
+      if (scenario === 'tool-success') expect(events.some((item) => item.type === 'tool:completed')).toBe(true);
+    },
+  );
+
+  it('ignores re-sent 1.0 stream chunks while allowing the same offset in a new segment', () => {
+    const normalizer = new HermesGatewayNormalizer();
+    const start = event('message.start', { turn_id: 'turn-a' });
+    const first = event('message.delta', { turn_id: 'turn-a', segment: 0, offset: 0, text: '🌍' });
+    const events = [
+      start,
+      first,
+      start,
+      first,
+      event('message.delta', { turn_id: 'turn-a', segment: 0, offset: 2, text: '!' }),
+      event('message.delta', { turn_id: 'turn-a', text: null }),
+      event('message.delta', { turn_id: 'turn-a', segment: 1, offset: 0, text: ' New' }),
+      first,
+      event('message.complete'),
+      start,
+      first,
+    ].flatMap((frame) => normalizer.normalize(frame).events);
+    expect(events.filter((item) => item.type === 'turn:started')).toEqual([{ type: 'turn:started', turnId: 'turn-a' }]);
+    expect(events.filter((item) => item.type === 'conversation:assistant-message').map((item) => item.text)).toEqual([
+      '🌍',
+      '🌍!',
+      '🌍! New',
+      '🌍! New',
+    ]);
+  });
+
+  it('appends only the unseen UTF-16 suffix of partially overlapping and extended replays', () => {
+    const normalizer = new HermesGatewayNormalizer();
+    const delta = (offset: number, text: string) =>
+      event('message.delta', { turn_id: 'turn-b', segment: 0, offset, text });
+    const events = [
+      event('message.start', { turn_id: 'turn-b' }),
+      delta(0, 'Hello'),
+      delta(3, 'lo!'),
+      delta(3, 'lo! 🌍'),
+      delta(7, '🌍'),
+      delta(7, '🌍!'),
+      delta(0, 'Hello'),
+      delta(10, '?'),
+      event('message.complete'),
+    ].flatMap((frame) => normalizer.normalize(frame).events);
+    expect(events.filter((item) => item.type === 'conversation:assistant-message').map((item) => item.text)).toEqual([
+      'Hello',
+      'Hello!',
+      'Hello! 🌍',
+      'Hello! 🌍!',
+      'Hello! 🌍!?',
+      'Hello! 🌍!?',
+    ]);
+  });
+
   it('maps a no-tool turn without treating spinner text as reasoning', () => {
     const normalizer = new HermesGatewayNormalizer();
     normalizer.bindStoredSession('abcd1234', '20260812_132919_ae981b');

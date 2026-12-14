@@ -1,0 +1,22 @@
+{
+  "surface": "antigravity",
+  "surfaceVersion": "1.5.30",
+  "event": "jetbox-summaries:artifact",
+  "nativeName": "jetbox_summaries_proto.pb",
+  "channel": "jetbox-summaries",
+  "channels": [
+    "jetbox-summaries"
+  ],
+  "transport": "file-artifact",
+  "direction": "agent-local",
+  "evidence": {
+    "existence": [
+      "antigravity-rosetta-contract"
+    ],
+    "shape": [
+      "antigravity-rosetta-contract"
+    ]
+  },
+  "confidence": "unverified",
+  "notes": "jetbox_summaries_proto.pb; non-record native artifact tracked by the complete Rosetta stream inventory."
+}

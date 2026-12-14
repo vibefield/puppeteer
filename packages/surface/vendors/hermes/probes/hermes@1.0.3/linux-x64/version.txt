@@ -1,0 +1,5 @@
+Hermes Agent v1.0.3 (2026.9.24) · upstream 0d114645
+Install directory: <redacted:install-directory>
+Install method: unknown
+Python: 3.14.9
+OpenAI SDK: 2.54.0

@@ -8,7 +8,8 @@ import { AgentLaunchRefusedError, type AgentHost } from '@vibefield/puppeteer-co
 import { resolveHermesExecutable } from '../detection.js';
 import { HERMES_HOME_ENV, HERMES_PYTHON_ENV } from '../generated/detection.js';
 import { TUI_GATEWAY_HOST_SOURCE } from '../generated/tui-gateway-host.js';
-import { hermesCheckoutFromWrapper, hermesPythonFromWrapper, readHermesWrapper } from '../services/distribution.js';
+import { START_HERMES_GATEWAY, hermesSourceInstall, type HermesSourceInstall } from './source-install.js';
+import { readHermesWrapper } from '../services/distribution.js';
 import { createHermesGatewayToken } from '../transport/gateway-auth.js';
 
 export interface HermesGatewayHost {
@@ -17,6 +18,8 @@ export interface HermesGatewayHost {
   /** This launch's bearer. The host refuses every connection without it, and every browser Origin. */
   token: string;
   pid: number | undefined;
+  /** Start the attached CLI from the same checkout and store interpreter as its gateway. */
+  managedInstall?: HermesSourceInstall;
   close(): Promise<void>;
 }
 
@@ -102,13 +105,13 @@ export function resolveHermesPython(explicit?: string): string {
 
 /** The interpreter the gateway host runs, and the checkout its script imports Hermes from when a wrapper names it. */
 interface GatewayInterpreter {
+  managed?: boolean;
   python: string;
   checkout?: string;
 }
 
 /** An interpreter, with the checkout the host names in place of any other. */
-function withCheckout(python: string, named: string | undefined, found?: string): GatewayInterpreter {
-  const checkout = named ?? found;
+function withCheckout(python: string, checkout: string | undefined): GatewayInterpreter {
   return checkout === undefined ? { python } : { python, checkout };
 }
 
@@ -124,9 +127,8 @@ async function resolveGatewayInterpreter(
 ): Promise<GatewayInterpreter> {
   try {
     const wrapper = await readHermesWrapper(resolveHermesExecutable(options.executable), env);
-    const python = wrapper === undefined ? undefined : hermesPythonFromWrapper(wrapper);
-    const checkout = wrapper === undefined ? undefined : hermesCheckoutFromWrapper(wrapper);
-    if (python) return withCheckout(python, options.checkout, checkout);
+    const install = wrapper && hermesSourceInstall(wrapper);
+    if (install) return { ...install, checkout: options.checkout ?? install.checkout };
   } catch {
     // An unreadable wrapper names nothing.
   }
@@ -140,9 +142,9 @@ async function resolveGatewayInterpreter(
 
 export async function startHermesGatewayHost(options: StartHermesGatewayHostOptions): Promise<HermesGatewayHost> {
   const own: Record<string, string> = {
-    [HERMES_HOME_ENV]: options.hermesHome,
     HOME: options.hermesHome,
     ...(options.env ?? {}),
+    [HERMES_HOME_ENV]: options.hermesHome,
   };
   // The agent's environment, as the host composes it for every helper that runs the agent's turns and tools. A host
   // that composes none gets the minimal set it always had: this process's PATH, and nothing else of its own.
@@ -163,7 +165,8 @@ export async function startHermesGatewayHost(options: StartHermesGatewayHostOpti
   try {
     // The checkout, when there is one, is the script's one argument: it imports Hermes from there.
     const checkout = interpreter.checkout === undefined ? [] : [interpreter.checkout];
-    const args = script ? [script.path, ...checkout] : ['-I', '-B', '-c', TUI_GATEWAY_HOST_SOURCE, ...checkout];
+    const source = interpreter.managed ? START_HERMES_GATEWAY + TUI_GATEWAY_HOST_SOURCE : TUI_GATEWAY_HOST_SOURCE;
+    const args = script ? [script.path, ...checkout] : ['-I', '-B', '-c', source, ...checkout];
     child = spawn(interpreter.python, args, {
       cwd: options.cwd,
       env,
@@ -238,6 +241,9 @@ export async function startHermesGatewayHost(options: StartHermesGatewayHostOpti
     url,
     token,
     pid: child.pid,
+    ...(interpreter.managed && interpreter.checkout
+      ? { managedInstall: { python: interpreter.python, checkout: interpreter.checkout, managed: true } }
+      : {}),
     async close() {
       await terminateChild(child);
     },

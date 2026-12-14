@@ -298,12 +298,16 @@ export async function runInteractiveLanes({ artifact, outputRoot, auxRoot, event
 
   writeFileSync(join(workspace, 'CLAUDE.md'), 'Surface census fixture. Do not modify files.\n');
   writeFileSync(join(workspace, 'watched.txt'), 'initial\n');
-  mkdirSync(join(workspace, '.claude'), { recursive: true });
+  const skill = join(workspace, '.claude', 'skills', 'census');
+  mkdirSync(skill, { recursive: true });
+  writeFileSync(join(skill, 'SKILL.md'), '---\ndescription: Census fixture\n---\n!`echo surface-ok`\n');
   writeFileSync(
     join(configDir, '.claude.json'),
     `${JSON.stringify({
       hasCompletedOnboarding: true,
       projects: {
+        // 2.1.332 asks for trust on /add-dir. Trust only this disposable fixture.
+        [join(root, 'extra')]: { hasTrustDialogAccepted: true },
         [workspace]: {
           hasTrustDialogAccepted: true,
           allowedTools: [],
@@ -427,6 +431,12 @@ export async function runInteractiveLanes({ artifact, outputRoot, auxRoot, event
     await type(s1.terminal, 'Plain turn: reply SURFACE.');
     await until(() => stops() >= 1 || hookCount('StopFailure') >= 1, 45_000, 'plain turn');
     await delay(1000);
+    if (events.includes('PreSkillShellCommand')) {
+      const before = stops();
+      await type(s1.terminal, '/census');
+      await until(() => stops() > before, 30_000, 'skill stop');
+      await delay(1000);
+    }
     for (const marker of ['MARK_TOOL_OK', 'MARK_TOOL_FAIL', 'MARK_WRITE']) {
       const before = stops();
       await type(s1.terminal, `${marker} please`);

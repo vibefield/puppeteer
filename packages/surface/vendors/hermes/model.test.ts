@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { loadModel } from '@vibefield/puppeteer-surface';
 
-const version = '0.21.5';
+const version = '1.0.3';
 const vendorRoot = dirname(fileURLToPath(import.meta.url));
 const model = loadModel(vendorRoot);
 const sourceReference = JSON.parse(
@@ -31,13 +31,18 @@ describe(`the Hermes ${version} candidate ASM`, () => {
     expect(model.manifest.vendorVersion).toBe(version);
     expect(sourceReference).toMatchObject({
       referenceVersion: 3,
-      contract: { registryCrossCheck: { registeredMethods: 237, contractMethods: 237, agrees: true } },
+      contract: { registryCrossCheck: { registeredMethods: 268, contractMethods: 268, agrees: true } },
     });
-    expect(sourceReference.gateway.methods).toHaveLength(237);
-    expect(sourceReference.gateway.serverRequests).toHaveLength(13);
-    expect(sourceReference.gateway.events).toHaveLength(73);
-    expect(sourceReference.hooks.events).toHaveLength(41);
-    expect(model.events).toHaveLength(237 + 13 + 73 + 41);
+    expect(sourceReference.gateway.methods).toHaveLength(268);
+    expect(sourceReference.gateway.serverRequests).toHaveLength(21);
+    expect(sourceReference.gateway.events).toHaveLength(80);
+    expect(sourceReference.hooks.events).toHaveLength(51);
+    expect(model.events).toHaveLength(268 + 21 + 80 + 51);
+    expect(events.get('plugin.request')).toMatchObject({
+      transport: 'jsonrpc-request',
+      direction: 'agent-to-client',
+      confidence: 'unverified',
+    });
     expect(sourceReference.workspaceMutation).toMatchObject({
       event: 'tool.complete',
       detailField: 'inline_diff',
@@ -70,7 +75,7 @@ describe(`the Hermes ${version} candidate ASM`, () => {
     ]);
   });
 
-  it('models 0.21 approvals and clarifications as server→client requests, not events', () => {
+  it('models 1.0 approvals and clarifications as server→client requests, not events', () => {
     const events = new Map(model.events.map((event) => [event.event, event]));
     expect(events.has('approval.request')).toBe(false);
     expect(events.has('clarify.request')).toBe(false);

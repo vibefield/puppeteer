@@ -2,6 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { substitute } from './template.ts';
 
 describe('session template transforms', () => {
+  it('encodes argument values individually after applying aliases and defaults', () => {
+    const template = { $jsonFields: '$op.input', rename: { cmd: 'command' }, defaults: { waitMs: 5000, quiet: true } };
+    const input = { cmd: 'echo "ok"', waitMs: 0, paths: ['a', 'b'] };
+    expect(substitute(template, { scopes: { op: { input } } })).toEqual({
+      command: JSON.stringify(input.cmd),
+      waitMs: '0',
+      quiet: 'true',
+      paths: '["a","b"]',
+    });
+    expect(() => substitute(template, { scopes: { op: { input: [] } } })).toThrow(/requires an object/);
+  });
+
   it('mints stable vendor-prefixed ids without teaching the session vendor names', () => {
     const uuids = new Map<string, string>();
     const first = substitute('$nativeId:msg:assistant', { uuids });

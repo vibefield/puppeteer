@@ -13,8 +13,8 @@ describe('Pi detection', () => {
     expect(parsePiVersion('pi unknown')).toBeUndefined();
   });
 
-  it('parses the bare native 1.5.0 output', () => {
-    // `pi --version` output of 1.5.0, captured 2026-11-03 in a disposable offline home.
-    expect(parsePiVersion('1.5.0\n')).toBe('1.5.0');
+  it('parses the bare native 1.10.0 output', () => {
+    // `pi --version` output of 1.10.0, captured 2026-12-12 in a disposable offline home.
+    expect(parsePiVersion('1.10.0\n')).toBe('1.10.0');
   });
 });

@@ -255,6 +255,11 @@ export class KimiMonitorEvidence {
     const body = rec(observed.record);
     const type = text(body?.type);
     if (!body || !type) return null;
+    if (
+      (type === 'llm.request' && body.kind === 'prediction') ||
+      (type === 'usage.record' && body.usageScope === 'prediction')
+    )
+      return null;
     const actor = this.actor(observed.agentId);
     const metricKey = this.metricKey(actor);
     const updates: MonitorFamilyUpdate[] = [];
@@ -370,29 +375,28 @@ export class KimiMonitorEvidence {
       }
 
       case 'usage.record': {
+        if (actor) {
+          childState('active', 'Responding');
+          break;
+        }
         const usage = rec(body.usage);
         const inputTokens = finiteNonNegative(usage?.inputOther);
         const outputTokens = finiteNonNegative(usage?.output);
         const cacheReadTokens = finiteNonNegative(usage?.inputCacheRead);
         const cacheCreationTokens = finiteNonNegative(usage?.inputCacheCreation);
-        if (
-          inputTokens !== undefined &&
-          outputTokens !== undefined &&
-          cacheReadTokens !== undefined &&
-          cacheCreationTokens !== undefined
-        ) {
-          // Journal records can describe context, but never live consumption.
-          if (!actor)
+        // Journal records describe this request's context, never live consumption.
+        // A missing cache-read count makes the previous request's total stale.
+        if (inputTokens !== undefined && outputTokens !== undefined && cacheCreationTokens !== undefined) {
+          if (cacheReadTokens === undefined) updates.push(retract('context', metricKey));
+          else
             updates.push(
               upsert('context', metricKey, {
                 kind: 'context',
-                ...(actor ? { actor } : {}),
                 usedTokens: inputTokens + cacheReadTokens + cacheCreationTokens,
                 percentageSource: 'unavailable',
               }),
             );
         }
-        if (actor) childState('active', 'Responding');
         break;
       }
 
@@ -411,9 +415,20 @@ export class KimiMonitorEvidence {
         break;
       }
 
-      case 'turn.ended':
+      case 'turn.ended': {
+        const model = text(rec(body.replyModel)?.model);
+        if (model)
+          updates.push(
+            upsert('model', `observed:${metricKey}`, {
+              kind: 'model',
+              ...(actor ? { actor } : {}),
+              providerModelId: model,
+              intent: 'observed',
+            }),
+          );
         if (actor) childState('idle');
         break;
+      }
 
       case 'task.started':
       case 'task.terminated': {

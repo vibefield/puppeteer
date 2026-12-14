@@ -32,6 +32,13 @@ import { digestTree } from '../../../scripts/check-evidence.mjs';
 import { writeGroundTruthArtifacts } from '../../../scripts/groundtruth.mjs';
 
 const RELEASES = {
+  '1.0.106': {
+    generatedAt: '2026-12-12',
+    acquiredAt: '2026-12-12T19:24:16.428Z',
+    censusCapturedAt: '2026-12-12T19:25:17.436Z',
+    binaryReportedRevision: 'f5c6f2a85b5a',
+    platform: 'linux-x64',
+  },
   '1.0.70': {
     generatedAt: '2026-10-25',
     // mtime of the bytes fetched by `pnpm surface:download` from the allowlisted x.ai URL.
@@ -49,7 +56,7 @@ function flag(name, fallback) {
   return index >= 0 ? process.argv[index + 1] : fallback;
 }
 
-const VERSION = flag('--version', '1.0.70');
+const VERSION = flag('--version', '1.0.106');
 const release = RELEASES[VERSION];
 if (!release) throw new Error(`generator has no census pin for grok ${VERSION}`);
 const vendorRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -474,6 +481,14 @@ function durableCarrier(method) {
         maximum: 99_999_999_999,
         description: 'Unix seconds; params._meta.agentTimestampMs carries the millisecond clock.',
       }),
+      ...(durableOf(method).some(({ record }) => record.timestamp_us !== undefined)
+        ? {
+            timestamp_us: integer({
+              minimum: 1_000_000_000_000_000,
+              description: 'Unix microseconds in the durable journal.',
+            }),
+          }
+        : {}),
       method: string([method]),
       params: object(),
     },
@@ -481,7 +496,7 @@ function durableCarrier(method) {
   );
 }
 
-const SAMPLED_LIMITATION = `Sampled from the Grok ${VERSION} darwin-arm64 census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.`;
+const SAMPLED_LIMITATION = `Sampled from the Grok ${VERSION} ${release.platform} census: observed JSON types per field, with required fields present in every captured instance. Sanitized strings keep their type but not their value, so enumerations and formats are not inferred.`;
 const CARRIER_LIMITATION =
   'The carrier fixes the JSON-RPC envelope and method; params are validated by the payload schema.';
 
@@ -601,7 +616,7 @@ const acpMethods = [
     // First answer wins and a persisted allow_always rule pre-empts later requests: the approval probe.
     orderingClaims: [runtimeClaim, approvalProbeClaim],
     notes:
-      'Sent only for tools Grok classes as needing approval: a bare `echo` runs without a request (rawOutput.was_bare_echo), a redirecting command asks. The leader fans the request out to every attached client; the 1.0.70 native viewer renders it too (also one issued before the viewer attached) and the first answer wins. The other client receives only the broadcast interaction_resolved {tool_call_id} (no outcome) and the tool call’s own update: in_progress/completed when allowed, failed with `_meta.toolNotRun` rejected (reject) or cancelled (the viewer prompt cancelled); never a $/cancel_request. A later answer to the resolved request id, whatever its outcome, is ignored (the leader logs "received response for unknown request id"). With remembered approvals enabled (the default) the options are always-allow/allow_always, allow-once/allow_once, reject-once/reject_once, reject-always/reject_always in that order; choosing allow_always — in the viewer too — persists one GROK_HOME/sessions/<cwd>/permission__<controller argv>.toml rule that answers the next matching command without a request (approval probe viewer-answers-always). spawn_subagent requests, and every request with GROK_REMEMBER_TOOL_APPROVALS=0, offer only allow-once/allow_once and reject-once/reject_once.',
+      'Sent only for tools Grok classes as needing approval: a bare `echo` runs without a request (rawOutput.was_bare_echo), a redirecting command asks. The leader fans the request out to every attached client; the native viewer renders it too (also one issued before the viewer attached) and the first answer wins. The other client receives only the broadcast interaction_resolved {tool_call_id} (no outcome) and the tool call’s own update: in_progress/completed when allowed, failed with `_meta.toolNotRun` rejected (reject) or cancelled (the viewer prompt cancelled); never a $/cancel_request. A later answer to the resolved request id, whatever its outcome, is ignored (the leader logs "received response for unknown request id"). With remembered approvals enabled (the default) the options are always-allow/allow_always, allow-once/allow_once, reject-once/reject_once, reject-always/reject_always in that order; choosing allow_always — in the viewer too — persists one GROK_HOME/sessions/<cwd>/permission__<controller argv>.toml rule that answers the next matching command without a request (approval probe viewer-answers-always). spawn_subagent requests, and every request with GROK_REMEMBER_TOOL_APPROVALS=0, offer only allow-once/allow_once and reject-once/reject_once.',
   },
 ];
 
@@ -985,10 +1000,17 @@ writeEvent('_x.ai/session/update', {
 
 // --- other xAI methods (sampled) --------------------------------------------------------------
 
+const subagentSetup = wireOf('_x.ai/session/setup')
+  .filter(({ scenario }) => scenario === 'subagent')
+  .map(({ message }) => message.params.phase);
+const extraSetup = subagentSetup.includes('finalize_response') && subagentSetup.includes('tool_overrides');
 const sampledNotifications = {
   '_x.ai/session/setup': {
     notes:
-      'New in 1.0.70 and emitted only for session/new: phases auth, resolve_workspace, folder_trust, plugin_registry, mcp_merge (sessionId null) precede the result; response_ready (sessionId set) follows it, preceded by finalize_response and tool_overrides when subagents are enabled.',
+      'On session/new, auth, resolve_workspace, folder_trust, plugin_registry and mcp_merge precede the result. The response_ready phase follows the result.' +
+      (extraSetup
+        ? ' The subagent scenario also emits finalize_response and tool_overrides before response_ready.'
+        : ''),
     variants: 'phase',
   },
   '_x.ai/queue/changed': {
@@ -1124,7 +1146,7 @@ for (const [name, payloadSchema] of Object.entries(ambient)) {
 
 const stateNotes = {
   'signals.json':
-    'Rewritten asynchronously after each turn (absent or stale at the session/prompt result, current ≤500 ms later); cancelled turns count toward turnCount and cancellationCount on 1.0.70.',
+    'Rewritten asynchronously after each turn (absent or stale at the session/prompt result, current ≤500 ms later); the viewer-session census counts both a rejected tool and an interrupted turn toward turnCount.',
   'summary.json':
     'Session summary; child (subagent) sessions add session_kind: "subagent" and share the cwd bucket. 1.0.70 adds agent_id (ag1.…) and attempt_id (at1.…).',
   'usage.json': 'New in 1.0.70: session and per-turn camelCase token totals with modelUsage per model.',
@@ -1209,7 +1231,7 @@ writeJson(join(modelRoot, 'manifest.json'), {
   vendor: 'grok',
   vendorVersion: VERSION,
   generatedAt: release.generatedAt,
-  source: `Controlled darwin-arm64 census of the exact ${VERSION} artifact (shared leader, ACP controllers, native viewer, durable store) plus binary probes, under a binary-only evidence policy. A digest-pinned nearest public mirror and its exact ACP schema are retained as separately attributed, unverified leads.`,
+  source: `Controlled ${release.platform} census of the exact ${VERSION} artifact (shared leader, ACP controllers, native viewer, durable store) plus binary probes, under a binary-only evidence policy. A digest-pinned nearest public mirror and its exact ACP schema are retained as separately attributed, unverified leads.`,
   evidence: 'evidence.json',
 });
 writeJson(join(modelRoot, 'detection.json'), {
@@ -1245,12 +1267,12 @@ writeJson(join(modelRoot, 'channels.json'), {
     leader: {
       kind: 'unix-socket',
       notes:
-        'Coordination socket owned by `grok agent leader`; topology, not an event source. On SIGTERM 1.0.70 drains for about 2 s, exits 143, and unlinks the socket; leader.lock remains.',
+        'Coordination socket owned by `grok agent leader`; topology, not an event source. The captured leader exits 143 on SIGTERM and unlinks the socket. The leader.lock file remains.',
     },
     terminal: {
       kind: 'terminal',
       notes:
-        'Native leader-attached viewer. In 1.0.70 it renders and can answer leader-routed permission requests, including one issued before it attached; the first answer from any client wins. Semantics come from ACP and the durable store, never terminal text.',
+        'Native leader-attached viewer. It renders and can answer leader-routed permission requests, including one issued before it attached; the first answer from any client wins. Semantics come from ACP and the durable store, never terminal text.',
     },
   },
 });
@@ -1287,7 +1309,7 @@ writeJson(join(modelRoot, 'behavior.json'), {
   title: `Grok ${VERSION} native leader, ACP, and durable-session lifecycle`,
   description:
     'Partial order over the captured rails of the exact artifact. Conditional relations name their trigger (viewer attached, hooks configured, command classification, subagents enabled); unverified nodes are public-source leads.',
-  source: `darwin-arm64 census (census/harness.mjs) of grok ${VERSION}; ordering from directional ACP captures and updates.jsonl, timing from census observations.`,
+  source: `${release.platform} census (census/harness.mjs) of grok ${VERSION}; ordering from directional ACP captures and updates.jsonl, timing from census observations.`,
   lanes: [
     { id: 'session', label: 'ACP session' },
     { id: 'setup', label: 'session/new setup' },
@@ -1307,8 +1329,14 @@ writeJson(join(modelRoot, 'behavior.json'), {
     node('setup-folder-trust', '_x.ai/session/setup', 'setup', 2, R, { match: { phase: 'folder_trust' } }),
     node('setup-plugin-registry', '_x.ai/session/setup', 'setup', 3, R, { match: { phase: 'plugin_registry' } }),
     node('setup-mcp-merge', '_x.ai/session/setup', 'setup', 4, R, { match: { phase: 'mcp_merge' } }),
-    node('setup-finalize-response', '_x.ai/session/setup', 'setup', 5, R, { match: { phase: 'finalize_response' } }),
-    node('setup-tool-overrides', '_x.ai/session/setup', 'setup', 6, R, { match: { phase: 'tool_overrides' } }),
+    ...(extraSetup
+      ? [
+          node('setup-finalize-response', '_x.ai/session/setup', 'setup', 5, R, {
+            match: { phase: 'finalize_response' },
+          }),
+          node('setup-tool-overrides', '_x.ai/session/setup', 'setup', 6, R, { match: { phase: 'tool_overrides' } }),
+        ]
+      : []),
     node('setup-response-ready', '_x.ai/session/setup', 'setup', 7, R, { match: { phase: 'response_ready' } }),
     node('background-tasks', '_x.ai/session_notification', 'session', 3, R, xai('background_tasks')),
     node('model-changed', '_x.ai/session_notification', 'session', 4, R, xai('model_changed')),
@@ -1461,9 +1489,19 @@ writeJson(join(modelRoot, 'behavior.json'), {
     relation('setup-folder-trust', 'setup-plugin-registry', 'sequence', R),
     relation('setup-plugin-registry', 'setup-mcp-merge', 'sequence', R),
     relation('setup-mcp-merge', 'setup-response-ready', 'sequence', R, 'after the session/new result'),
-    relation('setup-mcp-merge', 'setup-finalize-response', 'conditional', R, 'after the result, subagents enabled'),
-    relation('setup-finalize-response', 'setup-tool-overrides', 'sequence', R),
-    relation('setup-tool-overrides', 'setup-response-ready', 'sequence', R),
+    ...(extraSetup
+      ? [
+          relation(
+            'setup-mcp-merge',
+            'setup-finalize-response',
+            'conditional',
+            R,
+            'after the result, subagents enabled',
+          ),
+          relation('setup-finalize-response', 'setup-tool-overrides', 'sequence', R),
+          relation('setup-tool-overrides', 'setup-response-ready', 'sequence', R),
+        ]
+      : []),
     relation('setup-response-ready', 'session-start-hook', 'conditional', R, 'hooks configured'),
     relation(
       'setup-response-ready',
@@ -1527,7 +1565,7 @@ writeJson(join(modelRoot, 'behavior.json'), {
       'interaction-resolved',
       'sequence',
       [runtimeClaim, approvalProbeClaim],
-      'first answer from any attached client (controller or 1.0.70 viewer) wins; a later answer is ignored',
+      'first answer from any attached client (controller or native viewer) wins; a later answer is ignored',
     ),
     relation('interaction-resolved', 'tool-progress', 'sequence', R, 'allowed'),
     relation('tool-progress', 'post-tool-hook', 'conditional', R, 'hooks configured'),
@@ -1578,8 +1616,14 @@ writeJson(join(modelRoot, 'behavior.json'), {
     relation('compact-checkpoint', 'compact-complete', 'sequence', R, 'durable checkpoint is written first'),
     relation('compact-complete', 'turn-complete', 'sequence', R),
     relation('prompt', 'durable-user', 'concurrent', R),
-    relation('durable-tool-call', 'durable-pre-tool-hook', 'sequence', R, '1.0.70 writes pre_tool_use after tool_call'),
-    relation('durable-final-chunk', 'durable-stop-hook', 'sequence', R, '1.0.70 writes stop after the final chunk'),
+    relation(
+      'durable-tool-call',
+      'durable-pre-tool-hook',
+      'sequence',
+      R,
+      'journal writes pre_tool_use after tool_call',
+    ),
+    relation('durable-final-chunk', 'durable-stop-hook', 'sequence', R, 'journal writes stop after the final chunk'),
     relation('durable-stop-hook', 'durable-turn', 'sequence', R),
     relation(
       'durable-final-chunk',
@@ -1801,7 +1845,7 @@ writeJson(join(modelRoot, 'evidence.json'), {
   ],
   limitations: [
     `The binary-reported source revision ${release.binaryReportedRevision} is absent from the public source mirror, so source-to-artifact equivalence is unverified; this model follows the binary-only evidence policy above.`,
-    `Only ${release.platform} has artifact integrity and census evidence; darwin-x64, linux-x64, and windows-x64 (named-pipe leader) are unverified for ${VERSION}.`,
+    `Only ${release.platform} has artifact integrity and census evidence; the other release platforms are unverified for ${VERSION}.`,
     'The hermetic census disables remote settings, announcements, the model catalog, MCP servers, memory, workflows, and the Responses-API model backend, so _x.ai/models|settings|announcements/update, _x.ai/mcp/init_progress, models_cache.json, _x.ai/billing, the memory socket, and response_completed signatures remain unverified.',
     'subagent_progress, workflow_updated, goal_updated, plan_*, auto_compact_started/failed/cancelled, session_status, served_model, turn_usage, memory_*, and the binary-only login_refused/backend_responsive/session_ended leads were not exercised.',
     'Captured values under id-shaped keys are aliases (permission optionIds, model ids, config option ids, auth method ids, xAI ag1./at1./aa1. ids); literal option ids are retained only in the census observations.',

@@ -1,0 +1,90 @@
+{
+  "codex": "0.177.3",
+  "probe": "probes/codex@0.177.3/file-change-probe.mjs",
+  "scenario": "file-change (packages/surface/vendors/codex/census/harness.mjs)",
+  "artifact": {
+    "versionOutput": "codex-cli 0.177.3",
+    "executableSha256": "09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e",
+    "companions": {
+      "codex-code-mode-host": "3ce2ec422fe8b673d2ca02e5248c317429c8366bd85fa7f279c89a6d4612412a"
+    }
+  },
+  "seededWorkspace": {
+    "hello.txt": "hello\n"
+  },
+  "appliedPatch": "*** Begin Patch\n*** Add File: added.txt\n+new file line\n*** Update File: hello.txt\n@@\n-hello\n+hello world\n*** End Patch\n",
+  "filesAfterTurn": {
+    "added.txt": "new file line\n",
+    "hello.txt": "hello world\n"
+  },
+  "expected": {
+    "addedFile": "new file line\n",
+    "updatedFile": "hello world\n",
+    "updateHunk": "@@ -1 +1 @@\n-hello\n+hello world\n"
+  },
+  "itemStarted": [
+    {
+      "status": "inProgress",
+      "changes": [
+        {
+          "file": "added.txt",
+          "kind": {
+            "type": "add"
+          },
+          "diffText": "new file line\n",
+          "diffSha256": "4a7a849f64e9760b",
+          "diffEqualsFileOnDisk": true,
+          "diffIsUnifiedHunk": false
+        },
+        {
+          "file": "hello.txt",
+          "kind": {
+            "type": "update",
+            "move_path": null
+          },
+          "diffText": "@@ -1 +1 @@\n-hello\n+hello world\n",
+          "diffSha256": "36250bbb3564fa0c",
+          "diffEqualsFileOnDisk": false,
+          "diffIsUnifiedHunk": true
+        }
+      ]
+    }
+  ],
+  "itemCompleted": [
+    {
+      "status": "completed",
+      "changes": [
+        {
+          "file": "added.txt",
+          "kind": {
+            "type": "add"
+          },
+          "diffText": "new file line\n",
+          "diffSha256": "4a7a849f64e9760b",
+          "diffEqualsFileOnDisk": true,
+          "diffIsUnifiedHunk": false
+        },
+        {
+          "file": "hello.txt",
+          "kind": {
+            "type": "update",
+            "move_path": null
+          },
+          "diffText": "@@ -1 +1 @@\n-hello\n+hello world\n",
+          "diffSha256": "36250bbb3564fa0c",
+          "diffEqualsFileOnDisk": false,
+          "diffIsUnifiedHunk": true
+        }
+      ]
+    }
+  ],
+  "observed": {
+    "addDiffIsWholeNewFile": true,
+    "updateDiffIsUnifiedDiff": true,
+    "changesSortedByPath": true,
+    "startedEqualsCompleted": true,
+    "turnDiffUpdated": 2,
+    "patchUpdated": 0,
+    "completedStatus": "completed"
+  }
+}

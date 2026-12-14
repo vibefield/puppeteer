@@ -174,6 +174,9 @@ describe('Codex invocation classes', () => {
     for (const argv of [
       ['cloud'],
       ['cloud-tasks'],
+      ['--cloud', '--env', 'staging', 'fix it'],
+      ['resume', THREAD, '--cloud'],
+      ['--cloud', 'resume', THREAD],
       ['app'],
       ['agents'],
       ['app-server', '--listen', 'stdio://'],
@@ -191,6 +194,8 @@ describe('Codex invocation classes', () => {
     expect(normalize(['--remote', 'ws://x', '--help'])).toMatchObject({ kind: 'utility' });
     expect(normalize(['-C', resolve('/elsewhere'), 'cloud'])).toMatchObject({ kind: 'elsewhere' });
     expect(normalize(['exec', '--help'])).toMatchObject({ kind: 'utility' });
+    expect(normalize(['--cloud', '--help'])).toMatchObject({ kind: 'utility' });
+    expect(normalize(['--cloud', 'exec', 'q'])).toMatchObject({ kind: 'one-shot' });
   });
 
   it('rejects every owned argument, every session the recipe cannot carry, and names the argument', () => {
@@ -212,6 +217,7 @@ describe('Codex invocation classes', () => {
       [['--approve-for-me'], '--approve-for-me'],
       [['--dangerously-bypass-hook-trust'], '--dangerously-bypass-hook-trust'],
       [['--strict-config'], '--strict-config'],
+      [['--env=saved'], '--env=saved'],
       [['resume', '--include-non-interactive'], '--include-non-interactive'],
       [['--bogus'], '--bogus'],
       [['-x'], '-x'],

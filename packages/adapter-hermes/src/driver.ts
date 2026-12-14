@@ -140,6 +140,7 @@ export async function prepareHermesTuiSession(
 
     const launch = buildHermesAttachLaunch({
       executable: options.executable,
+      managedInstall: host?.managedInstall,
       cwd: options.cwd,
       hermesHome,
       gatewayUrl: gatewayUrl ?? 'ws://127.0.0.1/unused',

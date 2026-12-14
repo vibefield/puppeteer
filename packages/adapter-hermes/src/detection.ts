@@ -34,7 +34,15 @@ export function parseHermesVersion(output: string): { version: string; releaseTa
   for (const line of output.split(/\r?\n/)) {
     const trimmed = line.trim();
     const match = trimmed.match(HERMES_VERSION_PATTERN) ?? trimmed.match(HERMES_VERSION_BANNER_WITH_SUFFIX);
-    if (match?.[1] && match[2]) return { version: match[1], releaseTag: match[2] };
+    // GitHub switched from calendar tags to product versions at 0.22.0.
+    // The source banner still includes the 0.21.5 release date.
+    if (match?.[1] && match[2]) {
+      const version = match[1];
+      const [major, minor] = version.split('.');
+      return { version, releaseTag: major === '0' && Number(minor) < 22 ? match[2] : version };
+    }
+    const stable = trimmed.match(/^Hermes Agent v(\d+\.\d+\.\d+) · stable$/u);
+    if (stable?.[1]) return { version: stable[1], releaseTag: stable[1] };
   }
   return undefined;
 }

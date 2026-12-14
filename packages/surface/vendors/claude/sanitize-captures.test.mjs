@@ -101,6 +101,26 @@ describe('Claude-specific capture rules', () => {
     }
   });
 
+  it('keeps MCP skill permissions structural without exposing the private skill identity', () => {
+    const raw = {
+      hook_event_name: 'PermissionRequest',
+      tool_kind: 'mcp_skill',
+      mcp_skill: {
+        name: 'internal',
+        version: 'private-approval',
+        uri: 'skill://private',
+        server_description: 'secret',
+      },
+    };
+    expect(check(raw)).toContain(
+      '<record>.mcp_skill.server_description: unsanitized sensitive field server_description',
+    );
+    const clean = sanitize(raw);
+    expect(clean.tool_kind).toBe('mcp_skill');
+    expect(JSON.stringify(clean.mcp_skill)).not.toMatch(/private|secret|internal/);
+    expect(check(clean)).toEqual([]);
+  });
+
   it('redacts MCP server names but keeps their configuration source', () => {
     const raw = { hook_event_name: 'PreToolUse', mcp_server: { name: 'acme-internal-crm', source: 'user' } };
     expect(checkRecord(raw, defaultRules)).toEqual([]);

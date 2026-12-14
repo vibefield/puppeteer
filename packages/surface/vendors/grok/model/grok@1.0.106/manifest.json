@@ -1,0 +1,8 @@
+{
+  "asmVersion": 3,
+  "vendor": "grok",
+  "vendorVersion": "1.0.106",
+  "generatedAt": "2026-12-12",
+  "source": "Controlled linux-x64 census of the exact 1.0.106 artifact (shared leader, ACP controllers, native viewer, durable store) plus binary probes, under a binary-only evidence policy. A digest-pinned nearest public mirror and its exact ACP schema are retained as separately attributed, unverified leads.",
+  "evidence": "evidence.json"
+}

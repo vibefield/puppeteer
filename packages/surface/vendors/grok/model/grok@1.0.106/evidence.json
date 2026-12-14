@@ -1,0 +1,170 @@
+{
+  "evidenceVersion": 2,
+  "vendor": "grok",
+  "vendorVersion": "1.0.106",
+  "evidencePolicy": {
+    "kind": "binary-only",
+    "statement": "Grok 1.0.106 has no public source: its binary-reported revision f5c6f2a85b5a is absent from the public source mirror, whose newest commit is crate 1.0.45. Every verified claim therefore rests on runtime captures and binary probes of the exact artifact. Public mirror source and the ACP schema dependency are retained as unverified, separately attributed leads; an exact ACP schema is treated as verified only where every captured carrier validates against it. Binary serde-run names are low-confidence leads and never establish a shape."
+  },
+  "artifacts": [
+    {
+      "id": "installed-grok-1.0.106-linux-x64",
+      "platform": "linux-x64",
+      "channel": "stable",
+      "acquiredAt": "2026-12-12T19:24:16.428Z",
+      "sourceUrl": "https://x.ai/cli/grok-1.0.106-linux-x86_64",
+      "versionOutput": "grok 1.0.106 (f5c6f2a85b5a)",
+      "integrity": {
+        "status": "verified",
+        "sha256": "sha256:73e6e0dcb737e85ead1f463073fae12662262493e4bbc4df5368042ae0bfa1cd"
+      }
+    }
+  ],
+  "sourceReferences": [
+    {
+      "repository": "https://github.com/xai-org/grok-build",
+      "revision": "f5c6f2a85b5a",
+      "relation": "binary-reported-revision-not-present-in-public-mirror"
+    },
+    {
+      "repository": "https://github.com/xai-org/grok-build",
+      "revision": "2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8",
+      "relation": "public-mirror-commit",
+      "sourceRevision": "559751fdcec02d413e4c57c8832ab275e4f44980",
+      "scope": "nearest-public-mirror-older-than-binary",
+      "crateVersion": "1.0.45",
+      "contract": "packages/surface/vendors/grok/references/grok@1.0.106/public-source-surface.json"
+    },
+    {
+      "repository": "https://github.com/agentclientprotocol/agent-client-protocol",
+      "revision": "e931357254ff44573294d5cee214a269e0cd6c54",
+      "relation": "exact-release",
+      "scope": "dependency-of-supplemental-public-mirror-only",
+      "tag": "v0.11.4",
+      "schemaVersion": "0.11.4",
+      "contract": "packages/surface/vendors/grok/references/grok@1.0.106/public-source-surface.json"
+    }
+  ],
+  "records": [
+    {
+      "id": "sanitized-captures",
+      "kind": "capture-set",
+      "path": "packages/surface/vendors/grok/captures/grok@1.0.106",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "3d851c6dbf3dc4bff5e62caf8083e22b2a70a72d84af5f5d5e9316599c6edfe8"
+    },
+    {
+      "id": "binary-probes",
+      "kind": "probe-set",
+      "path": "packages/surface/vendors/grok/probes/grok@1.0.106",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "b3e304482949fafbf4c5910b731a787868374693d1b981ae258f1868d756e0fe"
+    },
+    {
+      "id": "supplemental-public-reference",
+      "kind": "reference-snapshot",
+      "path": "packages/surface/vendors/grok/references/grok@1.0.106",
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "4070da7ab64d036ed9e7568ff4aedd3c35ef535f6f1d0c1617cab98aa521cbe8"
+    },
+    {
+      "id": "agent-surface-model",
+      "kind": "model-tree",
+      "path": "packages/surface/vendors/grok/model/grok@1.0.106",
+      "exclude": ["evidence.json"],
+      "digestAlgorithm": "sha256-path-content-v1",
+      "sha256": "8c1b47180cbf2cf896d8de392bea84ed16bc61a655d1fc70d086506264e2cb90"
+    }
+  ],
+  "claims": [
+    {
+      "id": "grok-runtime-headless",
+      "kind": "runtime-capture",
+      "confidence": "verified-headless",
+      "record": "sanitized-captures",
+      "artifact": "installed-grok-1.0.106-linux-x64",
+      "platform": "linux-x64",
+      "harness": "packages/surface/vendors/grok/census/harness.mjs (shared leader, ACP controllers, native viewer in a PTY, loopback model provider, disposable GROK_HOME)",
+      "capturedAt": "2026-12-12T19:25:17.436Z",
+      "notes": "Type-preserving native carriers from scenarios approvals-remembered-off, headless-compact, hooks, subagent, viewer-prompt, viewer-session: directional ACP frames, updates.jsonl, and signals/summary/usage.json. Facts that exist only because the native viewer attached cite grok-runtime-interactive instead."
+    },
+    {
+      "id": "grok-runtime-interactive",
+      "kind": "runtime-capture",
+      "confidence": "verified-interactive",
+      "record": "sanitized-captures",
+      "artifact": "installed-grok-1.0.106-linux-x64",
+      "platform": "linux-x64",
+      "harness": "packages/surface/vendors/grok/census/harness.mjs (shared leader, ACP controllers, native viewer in a PTY, loopback model provider, disposable GROK_HOME)",
+      "capturedAt": "2026-12-12T19:25:17.436Z",
+      "notes": "The same captures, for facts whose trigger is the native viewer attached to the leader session in a PTY (scenarios viewer-session, viewer-prompt): attach-time broadcasts to the already-attached controller (config_option_update; background_tasks after session/new) and the live user_message_chunk echo. The controller rail that records them is headless; the trigger is the native TUI."
+    },
+    {
+      "id": "grok-census-observations",
+      "kind": "runtime-capture",
+      "confidence": "verified-headless",
+      "record": "sanitized-captures",
+      "artifact": "installed-grok-1.0.106-linux-x64",
+      "platform": "linux-x64",
+      "harness": "packages/surface/vendors/grok/census/harness.mjs (shared leader, ACP controllers, native viewer in a PTY, loopback model provider, disposable GROK_HOME)",
+      "capturedAt": "2026-12-12T19:25:17.436Z",
+      "notes": "Harness-computed semantic projections (observations.json, topology.json, store-layout.json): timing, counts, literal permission option inventories, and process topology. Admissible for occurrence, ordering, timing, and retained literals only, never for a schema."
+    },
+    {
+      "id": "grok-binary-probe",
+      "kind": "binary-probe",
+      "confidence": "verified-headless",
+      "record": "binary-probes",
+      "artifact": "installed-grok-1.0.106-linux-x64",
+      "platform": "linux-x64",
+      "harness": "packages/surface/vendors/grok/census/harness.mjs --probes-only (disposable home, explicit environment)",
+      "capturedAt": "2026-12-12T19:26:51.337Z",
+      "notes": "`--version`, long/short help, subcommand help trees, and the `grok completions fish` grammar of the exact artifact."
+    },
+    {
+      "id": "grok-approval-probe",
+      "kind": "runtime-capture",
+      "confidence": "verified-interactive",
+      "record": "binary-probes",
+      "artifact": "installed-grok-1.0.106-linux-x64",
+      "platform": "linux-x64",
+      "harness": "packages/surface/vendors/grok/census/harness.mjs --approval-probe (deferring ACP controller, native viewer in a PTY, loopback model provider, disposable GROK_HOME)",
+      "capturedAt": "2026-12-12T19:28:19.428Z",
+      "notes": "Semantic digest viewer-approvals.json: who answers a leader-routed session/request_permission when the controller leaves it open, answered or interrupted with keystrokes in the native viewer (hence interactive evidence), including the allow_always choice and the rule it persists. Viewer keystrokes are control input only; outcomes come from controller ACP frames, the workspace, and the persisted-rule count and location. Admissible for occurrence, ordering, and outcomes only, never for a schema."
+    },
+    {
+      "id": "grok-binary-serde-lead",
+      "kind": "binary-probe",
+      "confidence": "unverified",
+      "record": "supplemental-public-reference",
+      "artifact": "installed-grok-1.0.106-linux-x64",
+      "platform": "linux-x64",
+      "harness": "packages/surface/vendors/grok/census/extract-public-reference.mjs (printable-run scan)",
+      "capturedAt": "2026-12-12T19:29:49.470Z",
+      "notes": "Low-confidence leads from a strings heuristic over the exact bytes: serde variant names absent from the public enum and xAI method literals. Rust string pooling makes absence meaningless and presence weak."
+    },
+    {
+      "id": "grok-public-mirror-lead",
+      "kind": "exact-source",
+      "confidence": "unverified",
+      "record": "supplemental-public-reference",
+      "sourceReference": 1,
+      "notes": "Digest-pinned nearest public mirror (crate 1.0.45), older than the binary. It cannot promote binary claims."
+    },
+    {
+      "id": "grok-public-acp-lead",
+      "kind": "generated-schema",
+      "confidence": "unverified",
+      "record": "supplemental-public-reference",
+      "sourceReference": 2,
+      "notes": "Exact generated ACP schema 0.11.4, the dependency of the nearest public mirror commit."
+    }
+  ],
+  "limitations": [
+    "The binary-reported source revision f5c6f2a85b5a is absent from the public source mirror, so source-to-artifact equivalence is unverified; this model follows the binary-only evidence policy above.",
+    "Only linux-x64 has artifact integrity and census evidence; the other release platforms are unverified for 1.0.106.",
+    "The hermetic census disables remote settings, announcements, the model catalog, MCP servers, memory, workflows, and the Responses-API model backend, so _x.ai/models|settings|announcements/update, _x.ai/mcp/init_progress, models_cache.json, _x.ai/billing, the memory socket, and response_completed signatures remain unverified.",
+    "subagent_progress, workflow_updated, goal_updated, plan_*, auto_compact_started/failed/cancelled, session_status, served_model, turn_usage, memory_*, and the binary-only login_refused/backend_responsive/session_ended leads were not exercised.",
+    "Captured values under id-shaped keys are aliases (permission optionIds, model ids, config option ids, auth method ids, xAI ag1./at1./aa1. ids); literal option ids are retained only in the census observations."
+  ]
+}

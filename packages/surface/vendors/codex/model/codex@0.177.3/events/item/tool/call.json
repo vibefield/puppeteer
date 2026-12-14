@@ -1,0 +1,163 @@
+{
+  "surface": "codex",
+  "surfaceVersion": "0.177.3",
+  "event": "item/tool/call",
+  "channel": "appserver",
+  "transport": "jsonrpc-request",
+  "direction": "agent-to-client",
+  "trigger": "Execute a dynamic tool call on the client.",
+  "payloadSchema": {
+    "properties": {
+      "arguments": {},
+      "callId": {
+        "type": "string"
+      },
+      "namespace": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "supportedResultFormat": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DynamicToolResultFormat"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Optional response format supported by the runtime serving this call."
+      },
+      "threadId": {
+        "type": "string"
+      },
+      "tool": {
+        "type": "string"
+      },
+      "turnId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "arguments",
+      "callId",
+      "threadId",
+      "tool",
+      "turnId"
+    ],
+    "type": "object",
+    "$defs": {
+      "DynamicToolResultFormat": {
+        "enum": [
+          "structuredContent"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "recordSchema": {
+    "description": "Execute a dynamic tool call on the client.",
+    "properties": {
+      "id": {
+        "$ref": "#/$defs/RequestId"
+      },
+      "method": {
+        "enum": [
+          "item/tool/call"
+        ],
+        "title": "Item/tool/callRequestMethod",
+        "type": "string"
+      },
+      "params": {
+        "$ref": "#/$defs/DynamicToolCallParams"
+      }
+    },
+    "required": [
+      "id",
+      "method",
+      "params"
+    ],
+    "title": "Item/tool/callRequest",
+    "type": "object",
+    "$defs": {
+      "RequestId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "type": "integer"
+          }
+        ]
+      },
+      "DynamicToolCallParams": {
+        "properties": {
+          "arguments": {},
+          "callId": {
+            "type": "string"
+          },
+          "namespace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supportedResultFormat": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DynamicToolResultFormat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional response format supported by the runtime serving this call."
+          },
+          "threadId": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "turnId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "arguments",
+          "callId",
+          "threadId",
+          "tool",
+          "turnId"
+        ],
+        "type": "object"
+      },
+      "DynamicToolResultFormat": {
+        "enum": [
+          "structuredContent"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "schemaFidelity": {
+    "payload": "exact",
+    "carrier": "exact"
+  },
+  "evidence": {
+    "existence": [
+      "codex-generated-schema"
+    ],
+    "shape": [
+      "codex-generated-schema"
+    ],
+    "carrier": [
+      "codex-generated-schema"
+    ]
+  },
+  "confidence": "unverified"
+}

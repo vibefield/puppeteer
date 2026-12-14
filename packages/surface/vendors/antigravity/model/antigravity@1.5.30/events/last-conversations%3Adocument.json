@@ -1,0 +1,34 @@
+{
+  "surface": "antigravity",
+  "surfaceVersion": "1.5.30",
+  "event": "last-conversations:document",
+  "nativeName": "cache/last_conversations.json",
+  "channel": "last-conversations",
+  "channels": [
+    "last-conversations"
+  ],
+  "transport": "json-document",
+  "direction": "agent-local",
+  "payloadSchema": {
+    "type": "object",
+    "additionalProperties": {
+      "type": "string"
+    }
+  },
+  "schemaFidelity": {
+    "payload": "structural",
+    "limitations": [
+      "Rosetta retains observed/writer field types and requiredness, but its shape algebra intentionally omits some native validation constraints."
+    ]
+  },
+  "evidence": {
+    "existence": [
+      "antigravity-rosetta-observed"
+    ],
+    "shape": [
+      "antigravity-rosetta-observed"
+    ]
+  },
+  "confidence": "verified-headless",
+  "notes": "cache/last_conversations.json; 5 retained observation(s) in the 1.5.30 sources; source evidence: fixture."
+}

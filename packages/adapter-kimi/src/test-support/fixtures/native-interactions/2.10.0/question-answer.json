@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "scenario": "question-answer",
+  "startedAt": "2026-12-12T19:35:50.058Z",
+  "completedAt": "2026-12-12T19:35:54.519Z",
+  "platform": "linux-x64",
+  "artifactSha256": "sha256:065a41113b5d7f917e3a9d67314d0ba3620f79fcfd9b2ed29071293918083b14",
+  "scope": "selected durable records from the native TUI; not a promotion receipt",
+  "records": [
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "step.begin",
+        "uuid": "ab198918-99ad-41b4-9dc2-cbe41fd92188",
+        "turnId": "0",
+        "step": 1
+      },
+      "time": 1797104154153
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "content.part",
+        "uuid": "21451fd9-e199-4b9d-b5da-75b24a286298",
+        "turnId": "0",
+        "step": 1,
+        "stepUuid": "ab198918-99ad-41b4-9dc2-cbe41fd92188",
+        "block": 0,
+        "part": {
+          "type": "think",
+          "think": "Returning the requested controlled marker. ",
+          "reasoningKey": "reasoning_content"
+        },
+        "startedAt": 1797104154208,
+        "durationMs": 0
+      },
+      "time": 1797104154257
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "tool.call",
+        "uuid": "6aa892f0-fac2-4c6c-a748-d18c890b16fb",
+        "turnId": "0",
+        "step": 1,
+        "stepUuid": "ab198918-99ad-41b4-9dc2-cbe41fd92188",
+        "toolCallId": "call_live_interaction",
+        "callIndex": 0,
+        "name": "AskUserQuestion",
+        "args": {
+          "questions": [
+            {
+              "question": "SURFACE_KIMI_QUESTION",
+              "options": [
+                {
+                  "label": "Alpha"
+                },
+                {
+                  "label": "Beta"
+                }
+              ]
+            }
+          ]
+        },
+        "argsRaw": "{\"questions\":[{\"question\":\"SURFACE_KIMI_QUESTION\",\"options\":[{\"label\":\"Alpha\"},{\"label\":\"Beta\"}]}]}"
+      },
+      "time": 1797104154294
+    },
+    {
+      "type": "interaction.request",
+      "agentId": "main",
+      "id": "question_9c310fce-264e-4054-aa10-8948997f2178",
+      "kind": "question",
+      "toolCallId": "call_live_interaction",
+      "request": {
+        "turnId": 0,
+        "toolCallId": "call_live_interaction",
+        "questions": [
+          {
+            "question": "SURFACE_KIMI_QUESTION",
+            "options": [
+              {
+                "label": "Alpha"
+              },
+              {
+                "label": "Beta"
+              }
+            ]
+          }
+        ]
+      },
+      "time": 1797104154295
+    },
+    {
+      "type": "interaction.resolved",
+      "agentId": "main",
+      "id": "question_9c310fce-264e-4054-aa10-8948997f2178",
+      "response": {
+        "answers": {
+          "SURFACE_KIMI_QUESTION": "Alpha"
+        },
+        "method": "enter"
+      },
+      "time": 1797104154344
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "tool.result",
+        "parentUuid": "6aa892f0-fac2-4c6c-a748-d18c890b16fb",
+        "toolCallId": "call_live_interaction",
+        "result": {
+          "output": "{\"answers\":{\"SURFACE_KIMI_QUESTION\":\"Alpha\"}}",
+          "isError": false,
+          "durationMs": 50
+        }
+      },
+      "time": 1797104154352
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "content.part",
+        "uuid": "907fee6f-d0d0-4983-a309-9356ebab2b77",
+        "turnId": "0",
+        "step": 2,
+        "stepUuid": "3b8348d1-6e12-4764-bb8c-0edfb8d7c961",
+        "block": 0,
+        "part": {
+          "type": "think",
+          "think": "Returning the requested controlled marker. ",
+          "reasoningKey": "reasoning_content"
+        },
+        "startedAt": 1797104154392,
+        "durationMs": 0
+      },
+      "time": 1797104154465
+    },
+    {
+      "type": "context.append_loop_event",
+      "agentId": "main",
+      "event": {
+        "type": "content.part",
+        "uuid": "e79f5cdc-6ad5-4f3e-858c-1d94459db9e5",
+        "turnId": "0",
+        "step": 2,
+        "stepUuid": "3b8348d1-6e12-4764-bb8c-0edfb8d7c961",
+        "block": 1,
+        "part": {
+          "type": "text",
+          "text": "SURFACE_KIMI_TUI_OK"
+        },
+        "startedAt": 1797104154409,
+        "durationMs": 19
+      },
+      "time": 1797104154465
+    },
+    {
+      "type": "turn.ended",
+      "agentId": "main",
+      "turnId": 0,
+      "reason": "completed",
+      "durationMs": 345,
+      "replyModel": {
+        "provider": "openai",
+        "model": "puppeteer-kimi-live"
+      },
+      "modelSteps": [
+        {
+          "model": "puppeteer-kimi-live",
+          "provider": "openai",
+          "isKfc": false,
+          "step": 1,
+          "role": "step"
+        },
+        {
+          "model": "puppeteer-kimi-live",
+          "provider": "openai",
+          "isKfc": false,
+          "step": 2,
+          "role": "step"
+        }
+      ],
+      "continuation": "none",
+      "time": 1797104154467
+    }
+  ]
+}

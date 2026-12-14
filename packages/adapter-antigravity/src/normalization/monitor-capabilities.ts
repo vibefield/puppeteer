@@ -136,10 +136,28 @@ export const ANTIGRAVITY_1_4_MONITOR_CAPABILITIES: readonly ObservationCapabilit
     ...(replaced[capability.family] ?? capability),
     contractVersion: ANTIGRAVITY_1_4_CONTRACT,
   }));
+const ANTIGRAVITY_1_5_CONTRACT = 'antigravity-transcript@1.5.30';
+const ANTIGRAVITY_1_5_MONITOR_CAPABILITIES = ANTIGRAVITY_1_4_MONITOR_CAPABILITIES.map((capability) => ({
+  ...capability,
+  contractVersion: ANTIGRAVITY_1_5_CONTRACT,
+  limitations:
+    capability.family === 'status'
+      ? [
+          'Planner content is the strongest observed turn-completion boundary. The transcript has no explicit turn-end record.',
+          'A GENERIC result joins the oldest pending command of the latest planner step only when it is the first outstanding call. A nonzero exit_code signals failure even with status DONE.',
+        ]
+      : capability.family === 'compaction'
+        ? [
+            'The 1.5.30 print-mode captures contain no CHECKPOINT or compaction evidence. Native TUI behavior remains unverified.',
+          ]
+        : capability.limitations,
+}));
 export function antigravityMonitorContract(shape: AntigravityJournalShape = '1.1.20'): {
   contractVersion: string;
   capabilities: readonly ObservationCapability[];
 } {
+  if (shape === '1.5.30')
+    return { contractVersion: ANTIGRAVITY_1_5_CONTRACT, capabilities: ANTIGRAVITY_1_5_MONITOR_CAPABILITIES };
   return shape === '1.4.12'
     ? { contractVersion: ANTIGRAVITY_1_4_CONTRACT, capabilities: ANTIGRAVITY_1_4_MONITOR_CAPABILITIES }
     : { contractVersion: ANTIGRAVITY_CONTRACT, capabilities: ANTIGRAVITY_MONITOR_CAPABILITIES };

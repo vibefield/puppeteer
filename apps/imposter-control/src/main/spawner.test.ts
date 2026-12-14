@@ -103,7 +103,7 @@ describe.skipIf(!posix)('persona spawner', () => {
       const joined = plane.sessions.find((session) => session.sessionId === sessionId)!;
       expect(joined).toMatchObject({
         vendor: 'grok',
-        nativeBehavior: { title: expect.stringContaining('Grok 1.0.70 native') },
+        nativeBehavior: { title: expect.stringContaining('Grok 1.0.106 native') },
         scenarioDriver: { state: 'ready' },
       });
       expect(joined.nativeBehavior.nodes.map((node) => node.id)).toEqual(
@@ -189,7 +189,7 @@ describe.skipIf(!posix)('persona spawner', () => {
       const joined = plane.sessions.find((session) => session.sessionId === sessionId)!;
       expect(joined).toMatchObject({
         vendor: 'kimi',
-        nativeBehavior: { title: expect.stringContaining('Kimi Code 2.4.1') },
+        nativeBehavior: { title: expect.stringContaining('Kimi Code 2.10.0') },
         scenarioDriver: { state: 'ready' },
       });
       expect(joined.nativeEvents).toEqual(

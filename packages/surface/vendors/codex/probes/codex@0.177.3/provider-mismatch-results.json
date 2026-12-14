@@ -1,0 +1,49 @@
+{
+  "codex": "0.177.3",
+  "probe": "probes/codex@0.177.3/provider-mismatch-probe.mjs",
+  "artifact": {
+    "versionOutput": "codex-cli 0.177.3",
+    "executableSha256": "09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e"
+  },
+  "mismatch": {
+    "firstTurn": {
+      "answered": true,
+      "result": true
+    },
+    "resume": {
+      "answered": true,
+      "result": true
+    }
+  },
+  "notConfigured": {
+    "firstTurn": {
+      "answered": true,
+      "result": true
+    },
+    "resume": {
+      "answered": true,
+      "error": {
+        "code": -32600,
+        "messageSha256": "2d3f64cf05a53e32",
+        "data": {
+          "type": "modelProviderNotConfigured",
+          "modelProvider": "fake"
+        }
+      }
+    }
+  },
+  "inputMismatch": {
+    "firstTurn": {
+      "answered": true,
+      "result": true
+    },
+    "secondTurn": {
+      "answered": true,
+      "result": true
+    },
+    "loadedResume": {
+      "answered": true,
+      "result": true
+    }
+  }
+}

@@ -1,0 +1,472 @@
+{
+  "surface": "copilot",
+  "surfaceVersion": "1.0.125",
+  "event": "system.message",
+  "channel": "events",
+  "channels": [
+    "events"
+  ],
+  "transport": "jsonl-record",
+  "direction": "agent-local",
+  "payloadSchema": {
+    "type": "object",
+    "properties": {
+      "content": {
+        "type": "string"
+      },
+      "contentBlocks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "cacheBreakpoint": {
+              "type": "boolean"
+            },
+            "content": {
+              "type": "string"
+            },
+            "isStatic": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "interactionId": {
+        "type": "string"
+      },
+      "metadata": {
+        "type": "object",
+        "properties": {
+          "promptVersion": {
+            "type": "string"
+          },
+          "variables": {
+            "type": "object",
+            "properties": {
+              "gitCommitTrailer": {
+                "type": "object",
+                "properties": {
+                  "clientName": {
+                    "type": "string"
+                  },
+                  "coauthorEnabled": {
+                    "type": "boolean"
+                  },
+                  "sessionId": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "clientName",
+                  "coauthorEnabled",
+                  "sessionId"
+                ],
+                "additionalProperties": true
+              },
+              "stablePromptPrefixArm": {
+                "type": "boolean"
+              },
+              "systemPromptRestoreV1": {
+                "type": "object",
+                "properties": {
+                  "compat": {
+                    "type": "string"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "properties": {
+                      "additionalInstructions": {
+                        "type": "string"
+                      },
+                      "coauthorEnabled": {
+                        "type": "string"
+                      },
+                      "customInstructions": {
+                        "type": "string"
+                      },
+                      "gitCommitTrailerInstructions": {
+                        "type": "string"
+                      },
+                      "githubMcpUserOverride": {
+                        "type": "string"
+                      },
+                      "hasCanvasRenderer": {
+                        "type": "string"
+                      },
+                      "hasContentExclusion": {
+                        "type": "string"
+                      },
+                      "hasInteractiveMode": {
+                        "type": "string"
+                      },
+                      "hasSystemNotifications": {
+                        "type": "string"
+                      },
+                      "hfmaxQuestionGuidance": {
+                        "type": "string"
+                      },
+                      "organizationCustomInstructions": {
+                        "type": "string"
+                      },
+                      "selectedAgentInstructions": {
+                        "type": "string"
+                      },
+                      "stablePromptPrefixArm": {
+                        "type": "string"
+                      },
+                      "subagentModelPreferences": {
+                        "type": "string"
+                      },
+                      "systemMessageContent": {
+                        "type": "string"
+                      },
+                      "systemMessageContentBlocks": {
+                        "type": "string"
+                      },
+                      "toolInstructions": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "additionalInstructions",
+                      "coauthorEnabled",
+                      "customInstructions",
+                      "gitCommitTrailerInstructions",
+                      "githubMcpUserOverride",
+                      "hasCanvasRenderer",
+                      "hasContentExclusion",
+                      "hasInteractiveMode",
+                      "hasSystemNotifications",
+                      "hfmaxQuestionGuidance",
+                      "organizationCustomInstructions",
+                      "selectedAgentInstructions",
+                      "stablePromptPrefixArm",
+                      "subagentModelPreferences",
+                      "systemMessageContent",
+                      "systemMessageContentBlocks",
+                      "toolInstructions",
+                      "version"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "segments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "content": {
+                          "type": "number"
+                        },
+                        "segment": {
+                          "type": "string"
+                        },
+                        "separator": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "content",
+                        "segment",
+                        "separator"
+                      ],
+                      "additionalProperties": true
+                    }
+                  }
+                },
+                "required": [
+                  "compat",
+                  "inputs",
+                  "segments"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "name": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "content",
+      "role"
+    ],
+    "additionalProperties": true
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "agentId": {
+        "type": "string"
+      },
+      "checkpoint": {
+        "type": "boolean"
+      },
+      "data": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "contentBlocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cacheBreakpoint": {
+                  "type": "boolean"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "isStatic": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "content"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "interactionId": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object",
+            "properties": {
+              "promptVersion": {
+                "type": "string"
+              },
+              "variables": {
+                "type": "object",
+                "properties": {
+                  "gitCommitTrailer": {
+                    "type": "object",
+                    "properties": {
+                      "clientName": {
+                        "type": "string"
+                      },
+                      "coauthorEnabled": {
+                        "type": "boolean"
+                      },
+                      "sessionId": {
+                        "type": "null"
+                      }
+                    },
+                    "required": [
+                      "clientName",
+                      "coauthorEnabled",
+                      "sessionId"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "stablePromptPrefixArm": {
+                    "type": "boolean"
+                  },
+                  "systemPromptRestoreV1": {
+                    "type": "object",
+                    "properties": {
+                      "compat": {
+                        "type": "string"
+                      },
+                      "inputs": {
+                        "type": "object",
+                        "properties": {
+                          "additionalInstructions": {
+                            "type": "string"
+                          },
+                          "coauthorEnabled": {
+                            "type": "string"
+                          },
+                          "customInstructions": {
+                            "type": "string"
+                          },
+                          "gitCommitTrailerInstructions": {
+                            "type": "string"
+                          },
+                          "githubMcpUserOverride": {
+                            "type": "string"
+                          },
+                          "hasCanvasRenderer": {
+                            "type": "string"
+                          },
+                          "hasContentExclusion": {
+                            "type": "string"
+                          },
+                          "hasInteractiveMode": {
+                            "type": "string"
+                          },
+                          "hasSystemNotifications": {
+                            "type": "string"
+                          },
+                          "hfmaxQuestionGuidance": {
+                            "type": "string"
+                          },
+                          "organizationCustomInstructions": {
+                            "type": "string"
+                          },
+                          "selectedAgentInstructions": {
+                            "type": "string"
+                          },
+                          "stablePromptPrefixArm": {
+                            "type": "string"
+                          },
+                          "subagentModelPreferences": {
+                            "type": "string"
+                          },
+                          "systemMessageContent": {
+                            "type": "string"
+                          },
+                          "systemMessageContentBlocks": {
+                            "type": "string"
+                          },
+                          "toolInstructions": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "additionalInstructions",
+                          "coauthorEnabled",
+                          "customInstructions",
+                          "gitCommitTrailerInstructions",
+                          "githubMcpUserOverride",
+                          "hasCanvasRenderer",
+                          "hasContentExclusion",
+                          "hasInteractiveMode",
+                          "hasSystemNotifications",
+                          "hfmaxQuestionGuidance",
+                          "organizationCustomInstructions",
+                          "selectedAgentInstructions",
+                          "stablePromptPrefixArm",
+                          "subagentModelPreferences",
+                          "systemMessageContent",
+                          "systemMessageContentBlocks",
+                          "toolInstructions",
+                          "version"
+                        ],
+                        "additionalProperties": true
+                      },
+                      "segments": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "content": {
+                              "type": "number"
+                            },
+                            "segment": {
+                              "type": "string"
+                            },
+                            "separator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "content",
+                            "segment",
+                            "separator"
+                          ],
+                          "additionalProperties": true
+                        }
+                      }
+                    },
+                    "required": [
+                      "compat",
+                      "inputs",
+                      "segments"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "role"
+        ],
+        "additionalProperties": true
+      },
+      "ephemeral": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string"
+      },
+      "occurredAt": {
+        "type": "string"
+      },
+      "parentId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "timestamp": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "data",
+      "id",
+      "parentId",
+      "timestamp",
+      "type"
+    ],
+    "additionalProperties": true
+  },
+  "schemaFidelity": {
+    "payload": "structural",
+    "carrier": "structural",
+    "limitations": [
+      "Rosetta retains observed/writer field types and requiredness, but its shape algebra intentionally omits some native validation constraints."
+    ]
+  },
+  "evidence": {
+    "existence": [
+      "copilot-rosetta-runtime"
+    ],
+    "shape": [
+      "copilot-rosetta-runtime"
+    ],
+    "carrier": [
+      "copilot-rosetta-runtime"
+    ]
+  },
+  "confidence": "verified-headless",
+  "fixture": "captures/copilot@1.0.125/basic-chat/events.jsonl",
+  "notes": "session-state/*/events.jsonl; 5 retained observation(s) in the 1.0.125 sources; source evidence: writer."
+}

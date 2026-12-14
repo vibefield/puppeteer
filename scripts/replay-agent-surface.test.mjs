@@ -19,7 +19,7 @@ test('every committed native capture replays through its declared fidelity and I
 
 test('Copilot replay rejects a missing nested payload field and a malformed envelope independently', (t) => {
   const root = dirname(dirname(fileURLToPath(import.meta.url)));
-  const captures = join(root, 'packages/surface/vendors/copilot/captures/copilot@1.0.105');
+  const captures = join(root, 'packages/surface/vendors/copilot/captures/copilot@1.0.125');
   const temporary = join(root, '.agent-adaptation');
   mkdirSync(temporary, { recursive: true });
   const output = mkdtempSync(join(temporary, 'replay-copilot-'));

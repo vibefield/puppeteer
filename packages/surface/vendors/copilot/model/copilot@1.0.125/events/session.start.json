@@ -1,0 +1,510 @@
+{
+  "surface": "copilot",
+  "surfaceVersion": "1.0.125",
+  "event": "session.start",
+  "channel": "events",
+  "channels": [
+    "events"
+  ],
+  "transport": "jsonl-record",
+  "direction": "agent-local",
+  "payloadSchema": {
+    "type": "object",
+    "properties": {
+      "alreadyInUse": {
+        "type": "boolean"
+      },
+      "autoTier": {
+        "type": "string"
+      },
+      "autoTierManaged": {
+        "type": "boolean"
+      },
+      "context": {
+        "type": "object",
+        "properties": {
+          "baseCommit": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "gitRoot": {
+            "type": "string"
+          },
+          "headCommit": {
+            "type": "string"
+          },
+          "hostType": {
+            "type": "string"
+          },
+          "pendingGitContext": {
+            "type": "boolean"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "repositoryHost": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cwd"
+        ],
+        "additionalProperties": true
+      },
+      "contextTier": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "contextTierManaged": {
+        "type": "boolean"
+      },
+      "copilotVersion": {
+        "type": "string"
+      },
+      "detachedFromSpawningParentSessionId": {
+        "type": "string"
+      },
+      "githubMcpToolConfig": {
+        "type": "object",
+        "properties": {
+          "additionalTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "additionalToolsets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enableAllTools": {
+            "type": "boolean"
+          },
+          "enableInsidersMode": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      },
+      "managedModelControls": {
+        "type": "object",
+        "properties": {
+          "autoTier": {
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          },
+          "autoTierMatchesSelection": {
+            "type": "boolean"
+          },
+          "contextTier": {
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          },
+          "defaultsEnforced": {
+            "type": "boolean"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          },
+          "fusionSelected": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          },
+          "modelMatchesSelection": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "autoTier",
+          "autoTierMatchesSelection",
+          "contextTier",
+          "defaultsEnforced",
+          "effort",
+          "fusionSelected",
+          "model",
+          "modelMatchesSelection"
+        ],
+        "additionalProperties": true
+      },
+      "maxToolTurns": {
+        "type": "number"
+      },
+      "producer": {
+        "type": "string"
+      },
+      "providerId": {
+        "type": "string"
+      },
+      "providerRouting": {},
+      "reasoningEffort": {
+        "type": "string"
+      },
+      "reasoningEffortManaged": {
+        "type": "boolean"
+      },
+      "reasoningEffortModel": {
+        "type": "string"
+      },
+      "reasoningSummary": {
+        "type": "string"
+      },
+      "remoteSteerable": {
+        "type": "boolean"
+      },
+      "selectedModel": {
+        "type": "string"
+      },
+      "serviceTier": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "tier"
+        ],
+        "additionalProperties": true
+      },
+      "sessionId": {
+        "type": "string"
+      },
+      "sessionLimits": {
+        "type": "object",
+        "properties": {
+          "maxAiCredits": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": true
+      },
+      "startTime": {
+        "type": "string"
+      },
+      "verbosity": {
+        "type": "string"
+      },
+      "version": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "copilotVersion",
+      "producer",
+      "sessionId",
+      "startTime",
+      "version"
+    ],
+    "additionalProperties": true
+  },
+  "recordSchema": {
+    "type": "object",
+    "properties": {
+      "agentId": {
+        "type": "string"
+      },
+      "checkpoint": {
+        "type": "boolean"
+      },
+      "data": {
+        "type": "object",
+        "properties": {
+          "alreadyInUse": {
+            "type": "boolean"
+          },
+          "autoTier": {
+            "type": "string"
+          },
+          "autoTierManaged": {
+            "type": "boolean"
+          },
+          "context": {
+            "type": "object",
+            "properties": {
+              "baseCommit": {
+                "type": "string"
+              },
+              "branch": {
+                "type": "string"
+              },
+              "cwd": {
+                "type": "string"
+              },
+              "gitRoot": {
+                "type": "string"
+              },
+              "headCommit": {
+                "type": "string"
+              },
+              "hostType": {
+                "type": "string"
+              },
+              "pendingGitContext": {
+                "type": "boolean"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "repositoryHost": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cwd"
+            ],
+            "additionalProperties": true
+          },
+          "contextTier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contextTierManaged": {
+            "type": "boolean"
+          },
+          "copilotVersion": {
+            "type": "string"
+          },
+          "detachedFromSpawningParentSessionId": {
+            "type": "string"
+          },
+          "githubMcpToolConfig": {
+            "type": "object",
+            "properties": {
+              "additionalTools": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "additionalToolsets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "enableAllTools": {
+                "type": "boolean"
+              },
+              "enableInsidersMode": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          },
+          "managedModelControls": {
+            "type": "object",
+            "properties": {
+              "autoTier": {
+                "type": "string",
+                "enum": [
+                  "none"
+                ]
+              },
+              "autoTierMatchesSelection": {
+                "type": "boolean"
+              },
+              "contextTier": {
+                "type": "string",
+                "enum": [
+                  "none"
+                ]
+              },
+              "defaultsEnforced": {
+                "type": "boolean"
+              },
+              "effort": {
+                "type": "string",
+                "enum": [
+                  "none"
+                ]
+              },
+              "fusionSelected": {
+                "type": "boolean"
+              },
+              "model": {
+                "type": "string",
+                "enum": [
+                  "none"
+                ]
+              },
+              "modelMatchesSelection": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "autoTier",
+              "autoTierMatchesSelection",
+              "contextTier",
+              "defaultsEnforced",
+              "effort",
+              "fusionSelected",
+              "model",
+              "modelMatchesSelection"
+            ],
+            "additionalProperties": true
+          },
+          "maxToolTurns": {
+            "type": "number"
+          },
+          "producer": {
+            "type": "string"
+          },
+          "providerId": {
+            "type": "string"
+          },
+          "providerRouting": {},
+          "reasoningEffort": {
+            "type": "string"
+          },
+          "reasoningEffortManaged": {
+            "type": "boolean"
+          },
+          "reasoningEffortModel": {
+            "type": "string"
+          },
+          "reasoningSummary": {
+            "type": "string"
+          },
+          "remoteSteerable": {
+            "type": "boolean"
+          },
+          "selectedModel": {
+            "type": "string"
+          },
+          "serviceTier": {
+            "type": "object",
+            "properties": {
+              "tier": {
+                "type": "string"
+              },
+              "timeoutSeconds": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "tier"
+            ],
+            "additionalProperties": true
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "sessionLimits": {
+            "type": "object",
+            "properties": {
+              "maxAiCredits": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": true
+          },
+          "startTime": {
+            "type": "string"
+          },
+          "verbosity": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "copilotVersion",
+          "producer",
+          "sessionId",
+          "startTime",
+          "version"
+        ],
+        "additionalProperties": true
+      },
+      "ephemeral": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string"
+      },
+      "occurredAt": {
+        "type": "string"
+      },
+      "parentId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "timestamp": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "data",
+      "id",
+      "parentId",
+      "timestamp",
+      "type"
+    ],
+    "additionalProperties": true
+  },
+  "schemaFidelity": {
+    "payload": "structural",
+    "carrier": "structural",
+    "limitations": [
+      "Rosetta retains observed/writer field types and requiredness, but its shape algebra intentionally omits some native validation constraints."
+    ]
+  },
+  "evidence": {
+    "existence": [
+      "copilot-rosetta-runtime"
+    ],
+    "shape": [
+      "copilot-rosetta-runtime"
+    ],
+    "carrier": [
+      "copilot-rosetta-runtime"
+    ]
+  },
+  "confidence": "verified-headless",
+  "fixture": "captures/copilot@1.0.125/basic-chat/events.jsonl",
+  "notes": "session-state/*/events.jsonl; 5 retained observation(s) in the 1.0.125 sources; source evidence: writer."
+}

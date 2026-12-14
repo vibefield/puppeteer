@@ -51,7 +51,12 @@ export type KimiAgentOptions = Pick<
 >;
 export type OpenCodeAgentOptions = Pick<
   CreateOpenCodeTuiSessionOptions,
-  'agent' | 'model' | 'permission' | 'contextWindowCapacityTokens' | 'promptConfirmationTimeoutMs'
+  | 'agent'
+  | 'model'
+  | 'permission'
+  | 'experimentalV2DataHome'
+  | 'contextWindowCapacityTokens'
+  | 'promptConfirmationTimeoutMs'
 >;
 export type HermesAgentOptions = Pick<
   CreateHermesTuiSessionOptions,
@@ -77,6 +82,7 @@ export type CopilotAgentOptions = Pick<
   | 'effort'
   | 'mode'
   | 'allowAll'
+  | 'sandbox'
   | 'agent'
   | 'context'
   | 'pollIntervalMs'

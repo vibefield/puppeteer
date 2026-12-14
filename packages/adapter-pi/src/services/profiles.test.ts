@@ -95,6 +95,7 @@ describe('Pi profiles', () => {
     });
     expect(resolution).toEqual({
       status: 'accepted',
+      profileBinding: binding,
       options: { piAgentDir: resolve('/home/tester/.puppeteer/profiles/pi/9a3d21ff/agent') },
     });
     expect(resolvePiAgentDir(binding[PI_PROFILE_ROOT_VARIABLE])).toBe(

@@ -1,0 +1,8 @@
+{
+  "asmVersion": 3,
+  "vendor": "kimi",
+  "vendorVersion": "2.10.0",
+  "generatedAt": "2026-12-12",
+  "source": "Kimi Code 2.10.0 controlled print-mode census plus a digest-pinned projection of the exact release source. The generated manifest lists 68 durable record types; two undo records outside it are inventory-checked against their producers. Unforced branches remain unverified.",
+  "evidence": "evidence.json"
+}

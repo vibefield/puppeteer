@@ -179,7 +179,7 @@ describe('AcpMonitorEvidence', () => {
     const file = projector.sessionUpdateBatch(
       notification({
         sessionUpdate: 'plan_update',
-        plan: { type: 'file', planId: 'plan-file', uri: 'file:///plan.md' },
+        plan: { type: 'markdown', planId: 'plan-file', path: '/plan.md', content: '# Verify' },
       }),
       T0,
     );

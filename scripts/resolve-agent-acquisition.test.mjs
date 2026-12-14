@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { resolveAgentAcquisition } from './resolve-agent-acquisition.mjs';
+
+test('Hermes archive-only releases cannot inherit the older protected build', () => {
+  const config = JSON.parse(readFileSync(new URL('../packages/surface/vendors/hermes/upstream.json', import.meta.url)));
+  const resolve = (sourceReference) =>
+    resolveAgentAcquisition(config, { vendor: 'hermes', platform: 'linux-x64', sourceReference });
+  assert.throws(() => resolve('v1.0.3'), /no reviewed installed-console policy for v1.0.3/);
+  const legacy = resolve('v2026.9.24');
+  assert.equal(legacy.artifactKind, 'installed-console');
+  assert.equal(legacy.pythonVersion, '3.11.9');
+  assert.equal(legacy.nodeVersion, '22.22.0');
+  assert.equal(legacy.npmVersion, '10.9.4');
+});
 
 test('standalone acquisition resolves one platform executable without source policy', () => {
   assert.deepEqual(

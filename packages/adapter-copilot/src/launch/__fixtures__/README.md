@@ -1,5 +1,16 @@
 # copilot invocation grammar evidence
 
+The 1.0.125 fixtures were captured 2026-12-12 with `--help`, `workflow --help`
+and `workflow run --help` in an empty offline home from npm
+`@github/copilot-linux-x64@1.0.125` (executable SHA-256
+`cf848c45c8cbb18ff9ce8ba1c6128cf8ebe73ff141308cfa8b23a84af579b466`).
+`--plain-diff`, `--host-environment foo`, `--remote` and `--no-remote-export`
+each still parse before `--version`. `--host-compute-id foo --version`
+requires `--host-environment`. All five are now unlisted.
+`--sandbox` applies only to this run. The decision and choice flags are for
+one-shot inference, while extension preloading and blind model evaluation
+cannot be preserved by managed launches.
+
 Captured 2026-11-03 from the native CLI, version 1.0.105 (npm
 `@github/copilot-linux-x64`, run in a disposable offline home), using `--version`
 and `--help`. 1.0.105 drops `--remote-export` and `--no-remote` (both now native

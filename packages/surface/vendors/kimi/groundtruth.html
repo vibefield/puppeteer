@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><meta name="generator" content="@vibefield/puppeteer-surface groundtruth" /><title>kimi@2.4.1 ground truth</title><style>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><meta name="generator" content="@vibefield/puppeteer-surface groundtruth" /><title>kimi@2.10.0 ground truth</title><style>
 :root{color-scheme:light;--bg:#f4f2ec;--paper:#fff;--paper2:#f7f6f2;--ink:#25272b;--muted:#6c7077;--line:#ddd9cf;--accent:#9f4c28;--teal:#176b61;--blue:#355b8c;--amber:#8a6418;--red:#a13f45;--shadow:0 12px 36px rgba(30,32,36,.07)}
 :root[data-theme=dark]{color-scheme:dark;--bg:#141619;--paper:#1d2024;--paper2:#25292e;--ink:#e8e6e0;--muted:#a1a6ad;--line:#383c42;--accent:#da815a;--teal:#63b7a9;--blue:#83a8da;--amber:#d2ad58;--red:#df858a;--shadow:0 14px 40px rgba(0,0,0,.25)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141619;--paper:#1d2024;--paper2:#25292e;--ink:#e8e6e0;--muted:#a1a6ad;--line:#383c42;--accent:#da815a;--teal:#63b7a9;--blue:#83a8da;--amber:#d2ad58;--red:#df858a;--shadow:0 14px 40px rgba(0,0,0,.25)}}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:1rem}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}code,pre,input,select{font-family:"SFMono-Regular",Consolas,monospace}a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}.shell{width:min(1420px,100%);margin:auto;padding:2.5rem 1.5rem 6rem}.hero,.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.hero{padding:2rem;margin-bottom:1.25rem}.hero-row,.section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font:700 11px/1.3 "SFMono-Regular",monospace;color:var(--accent)}h1,h2{margin:.28rem 0 0;line-height:1.12}h1{font-size:clamp(2rem,5vw,4.2rem);letter-spacing:-.04em}h2{font-size:1.45rem}.version{color:var(--muted);font-weight:450}.theme{border:1px solid var(--line);background:var(--paper2);color:var(--ink);border-radius:999px;padding:.45rem .75rem;cursor:pointer}.lede{max-width:75ch;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem;margin-top:1.5rem}.stat{padding:.85rem;background:var(--paper2);border:1px solid var(--line);border-radius:9px}.stat strong{display:block;font-size:1.35rem}.stat span,.count{color:var(--muted);font-size:.82rem}.nav{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.2rem}.nav a{border:1px solid var(--line);border-radius:999px;padding:.35rem .7rem;background:var(--paper2)}.panel{padding:1.5rem;margin:1.25rem 0}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.6rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}td pre{margin:0;white-space:pre-wrap;font-size:.76rem}.channel-kind,.relation-kind,.direction,.confidence{display:inline-flex;padding:.12rem .42rem;border-radius:5px;background:var(--paper2);border:1px solid var(--line);font-size:.75rem}.verified-headless{color:var(--teal)}.verified-interactive{color:var(--blue)}.unverified{color:var(--amber)}.lanes{display:grid;gap:.7rem;margin-top:1rem}.lane{display:grid;grid-template-columns:180px 1fr;border:1px solid var(--line);border-radius:9px;overflow:hidden}.lane>header{padding:.7rem;background:var(--paper2);display:flex;flex-direction:column}.lane>header span{color:var(--muted);font-size:.78rem}.lane-track{display:flex;align-items:center;gap:.4rem;padding:.7rem;overflow:auto}.behavior-node{display:flex;flex-direction:column;min-width:145px;padding:.55rem .65rem;border:1px solid var(--line);border-left:3px solid currentColor;border-radius:7px;background:var(--paper)}.behavior-node small{color:var(--muted)}.behavior-node code{font-size:.66rem}.flow-arrow{color:var(--muted)}details>summary{cursor:pointer}.relation-table{margin-top:1rem}.toolbar{display:flex;align-items:end;gap:.65rem;flex-wrap:wrap;margin:1rem 0}.toolbar label{display:flex;flex-direction:column;gap:.2rem}.toolbar label span{color:var(--muted);font-size:.75rem}.toolbar input,.toolbar select,.toolbar button{min-height:38px;border:1px solid var(--line);border-radius:7px;background:var(--paper2);color:var(--ink);padding:.4rem .6rem}.toolbar input{width:min(330px,70vw)}.toolbar button{cursor:pointer}.event-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.event-card{border:1px solid var(--line);border-radius:9px;background:var(--paper2);scroll-margin-top:1rem}.event-card[hidden]{display:none}.event-card>details>summary{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.75rem}.event-name{font:600 .86rem "SFMono-Regular",monospace;overflow-wrap:anywhere}.event-meta{display:flex;gap:.35rem}.event-body{padding:.1rem .8rem .8rem;border-top:1px solid var(--line)}dl{margin:.7rem 0}dl>div{display:grid;grid-template-columns:90px 1fr;gap:.5rem}dt{color:var(--muted)}dd{margin:0}.evidence-refs{display:flex;gap:.3rem;flex-wrap:wrap;margin:.65rem 0}.evidence-ref{font:500 .7rem "SFMono-Regular",monospace;border:1px solid var(--line);border-radius:999px;padding:.15rem .4rem}.schema,.variants,.refinements{margin:.55rem 0}.schema pre{max-height:520px;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:7px;background:var(--paper);font-size:.73rem}.variant{padding:.45rem 0;border-bottom:1px solid var(--line)}.refinement{margin:.6rem 0;padding:.65rem;border:1px solid var(--line);border-radius:7px;background:var(--paper)}.refinement header{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}.refinement header>span:not(.confidence){color:var(--muted)}.refinement p,.refinement ul{font-size:.82rem}.claim-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:.7rem}.claim-card{border:1px solid var(--line);border-radius:8px;padding:.7rem;scroll-margin-top:1rem}.claim-card header{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.claim-card header>span:nth-child(2){color:var(--muted)}.claim-card p{color:var(--muted)}.empty{text-align:center;color:var(--muted);padding:2rem}.source{margin-top:1rem;color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}
 @media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}.event-list,.claim-list{grid-template-columns:1fr}.lane{grid-template-columns:1fr}.hero-row,.section-heading{align-items:stretch}.event-card>details>summary{align-items:flex-start;flex-direction:column}.event-meta{flex-wrap:wrap}}
-</style></head><body><main class="shell"><header class="hero"><div class="hero-row"><div><span class="eyebrow">Agent surface ground truth</span><h1>kimi <span class="version">2.4.1</span></h1><p class="lede">One canonical, evidence-backed description of the agent's native transports, events, payload contracts, and behavior topology.</p></div><button class="theme" type="button">Toggle theme</button></div><div class="stats"><div class="stat"><strong>95</strong><span>events</span></div><div class="stat"><strong>6</strong><span>channels</span></div><div class="stat"><strong>53</strong><span>behavior nodes</span></div><div class="stat"><strong>38</strong><span>relations</span></div><div class="stat"><strong>3</strong><span>evidence claims</span></div></div><nav class="nav"><a href="#channels">Channels</a><a href="#behavior">Behavior</a><a href="#events">Events</a><a href="#evidence">Evidence</a></nav><p class="source"><code>puppeteer-groundtruth/1</code> · ASM v3 · generated 2026-11-03 · Kimi Code 2.4.1 controlled print-mode census plus a digest-pinned projection of the exact release source. The generated manifest lists 67 durable record types; three engine-journal records and two undo records outside it are inventory-checked against their producers. Unforced branches remain unverified.</p></header><section id="channels" class="panel"><div class="section-heading"><div><span class="eyebrow">Transport map</span><h2>Channels</h2></div><span class="count">6</span></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Kind</th><th>Contract</th></tr></thead><tbody><tr><td><code>argv</code></td><td><span class="channel-kind">argv-env</span></td><td><pre>{
+</style></head><body><main class="shell"><header class="hero"><div class="hero-row"><div><span class="eyebrow">Agent surface ground truth</span><h1>kimi <span class="version">2.10.0</span></h1><p class="lede">One canonical, evidence-backed description of the agent's native transports, events, payload contracts, and behavior topology.</p></div><button class="theme" type="button">Toggle theme</button></div><div class="stats"><div class="stat"><strong>93</strong><span>events</span></div><div class="stat"><strong>6</strong><span>channels</span></div><div class="stat"><strong>50</strong><span>behavior nodes</span></div><div class="stat"><strong>33</strong><span>relations</span></div><div class="stat"><strong>3</strong><span>evidence claims</span></div></div><nav class="nav"><a href="#channels">Channels</a><a href="#behavior">Behavior</a><a href="#events">Events</a><a href="#evidence">Evidence</a></nav><p class="source"><code>puppeteer-groundtruth/1</code> · ASM v3 · generated 2026-12-12 · Kimi Code 2.10.0 controlled print-mode census plus a digest-pinned projection of the exact release source. The generated manifest lists 68 durable record types; two undo records outside it are inventory-checked against their producers. Unforced branches remain unverified.</p></header><section id="channels" class="panel"><div class="section-heading"><div><span class="eyebrow">Transport map</span><h2>Channels</h2></div><span class="count">6</span></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Kind</th><th>Contract</th></tr></thead><tbody><tr><td><code>argv</code></td><td><span class="channel-kind">argv-env</span></td><td><pre>{
   &quot;notes&quot;: &quot;Native Kimi process launch and KIMI_CODE_HOME selection.&quot;
 }</pre></td></tr><tr><td><code>terminal</code></td><td><span class="channel-kind">terminal</span></td><td><pre>{
   &quot;notes&quot;: &quot;Native TUI presentation and guarded input; terminal text is not semantic truth.&quot;
@@ -17,47 +17,7 @@
   &quot;notes&quot;: &quot;Append-only session_index.jsonl beneath KIMI_CODE_HOME.&quot;
 }</pre></td></tr><tr><td><code>hook-command</code></td><td><span class="channel-kind">hook-command</span></td><td><pre>{
   &quot;notes&quot;: &quot;Configured external hooks receive one JSON document on stdin.&quot;
-}</pre></td></tr></tbody></table></div></section><section id="behavior" class="panel"><div class="section-heading"><div><span class="eyebrow">Native topology</span><h2>Kimi Code 2.4.1 native wire and hook lifecycle</h2></div><span class="count">53 nodes · 38 relations</span></div><p class="lede">Partial order over the durable v2 journal, its interleaved engine-journal records, and external hooks. Only hermetically captured print-mode branches are verified.</p><div class="lanes"><section class="lane"><header><strong>Session</strong><code>session</code></header><div class="lane-track"><a class="behavior-node confidence-verified-headless" href="#event-metadata" title="metadata"><span>metadata</span><small>metadata</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-runtime-set_binding" title="runtime.set_binding"><span>runtime.set_binding</span><small>runtime.set_binding</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-profile-bind" title="profile.bind"><span>profile.bind</span><small>profile.bind</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-changeNotifier-snapshot" title="changeNotifier.snapshot"><span>changeNotifier.snapshot</span><small>changeNotifier.snapshot</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-permission-set_mode" title="permission.set_mode"><span>permission.set_mode</span><small>permission.set_mode</small></a></div></section><section class="lane"><header><strong>Turn / step</strong><code>turn</code></header><div class="lane-track"><a class="behavior-node confidence-verified-headless" href="#event-turn-prompt" title="turn.prompt"><span>turn.prompt</span><small>turn.prompt</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_message" title="context.append_message"><span>context.append_message</span><small>context.append_message</small><code>{&quot;message.role&quot;:&quot;user&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_message" title="context.append_message"><span>context.append_message</span><small>context.append_message</small><code>{&quot;message.origin.kind&quot;:&quot;hook_result&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-agent-turn-started" title="agent.turn.started"><span>agent.turn.started</span><small>agent.turn.started</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;step.begin&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;content.part&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-turn-steer" title="turn.steer"><span>turn.steer</span><small>turn.steer</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-turn-cancel" title="turn.cancel"><span>turn.cancel</span><small>turn.cancel</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;step.end&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-turn-step-retrying" title="turn.step.retrying"><span>turn.step.retrying</span><small>turn.step.retrying</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-turn-step-interrupted" title="turn.step.interrupted"><span>turn.step.interrupted</span><small>turn.step.interrupted</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-agent-turn-ended" title="agent.turn.ended"><span>agent.turn.ended</span><small>agent.turn.ended</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-turn-ended" title="turn.ended"><span>turn.ended</span><small>turn.ended</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-prompt-completed" title="prompt.completed"><span>prompt.completed</span><small>prompt.completed</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-prompt-aborted" title="prompt.aborted"><span>prompt.aborted</span><small>prompt.aborted</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-agent-switched" title="agent.switched"><span>agent.switched</span><small>agent.switched</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-context-undo" title="context.undo"><span>context.undo</span><small>context.undo</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-context-undone" title="context.undone"><span>context.undone</span><small>context.undone</small></a></div></section><section class="lane"><header><strong>Tool / interaction</strong><code>tool</code></header><div class="lane-track"><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;tool.call&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-interaction-request" title="interaction.request"><span>interaction.request</span><small>interaction.request</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;tool.result&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-interaction-resolved" title="interaction.resolved"><span>interaction.resolved</span><small>interaction.resolved</small></a></div></section><section class="lane"><header><strong>Compaction</strong><code>compact</code></header><div class="lane-track"><a class="behavior-node confidence-unverified" href="#event-full_compaction-begin" title="full_compaction.begin"><span>full_compaction.begin</span><small>full_compaction.begin</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-context-apply_compaction" title="context.apply_compaction"><span>context.apply_compaction</span><small>context.apply_compaction</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-full_compaction-complete" title="full_compaction.complete"><span>full_compaction.complete</span><small>full_compaction.complete</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-full_compaction-cancel" title="full_compaction.cancel"><span>full_compaction.cancel</span><small>full_compaction.cancel</small></a></div></section><section class="lane"><header><strong>Task / subagent / swarm</strong><code>task</code></header><div class="lane-track"><a class="behavior-node confidence-unverified" href="#event-swarm_mode-enter" title="swarm_mode.enter"><span>swarm_mode.enter</span><small>swarm_mode.enter</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-task-started" title="task.started"><span>task.started</span><small>task.started</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-subagent-spawned" title="subagent.spawned"><span>subagent.spawned</span><small>subagent.spawned</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-subagent-started" title="subagent.started"><span>subagent.started</span><small>subagent.started</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-subagent-completed" title="subagent.completed"><span>subagent.completed</span><small>subagent.completed</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-subagent-failed" title="subagent.failed"><span>subagent.failed</span><small>subagent.failed</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-subagent-cancelled" title="subagent.cancelled"><span>subagent.cancelled</span><small>subagent.cancelled</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-task-terminated" title="task.terminated"><span>task.terminated</span><small>task.terminated</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-swarm_mode-exit" title="swarm_mode.exit"><span>swarm_mode.exit</span><small>swarm_mode.exit</small></a></div></section><section class="lane"><header><strong>External hooks</strong><code>hook</code></header><div class="lane-track"><a class="behavior-node confidence-verified-headless" href="#event-SessionStart" title="SessionStart"><span>SessionStart</span><small>SessionStart</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-UserPromptSubmit" title="UserPromptSubmit"><span>UserPromptSubmit</span><small>UserPromptSubmit</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-TurnStarted" title="TurnStarted"><span>TurnStarted</span><small>TurnStarted</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-PreToolUse" title="PreToolUse"><span>PreToolUse</span><small>PreToolUse</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-TaskStarted" title="TaskStarted"><span>TaskStarted</span><small>TaskStarted</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-SubagentStart" title="SubagentStart"><span>SubagentStart</span><small>SubagentStart</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-PostToolUse" title="PostToolUse"><span>PostToolUse</span><small>PostToolUse</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-PostToolUseFailure" title="PostToolUseFailure"><span>PostToolUseFailure</span><small>PostToolUseFailure</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-SubagentStop" title="SubagentStop"><span>SubagentStop</span><small>SubagentStop</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-Notification" title="Notification"><span>Notification</span><small>Notification</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-Interrupt" title="Interrupt"><span>Interrupt</span><small>Interrupt</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-StopFailure" title="StopFailure"><span>StopFailure</span><small>StopFailure</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-Stop" title="Stop"><span>Stop</span><small>Stop</small></a></div></section></div><details class="relation-table"><summary>Relation ledger</summary><div class="table-wrap"><table><thead><tr><th>From</th><th>Kind</th><th>To</th><th>Label</th><th>Confidence</th></tr></thead><tbody><tr><td><code>metadata</code></td><td><span class="relation-kind">sequence</span></td><td><code>runtime-binding</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>runtime-binding</code></td><td><span class="relation-kind">sequence</span></td><td><code>profile-bind</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>profile-bind</code></td><td><span class="relation-kind">sequence</span></td><td><code>change-snapshot</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>change-snapshot</code></td><td><span class="relation-kind">sequence</span></td><td><code>permission-mode</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>permission-mode</code></td><td><span class="relation-kind">sequence</span></td><td><code>turn-prompt</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>permission-mode</code></td><td><span class="relation-kind">conditional</span></td><td><code>context-hook-result</code></td><td>UserPromptSubmit block</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>turn-prompt</code></td><td><span class="relation-kind">sequence</span></td><td><code>context-user</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>context-user</code></td><td><span class="relation-kind">sequence</span></td><td><code>engine-turn-started</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>engine-turn-started</code></td><td><span class="relation-kind">sequence</span></td><td><code>step-begin</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-begin</code></td><td><span class="relation-kind">conditional</span></td><td><code>content-part</code></td><td>assistant content</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-begin</code></td><td><span class="relation-kind">conditional</span></td><td><code>tool-call</code></td><td>tool step</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>tool-call</code></td><td><span class="relation-kind">sequence</span></td><td><code>tool-result</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>content-part</code></td><td><span class="relation-kind">sequence</span></td><td><code>step-end</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>tool-result</code></td><td><span class="relation-kind">sequence</span></td><td><code>step-end</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-end</code></td><td><span class="relation-kind">loop</span></td><td><code>step-begin</code></td><td>next model step after a tool</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-end</code></td><td><span class="relation-kind">conditional</span></td><td><code>step-retrying</code></td><td>finishReason error, retryable</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-retrying</code></td><td><span class="relation-kind">loop</span></td><td><code>step-begin</code></td><td>retried step</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-end</code></td><td><span class="relation-kind">conditional</span></td><td><code>step-interrupted</code></td><td>finishReason error or interrupted</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>turn-cancel</code></td><td><span class="relation-kind">conditional</span></td><td><code>step-end</code></td><td>cancelled active turn</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-interrupted</code></td><td><span class="relation-kind">sequence</span></td><td><code>engine-turn-ended</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-end</code></td><td><span class="relation-kind">conditional</span></td><td><code>engine-turn-ended</code></td><td>end_turn</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>engine-turn-ended</code></td><td><span class="relation-kind">sequence</span></td><td><code>turn-ended</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>turn-ended</code></td><td><span class="relation-kind">conditional</span></td><td><code>prompt-completed</code></td><td>completed or failed</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>turn-ended</code></td><td><span class="relation-kind">conditional</span></td><td><code>prompt-aborted</code></td><td>cancelled</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>context-hook-result</code></td><td><span class="relation-kind">conditional</span></td><td><code>prompt-completed</code></td><td>blocked</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>interaction-request</code></td><td><span class="relation-kind">sequence</span></td><td><code>interaction-resolved</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>compact-begin</code></td><td><span class="relation-kind">conditional</span></td><td><code>compact-apply</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>compact-apply</code></td><td><span class="relation-kind">sequence</span></td><td><code>compact-complete</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>compact-begin</code></td><td><span class="relation-kind">conditional</span></td><td><code>compact-cancel</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>task-started</code></td><td><span class="relation-kind">sequence</span></td><td><code>task-terminated</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>subagent-spawned</code></td><td><span class="relation-kind">sequence</span></td><td><code>subagent-started</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>subagent-started</code></td><td><span class="relation-kind">conditional</span></td><td><code>subagent-completed</code></td><td>completed</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>subagent-started</code></td><td><span class="relation-kind">conditional</span></td><td><code>subagent-failed</code></td><td>failed</td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>subagent-started</code></td><td><span class="relation-kind">conditional</span></td><td><code>subagent-cancelled</code></td><td>cancelled</td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>subagent-start-hook</code></td><td><span class="relation-kind">sequence</span></td><td><code>subagent-stop-hook</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>swarm-enter</code></td><td><span class="relation-kind">sequence</span></td><td><code>swarm-exit</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>undo-switched</code></td><td><span class="relation-kind">sequence</span></td><td><code>undo-legacy</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>undo-legacy</code></td><td><span class="relation-kind">sequence</span></td><td><code>undo-marker</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr></tbody></table></div></details></section><section id="events" class="panel"><div class="section-heading"><div><span class="eyebrow">Wire catalog</span><h2>Events</h2></div><span id="event-count" class="count">95</span></div><div class="toolbar"><label><span>Search</span><input id="event-search" type="search" placeholder="event, channel, transport…" /></label><label><span>Direction</span><select id="direction-filter"><option value="">all</option><option value="agent-local">agent-local</option></select></label><label><span>Confidence</span><select id="confidence-filter"><option value="">all</option><option>verified-headless</option><option>verified-interactive</option><option>unverified</option></select></label><button id="expand-visible" type="button">Expand visible</button><button id="collapse-events" type="button">Collapse</button></div><div id="event-list" class="event-list"><article id="event-agent-message-appended" class="event-card" data-search="agent.message.appended agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">agent.message.appended</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;kind&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;message&quot;: {
-      &quot;type&quot;: &quot;object&quot;
-    }
-  },
-  &quot;required&quot;: [
-    &quot;kind&quot;,
-    &quot;message&quot;
-  ]
-}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;type&quot;: {
-      &quot;type&quot;: &quot;string&quot;,
-      &quot;enum&quot;: [
-        &quot;agent.message.appended&quot;
-      ]
-    },
-    &quot;kind&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;message&quot;: {
-      &quot;type&quot;: &quot;object&quot;
-    },
-    &quot;time&quot;: {
-      &quot;type&quot;: &quot;number&quot;,
-      &quot;minimum&quot;: 0
-    }
-  },
-  &quot;required&quot;: [
-    &quot;type&quot;,
-    &quot;kind&quot;,
-    &quot;message&quot;,
-    &quot;time&quot;
-  ]
-}</pre></details></div></details></article><article id="event-agent-switched" class="event-card" data-search="agent.switched agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">agent.switched</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+}</pre></td></tr></tbody></table></div></section><section id="behavior" class="panel"><div class="section-heading"><div><span class="eyebrow">Native topology</span><h2>Kimi Code 2.10.0 native wire and hook lifecycle</h2></div><span class="count">50 nodes · 33 relations</span></div><p class="lede">Partial order over the durable v2 journal and external hooks. Only hermetically captured print-mode branches are verified.</p><div class="lanes"><section class="lane"><header><strong>Session</strong><code>session</code></header><div class="lane-track"><a class="behavior-node confidence-verified-headless" href="#event-metadata" title="metadata"><span>metadata</span><small>metadata</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-environment-set_binding" title="environment.set_binding"><span>environment.set_binding</span><small>environment.set_binding</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-changeNotifier-snapshot" title="changeNotifier.snapshot"><span>changeNotifier.snapshot</span><small>changeNotifier.snapshot</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-profile-bind" title="profile.bind"><span>profile.bind</span><small>profile.bind</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-permission-set_mode" title="permission.set_mode"><span>permission.set_mode</span><small>permission.set_mode</small></a></div></section><section class="lane"><header><strong>Turn / step</strong><code>turn</code></header><div class="lane-track"><a class="behavior-node confidence-verified-headless" href="#event-turn-prompt" title="turn.prompt"><span>turn.prompt</span><small>turn.prompt</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_message" title="context.append_message"><span>context.append_message</span><small>context.append_message</small><code>{&quot;message.role&quot;:&quot;user&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_message" title="context.append_message"><span>context.append_message</span><small>context.append_message</small><code>{&quot;message.origin.kind&quot;:&quot;hook_result&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;step.begin&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;content.part&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-turn-steer" title="turn.steer"><span>turn.steer</span><small>turn.steer</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-turn-cancel" title="turn.cancel"><span>turn.cancel</span><small>turn.cancel</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;step.end&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-turn-ended" title="turn.ended"><span>turn.ended</span><small>turn.ended</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-prompt-completed" title="prompt.completed"><span>prompt.completed</span><small>prompt.completed</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-prompt-aborted" title="prompt.aborted"><span>prompt.aborted</span><small>prompt.aborted</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-agent-switched" title="agent.switched"><span>agent.switched</span><small>agent.switched</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-context-undo" title="context.undo"><span>context.undo</span><small>context.undo</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-context-undone" title="context.undone"><span>context.undone</span><small>context.undone</small></a></div></section><section class="lane"><header><strong>Tool / interaction</strong><code>tool</code></header><div class="lane-track"><a class="behavior-node confidence-verified-headless" href="#event-tools-settled" title="tools.settled"><span>tools.settled</span><small>tools.settled</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;tool.call&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-interaction-request" title="interaction.request"><span>interaction.request</span><small>interaction.request</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-context-append_loop_event" title="context.append_loop_event"><span>context.append_loop_event</span><small>context.append_loop_event</small><code>{&quot;event.type&quot;:&quot;tool.result&quot;}</code></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-interaction-resolved" title="interaction.resolved"><span>interaction.resolved</span><small>interaction.resolved</small></a></div></section><section class="lane"><header><strong>Compaction</strong><code>compact</code></header><div class="lane-track"><a class="behavior-node confidence-unverified" href="#event-full_compaction-begin" title="full_compaction.begin"><span>full_compaction.begin</span><small>full_compaction.begin</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-context-apply_compaction" title="context.apply_compaction"><span>context.apply_compaction</span><small>context.apply_compaction</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-full_compaction-complete" title="full_compaction.complete"><span>full_compaction.complete</span><small>full_compaction.complete</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-full_compaction-cancel" title="full_compaction.cancel"><span>full_compaction.cancel</span><small>full_compaction.cancel</small></a></div></section><section class="lane"><header><strong>Task / subagent / swarm</strong><code>task</code></header><div class="lane-track"><a class="behavior-node confidence-unverified" href="#event-swarm_mode-enter" title="swarm_mode.enter"><span>swarm_mode.enter</span><small>swarm_mode.enter</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-task-started" title="task.started"><span>task.started</span><small>task.started</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-subagent-spawned" title="subagent.spawned"><span>subagent.spawned</span><small>subagent.spawned</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-subagent-started" title="subagent.started"><span>subagent.started</span><small>subagent.started</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-subagent-completed" title="subagent.completed"><span>subagent.completed</span><small>subagent.completed</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-subagent-failed" title="subagent.failed"><span>subagent.failed</span><small>subagent.failed</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-subagent-cancelled" title="subagent.cancelled"><span>subagent.cancelled</span><small>subagent.cancelled</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-task-terminated" title="task.terminated"><span>task.terminated</span><small>task.terminated</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-swarm_mode-exit" title="swarm_mode.exit"><span>swarm_mode.exit</span><small>swarm_mode.exit</small></a></div></section><section class="lane"><header><strong>External hooks</strong><code>hook</code></header><div class="lane-track"><a class="behavior-node confidence-verified-headless" href="#event-SessionStart" title="SessionStart"><span>SessionStart</span><small>SessionStart</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-UserPromptSubmit" title="UserPromptSubmit"><span>UserPromptSubmit</span><small>UserPromptSubmit</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-TurnStarted" title="TurnStarted"><span>TurnStarted</span><small>TurnStarted</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-PreToolUse" title="PreToolUse"><span>PreToolUse</span><small>PreToolUse</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-TaskStarted" title="TaskStarted"><span>TaskStarted</span><small>TaskStarted</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-SubagentStart" title="SubagentStart"><span>SubagentStart</span><small>SubagentStart</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-PostToolUse" title="PostToolUse"><span>PostToolUse</span><small>PostToolUse</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-PostToolUseFailure" title="PostToolUseFailure"><span>PostToolUseFailure</span><small>PostToolUseFailure</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-SubagentStop" title="SubagentStop"><span>SubagentStop</span><small>SubagentStop</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-unverified" href="#event-Notification" title="Notification"><span>Notification</span><small>Notification</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-Interrupt" title="Interrupt"><span>Interrupt</span><small>Interrupt</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-StopFailure" title="StopFailure"><span>StopFailure</span><small>StopFailure</small></a><span class="flow-arrow">→</span><a class="behavior-node confidence-verified-headless" href="#event-Stop" title="Stop"><span>Stop</span><small>Stop</small></a></div></section></div><details class="relation-table"><summary>Relation ledger</summary><div class="table-wrap"><table><thead><tr><th>From</th><th>Kind</th><th>To</th><th>Label</th><th>Confidence</th></tr></thead><tbody><tr><td><code>metadata</code></td><td><span class="relation-kind">sequence</span></td><td><code>environment-binding</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>environment-binding</code></td><td><span class="relation-kind">sequence</span></td><td><code>change-snapshot</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>change-snapshot</code></td><td><span class="relation-kind">sequence</span></td><td><code>profile-bind</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>profile-bind</code></td><td><span class="relation-kind">sequence</span></td><td><code>permission-mode</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>permission-mode</code></td><td><span class="relation-kind">sequence</span></td><td><code>turn-prompt</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>turn-prompt</code></td><td><span class="relation-kind">conditional</span></td><td><code>context-hook-result</code></td><td>UserPromptSubmit block</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>turn-prompt</code></td><td><span class="relation-kind">sequence</span></td><td><code>context-user</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>context-user</code></td><td><span class="relation-kind">conditional</span></td><td><code>tools-settled</code></td><td>first model step</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>tools-settled</code></td><td><span class="relation-kind">sequence</span></td><td><code>step-begin</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-begin</code></td><td><span class="relation-kind">conditional</span></td><td><code>content-part</code></td><td>assistant content</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-begin</code></td><td><span class="relation-kind">conditional</span></td><td><code>tool-call</code></td><td>tool step</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>tool-call</code></td><td><span class="relation-kind">sequence</span></td><td><code>tool-result</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>content-part</code></td><td><span class="relation-kind">sequence</span></td><td><code>step-end</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>tool-result</code></td><td><span class="relation-kind">sequence</span></td><td><code>step-end</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-end</code></td><td><span class="relation-kind">loop</span></td><td><code>step-begin</code></td><td>next model step after a tool</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>turn-cancel</code></td><td><span class="relation-kind">conditional</span></td><td><code>step-end</code></td><td>cancelled active turn</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>step-end</code></td><td><span class="relation-kind">sequence</span></td><td><code>turn-ended</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>turn-ended</code></td><td><span class="relation-kind">conditional</span></td><td><code>prompt-completed</code></td><td>completed or failed</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>turn-ended</code></td><td><span class="relation-kind">conditional</span></td><td><code>prompt-aborted</code></td><td>cancelled</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>context-hook-result</code></td><td><span class="relation-kind">conditional</span></td><td><code>prompt-completed</code></td><td>blocked</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>interaction-request</code></td><td><span class="relation-kind">sequence</span></td><td><code>interaction-resolved</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>compact-begin</code></td><td><span class="relation-kind">conditional</span></td><td><code>compact-apply</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>compact-apply</code></td><td><span class="relation-kind">sequence</span></td><td><code>compact-complete</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>compact-begin</code></td><td><span class="relation-kind">conditional</span></td><td><code>compact-cancel</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>task-started</code></td><td><span class="relation-kind">sequence</span></td><td><code>task-terminated</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>subagent-spawned</code></td><td><span class="relation-kind">sequence</span></td><td><code>subagent-started</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>subagent-started</code></td><td><span class="relation-kind">conditional</span></td><td><code>subagent-completed</code></td><td>completed</td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>subagent-started</code></td><td><span class="relation-kind">conditional</span></td><td><code>subagent-failed</code></td><td>failed</td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>subagent-started</code></td><td><span class="relation-kind">conditional</span></td><td><code>subagent-cancelled</code></td><td>cancelled</td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>subagent-start-hook</code></td><td><span class="relation-kind">sequence</span></td><td><code>subagent-stop-hook</code></td><td></td><td><span class="confidence verified-headless">verified-headless</span></td></tr><tr><td><code>swarm-enter</code></td><td><span class="relation-kind">sequence</span></td><td><code>swarm-exit</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>undo-switched</code></td><td><span class="relation-kind">sequence</span></td><td><code>undo-legacy</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr><tr><td><code>undo-legacy</code></td><td><span class="relation-kind">sequence</span></td><td><code>undo-marker</code></td><td></td><td><span class="confidence unverified">unverified</span></td></tr></tbody></table></div></details></section><section id="events" class="panel"><div class="section-heading"><div><span class="eyebrow">Wire catalog</span><h2>Events</h2></div><span id="event-count" class="count">93</span></div><div class="toolbar"><label><span>Search</span><input id="event-search" type="search" placeholder="event, channel, transport…" /></label><label><span>Direction</span><select id="direction-filter"><option value="">all</option><option value="agent-local">agent-local</option></select></label><label><span>Confidence</span><select id="confidence-filter"><option value="">all</option><option>verified-headless</option><option>verified-interactive</option><option>unverified</option></select></label><button id="expand-visible" type="button">Expand visible</button><button id="collapse-events" type="button">Collapse</button></div><div id="event-list" class="event-list"><article id="event-agent-switched" class="event-card" data-search="agent.switched agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">agent.switched</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
     &quot;agentId&quot;: {
@@ -147,116 +107,6 @@
     &quot;base&quot;,
     &quot;time&quot;
   ]
-}</pre></details></div></details></article><article id="event-agent-turn-ended" class="event-card" data-search="agent.turn.ended agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">agent.turn.ended</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Variant paths</dt><dd><code>outcome</code></dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="variants"><summary>3 evidenced variants</summary><div class="variant"><code>{&quot;outcome&quot;:&quot;done&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;outcome&quot;:&quot;failed&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;outcome&quot;:&quot;aborted&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div></details><details class="schema"><summary>Payload schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;kind&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;turnId&quot;: {
-      &quot;type&quot;: &quot;integer&quot;
-    },
-    &quot;outcome&quot;: {
-      &quot;type&quot;: &quot;string&quot;,
-      &quot;enum&quot;: [
-        &quot;done&quot;,
-        &quot;failed&quot;,
-        &quot;aborted&quot;
-      ]
-    },
-    &quot;errorMessage&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    }
-  },
-  &quot;required&quot;: [
-    &quot;kind&quot;,
-    &quot;turnId&quot;,
-    &quot;outcome&quot;
-  ]
-}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;type&quot;: {
-      &quot;type&quot;: &quot;string&quot;,
-      &quot;enum&quot;: [
-        &quot;agent.turn.ended&quot;
-      ]
-    },
-    &quot;kind&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;turnId&quot;: {
-      &quot;type&quot;: &quot;integer&quot;
-    },
-    &quot;outcome&quot;: {
-      &quot;type&quot;: &quot;string&quot;,
-      &quot;enum&quot;: [
-        &quot;done&quot;,
-        &quot;failed&quot;,
-        &quot;aborted&quot;
-      ]
-    },
-    &quot;errorMessage&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;time&quot;: {
-      &quot;type&quot;: &quot;number&quot;,
-      &quot;minimum&quot;: 0
-    }
-  },
-  &quot;required&quot;: [
-    &quot;type&quot;,
-    &quot;kind&quot;,
-    &quot;turnId&quot;,
-    &quot;outcome&quot;,
-    &quot;time&quot;
-  ]
-}</pre></details></div></details></article><article id="event-agent-turn-started" class="event-card" data-search="agent.turn.started agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">agent.turn.started</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;kind&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;turnId&quot;: {
-      &quot;type&quot;: &quot;integer&quot;
-    },
-    &quot;queueItemId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    }
-  },
-  &quot;required&quot;: [
-    &quot;kind&quot;,
-    &quot;turnId&quot;
-  ]
-}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;type&quot;: {
-      &quot;type&quot;: &quot;string&quot;,
-      &quot;enum&quot;: [
-        &quot;agent.turn.started&quot;
-      ]
-    },
-    &quot;kind&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;turnId&quot;: {
-      &quot;type&quot;: &quot;integer&quot;
-    },
-    &quot;queueItemId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;time&quot;: {
-      &quot;type&quot;: &quot;number&quot;,
-      &quot;minimum&quot;: 0
-    }
-  },
-  &quot;required&quot;: [
-    &quot;type&quot;,
-    &quot;kind&quot;,
-    &quot;turnId&quot;,
-    &quot;time&quot;
-  ]
 }</pre></details></div></details></article><article id="event-changeNotifier-snapshot" class="event-card" data-search="changenotifier.snapshot agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">changeNotifier.snapshot</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
@@ -310,6 +160,29 @@
       &quot;anyOf&quot;: [
         {
           &quot;type&quot;: &quot;object&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;workspacePrimaryByWorkspace&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;object&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;workspaceAdditionalDirs&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;items&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          }
         },
         {
           &quot;type&quot;: &quot;null&quot;
@@ -382,6 +255,29 @@
       &quot;anyOf&quot;: [
         {
           &quot;type&quot;: &quot;object&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;workspacePrimaryByWorkspace&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;object&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;workspaceAdditionalDirs&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;items&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          }
         },
         {
           &quot;type&quot;: &quot;null&quot;
@@ -515,11 +411,14 @@
     &quot;agentId&quot;,
     &quot;time&quot;
   ]
-}</pre></details></div></details></article><article id="event-context-append_loop_event" class="event-card" data-search="context.append_loop_event agent-local jsonl-record verified-headless wire event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">context.append_loop_event</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Variant paths</dt><dd><code>event.type</code> <code>event.part.type</code> <code>event.providerFinishReason</code></dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="variants"><summary>16 evidenced variants</summary><div class="variant"><code>{&quot;event.type&quot;:&quot;step.begin&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.type&quot;:&quot;step.end&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.type&quot;:&quot;content.part&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;text&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;think&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;image_url&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;audio_url&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;video_url&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.type&quot;:&quot;tool.call&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.type&quot;:&quot;tool.result&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;completed&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;tool_calls&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;truncated&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;filtered&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;paused&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;other&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div></details><details class="refinements"><summary>24 evidence-bound payload refinements</summary><article class="refinement"><header><code>event.args</code><span>exact</span><span class="confidence verified-headless">verified-headless</span></header><p><strong>When</strong> <code>{&quot;event.type&quot;:&quot;tool.call&quot;,&quot;event.name&quot;:&quot;Agent&quot;}</code></p><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a></div><details class="schema"><summary>Refined schema</summary><pre>{
+}</pre></details></div></details></article><article id="event-context-append_loop_event" class="event-card" data-search="context.append_loop_event agent-local jsonl-record verified-headless wire event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args event.args" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">context.append_loop_event</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Variant paths</dt><dd><code>event.type</code> <code>event.part.type</code> <code>event.providerFinishReason</code></dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="variants"><summary>16 evidenced variants</summary><div class="variant"><code>{&quot;event.type&quot;:&quot;step.begin&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.type&quot;:&quot;step.end&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.type&quot;:&quot;content.part&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;text&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;think&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;image_url&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;audio_url&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.part.type&quot;:&quot;video_url&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.type&quot;:&quot;tool.call&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.type&quot;:&quot;tool.result&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;completed&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;tool_calls&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;truncated&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;filtered&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;paused&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;event.providerFinishReason&quot;:&quot;other&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div></details><details class="refinements"><summary>23 evidence-bound payload refinements</summary><article class="refinement"><header><code>event.args</code><span>exact</span><span class="confidence verified-headless">verified-headless</span></header><p><strong>When</strong> <code>{&quot;event.type&quot;:&quot;tool.call&quot;,&quot;event.name&quot;:&quot;Agent&quot;}</code></p><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a></div><details class="schema"><summary>Refined schema</summary><pre>{
   &quot;$schema&quot;: &quot;http://json-schema.org/draft-07/schema#&quot;,
   &quot;additionalProperties&quot;: false,
   &quot;properties&quot;: {
     &quot;description&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;model&quot;: {
       &quot;type&quot;: &quot;string&quot;
     },
     &quot;prompt&quot;: {
@@ -555,6 +454,9 @@
       },
       &quot;maxItems&quot;: 128,
       &quot;type&quot;: &quot;array&quot;
+    },
+    &quot;model&quot;: {
+      &quot;type&quot;: &quot;string&quot;
     },
     &quot;prompt_template&quot;: {
       &quot;minLength&quot;: 1,
@@ -971,6 +873,9 @@
     &quot;args&quot;: {
       &quot;type&quot;: &quot;string&quot;
     },
+    &quot;path&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
     &quot;skill&quot;: {
       &quot;type&quot;: &quot;string&quot;
     }
@@ -1069,23 +974,6 @@
   },
   &quot;required&quot;: [
     &quot;status&quot;
-  ],
-  &quot;type&quot;: &quot;object&quot;
-}</pre></details></article><article class="refinement"><header><code>event.args</code><span>exact</span><span class="confidence verified-headless">verified-headless</span></header><p><strong>When</strong> <code>{&quot;event.type&quot;:&quot;tool.call&quot;,&quot;event.name&quot;:&quot;WaitFor&quot;}</code></p><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a></div><details class="schema"><summary>Refined schema</summary><pre>{
-  &quot;$schema&quot;: &quot;http://json-schema.org/draft-07/schema#&quot;,
-  &quot;additionalProperties&quot;: false,
-  &quot;properties&quot;: {
-    &quot;task_id&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;timeout&quot;: {
-      &quot;exclusiveMinimum&quot;: 0,
-      &quot;maximum&quot;: 90,
-      &quot;type&quot;: &quot;integer&quot;
-    }
-  },
-  &quot;required&quot;: [
-    &quot;timeout&quot;
   ],
   &quot;type&quot;: &quot;object&quot;
 }</pre></details></article><article class="refinement"><header><code>event.args</code><span>exact</span><span class="confidence verified-headless">verified-headless</span></header><p><strong>When</strong> <code>{&quot;event.type&quot;:&quot;tool.call&quot;,&quot;event.name&quot;:&quot;Write&quot;}</code></p><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a></div><details class="schema"><summary>Refined schema</summary><pre>{
@@ -1506,7 +1394,6 @@
           &quot;required&quot;: [
             &quot;inputOther&quot;,
             &quot;output&quot;,
-            &quot;inputCacheRead&quot;,
             &quot;inputCacheCreation&quot;
           ]
         },
@@ -2384,7 +2271,6 @@
           &quot;required&quot;: [
             &quot;inputOther&quot;,
             &quot;output&quot;,
-            &quot;inputCacheRead&quot;,
             &quot;inputCacheCreation&quot;
           ]
         },
@@ -3594,7 +3480,6 @@
           &quot;required&quot;: [
             &quot;inputOther&quot;,
             &quot;output&quot;,
-            &quot;inputCacheRead&quot;,
             &quot;inputCacheCreation&quot;
           ]
         },
@@ -4357,7 +4242,6 @@
           &quot;required&quot;: [
             &quot;inputOther&quot;,
             &quot;output&quot;,
-            &quot;inputCacheRead&quot;,
             &quot;inputCacheCreation&quot;
           ]
         },
@@ -5163,7 +5047,6 @@
               &quot;required&quot;: [
                 &quot;inputOther&quot;,
                 &quot;output&quot;,
-                &quot;inputCacheRead&quot;,
                 &quot;inputCacheCreation&quot;
               ]
             },
@@ -5966,7 +5849,6 @@
               &quot;required&quot;: [
                 &quot;inputOther&quot;,
                 &quot;output&quot;,
-                &quot;inputCacheRead&quot;,
                 &quot;inputCacheCreation&quot;
               ]
             },
@@ -6778,7 +6660,6 @@
               &quot;required&quot;: [
                 &quot;inputOther&quot;,
                 &quot;output&quot;,
-                &quot;inputCacheRead&quot;,
                 &quot;inputCacheCreation&quot;
               ]
             },
@@ -7589,7 +7470,6 @@
               &quot;required&quot;: [
                 &quot;inputOther&quot;,
                 &quot;output&quot;,
-                &quot;inputCacheRead&quot;,
                 &quot;inputCacheCreation&quot;
               ]
             },
@@ -7915,6 +7795,92 @@
     &quot;ids&quot;,
     &quot;time&quot;
   ]
+}</pre></details></div></details></article><article id="event-environment-set_binding" class="event-card" data-search="environment.set_binding agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">environment.set_binding</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;environmentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;cwd&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;originCwd&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;pendingBaseline&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;object&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    }
+  },
+  &quot;required&quot;: [
+    &quot;agentId&quot;,
+    &quot;environmentId&quot;
+  ]
+}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;type&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;environment.set_binding&quot;
+      ]
+    },
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;environmentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;cwd&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;originCwd&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;pendingBaseline&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;object&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;time&quot;: {
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;minimum&quot;: 0
+    }
+  },
+  &quot;required&quot;: [
+    &quot;type&quot;,
+    &quot;agentId&quot;,
+    &quot;environmentId&quot;,
+    &quot;time&quot;
+  ]
 }</pre></details></div></details></article><article id="event-file_history-checkpoint" class="event-card" data-search="file_history.checkpoint agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">file_history.checkpoint</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
@@ -8186,6 +8152,34 @@
   &quot;properties&quot;: {
     &quot;agentId&quot;: {
       &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;error&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;code&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;message&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;name&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;details&quot;: {
+          &quot;type&quot;: &quot;object&quot;
+        },
+        &quot;retryable&quot;: {
+          &quot;type&quot;: &quot;boolean&quot;
+        },
+        &quot;cause&quot;: {
+          &quot;type&quot;: &quot;object&quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;code&quot;,
+        &quot;message&quot;,
+        &quot;retryable&quot;
+      ]
     }
   },
   &quot;required&quot;: [
@@ -8202,6 +8196,34 @@
     },
     &quot;agentId&quot;: {
       &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;error&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;code&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;message&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;name&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;details&quot;: {
+          &quot;type&quot;: &quot;object&quot;
+        },
+        &quot;retryable&quot;: {
+          &quot;type&quot;: &quot;boolean&quot;
+        },
+        &quot;cause&quot;: {
+          &quot;type&quot;: &quot;object&quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;code&quot;,
+        &quot;message&quot;,
+        &quot;retryable&quot;
+      ]
     },
     &quot;time&quot;: {
       &quot;type&quot;: &quot;number&quot;,
@@ -8412,6 +8434,9 @@
     &quot;goalId&quot;: {
       &quot;type&quot;: &quot;string&quot;
     },
+    &quot;objective&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
     &quot;status&quot;: {
       &quot;type&quot;: &quot;string&quot;,
       &quot;enum&quot;: [
@@ -8477,6 +8502,9 @@
       &quot;type&quot;: &quot;string&quot;
     },
     &quot;goalId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;objective&quot;: {
       &quot;type&quot;: &quot;string&quot;
     },
     &quot;status&quot;: {
@@ -8688,7 +8716,7 @@
     &quot;turn_id&quot;,
     &quot;reason&quot;
   ]
-}</pre></details></div></details></article><article id="event-interruptionReminder-recorded" class="event-card" data-search="interruptionreminder.recorded agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">interruptionReminder.recorded</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+}</pre></details></div></details></article><article id="event-interruptionReminder-recorded" class="event-card" data-search="interruptionreminder.recorded agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">interruptionReminder.recorded</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
     &quot;agentId&quot;: {
@@ -8730,7 +8758,53 @@
     &quot;turnId&quot;,
     &quot;time&quot;
   ]
-}</pre></details></div></details></article><article id="event-llm-request" class="event-card" data-search="llm.request agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">llm.request</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+}</pre></details></div></details></article><article id="event-interruptionReminder-requested" class="event-card" data-search="interruptionreminder.requested agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">interruptionReminder.requested</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;turnId&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;ownerPromptId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;agentId&quot;,
+    &quot;turnId&quot;
+  ]
+}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;type&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;interruptionReminder.requested&quot;
+      ]
+    },
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;turnId&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;ownerPromptId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;time&quot;: {
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;minimum&quot;: 0
+    }
+  },
+  &quot;required&quot;: [
+    &quot;type&quot;,
+    &quot;agentId&quot;,
+    &quot;turnId&quot;,
+    &quot;time&quot;
+  ]
+}</pre></details></div></details></article><article id="event-llm-request" class="event-card" data-search="llm.request agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">llm.request</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
     &quot;agentId&quot;: {
@@ -8740,7 +8814,8 @@
       &quot;type&quot;: &quot;string&quot;,
       &quot;enum&quot;: [
         &quot;loop&quot;,
-        &quot;compaction&quot;
+        &quot;compaction&quot;,
+        &quot;prediction&quot;
       ]
     },
     &quot;provider&quot;: {
@@ -8832,7 +8907,8 @@
       &quot;type&quot;: &quot;string&quot;,
       &quot;enum&quot;: [
         &quot;loop&quot;,
-        &quot;compaction&quot;
+        &quot;compaction&quot;,
+        &quot;prediction&quot;
       ]
     },
     &quot;provider&quot;: {
@@ -9265,6 +9341,12 @@
         &quot;1.5&quot;
       ]
     },
+    &quot;min_protocol_version&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;1.5&quot;
+      ]
+    },
     &quot;created_at&quot;: {
       &quot;type&quot;: &quot;number&quot;,
       &quot;minimum&quot;: 0
@@ -9289,6 +9371,12 @@
         &quot;1.5&quot;
       ]
     },
+    &quot;min_protocol_version&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;1.5&quot;
+      ]
+    },
     &quot;created_at&quot;: {
       &quot;type&quot;: &quot;number&quot;,
       &quot;minimum&quot;: 0
@@ -9299,7 +9387,7 @@
     &quot;protocol_version&quot;,
     &quot;created_at&quot;
   ]
-}</pre></details></div></details></article><article id="event-Notification" class="event-card" data-search="notification agent-local command-stdin verified-headless hook-command" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">Notification</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>hook-command</code></a></dd></div><div><dt>Transport</dt><dd>command-stdin</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Variant paths</dt><dd><code>sink</code> <code>severity</code></dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="variants"><summary>3 evidenced variants</summary><div class="variant"><code>{&quot;sink&quot;:&quot;context&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;severity&quot;:&quot;info&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;severity&quot;:&quot;warning&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div></details><details class="schema"><summary>Payload schema</summary><pre>{
+}</pre></details></div></details></article><article id="event-Notification" class="event-card" data-search="notification agent-local command-stdin unverified hook-command" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">Notification</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>hook-command</code></a></dd></div><div><dt>Transport</dt><dd>command-stdin</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Variant paths</dt><dd><code>sink</code> <code>severity</code></dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="variants"><summary>3 evidenced variants</summary><div class="variant"><code>{&quot;sink&quot;:&quot;context&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;severity&quot;:&quot;info&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;severity&quot;:&quot;warning&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div></details><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
     &quot;hook_event_name&quot;: {
@@ -10410,7 +10498,7 @@
     &quot;reason&quot;,
     &quot;time&quot;
   ]
-}</pre></details></div></details></article><article id="event-prompt-steered" class="event-card" data-search="prompt.steered agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">prompt.steered</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+}</pre></details></div></details></article><article id="event-prompt-steered" class="event-card" data-search="prompt.steered agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">prompt.steered</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
     &quot;agentId&quot;: {
@@ -10782,54 +10870,6 @@
     &quot;steeredAt&quot;,
     &quot;time&quot;
   ]
-}</pre></details></div></details></article><article id="event-runtime-set_binding" class="event-card" data-search="runtime.set_binding agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">runtime.set_binding</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;agentId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;workspaceId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;runtimeId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    }
-  },
-  &quot;required&quot;: [
-    &quot;agentId&quot;,
-    &quot;workspaceId&quot;,
-    &quot;runtimeId&quot;
-  ]
-}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;type&quot;: {
-      &quot;type&quot;: &quot;string&quot;,
-      &quot;enum&quot;: [
-        &quot;runtime.set_binding&quot;
-      ]
-    },
-    &quot;agentId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;workspaceId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;runtimeId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;time&quot;: {
-      &quot;type&quot;: &quot;number&quot;,
-      &quot;minimum&quot;: 0
-    }
-  },
-  &quot;required&quot;: [
-    &quot;type&quot;,
-    &quot;agentId&quot;,
-    &quot;workspaceId&quot;,
-    &quot;runtimeId&quot;,
-    &quot;time&quot;
-  ]
 }</pre></details></div></details></article><article id="event-session_index-entry" class="event-card" data-search="session_index.entry agent-local jsonl-record verified-headless session-index" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">session_index.entry</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>session-index</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
@@ -11141,7 +11181,6 @@
       &quot;required&quot;: [
         &quot;inputOther&quot;,
         &quot;output&quot;,
-        &quot;inputCacheRead&quot;,
         &quot;inputCacheCreation&quot;
       ]
     },
@@ -11190,7 +11229,6 @@
       &quot;required&quot;: [
         &quot;inputOther&quot;,
         &quot;output&quot;,
-        &quot;inputCacheRead&quot;,
         &quot;inputCacheCreation&quot;
       ]
     },
@@ -11895,9 +11933,6 @@
         &quot;startedAt&quot;,
         &quot;endedAt&quot;
       ]
-    },
-    &quot;outputTail&quot;: {
-      &quot;type&quot;: &quot;string&quot;
     }
   },
   &quot;required&quot;: [
@@ -12022,9 +12057,6 @@
         &quot;endedAt&quot;
       ]
     },
-    &quot;outputTail&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
     &quot;time&quot;: {
       &quot;type&quot;: &quot;number&quot;,
       &quot;minimum&quot;: 0
@@ -12034,52 +12066,6 @@
     &quot;type&quot;,
     &quot;agentId&quot;,
     &quot;info&quot;,
-    &quot;time&quot;
-  ]
-}</pre></details></div></details></article><article id="event-task-waitDelivered" class="event-card" data-search="task.waitdelivered agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">task.waitDelivered</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;agentId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;keys&quot;: {
-      &quot;type&quot;: &quot;array&quot;,
-      &quot;items&quot;: {
-        &quot;type&quot;: &quot;string&quot;
-      }
-    }
-  },
-  &quot;required&quot;: [
-    &quot;agentId&quot;,
-    &quot;keys&quot;
-  ]
-}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;type&quot;: {
-      &quot;type&quot;: &quot;string&quot;,
-      &quot;enum&quot;: [
-        &quot;task.waitDelivered&quot;
-      ]
-    },
-    &quot;agentId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;keys&quot;: {
-      &quot;type&quot;: &quot;array&quot;,
-      &quot;items&quot;: {
-        &quot;type&quot;: &quot;string&quot;
-      }
-    },
-    &quot;time&quot;: {
-      &quot;type&quot;: &quot;number&quot;,
-      &quot;minimum&quot;: 0
-    }
-  },
-  &quot;required&quot;: [
-    &quot;type&quot;,
-    &quot;agentId&quot;,
-    &quot;keys&quot;,
     &quot;time&quot;
   ]
 }</pre></details></div></details></article><article id="event-TaskStarted" class="event-card" data-search="taskstarted agent-local command-stdin verified-headless hook-command" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">TaskStarted</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>hook-command</code></a></dd></div><div><dt>Transport</dt><dd>command-stdin</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Variant paths</dt><dd><code>kind</code> <code>status</code></dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="variants"><summary>9 evidenced variants</summary><div class="variant"><code>{&quot;kind&quot;:&quot;process&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;kind&quot;:&quot;question&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;kind&quot;:&quot;agent&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;status&quot;:&quot;running&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;status&quot;:&quot;completed&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;status&quot;:&quot;failed&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;status&quot;:&quot;timed_out&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;status&quot;:&quot;killed&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;status&quot;:&quot;lost&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div></details><details class="schema"><summary>Payload schema</summary><pre>{
@@ -12146,7 +12132,7 @@
     &quot;status&quot;,
     &quot;started_at&quot;
   ]
-}</pre></details></div></details></article><article id="event-token_counting-measured" class="event-card" data-search="token_counting.measured agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">token_counting.measured</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+}</pre></details></div></details></article><article id="event-token_counting-measured" class="event-card" data-search="token_counting.measured agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">token_counting.measured</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
     &quot;agentId&quot;: {
@@ -12354,6 +12340,352 @@
     &quot;turnId&quot;,
     &quot;time&quot;
   ]
+}</pre></details></div></details></article><article id="event-tool_select-initialized" class="event-card" data-search="tool_select.initialized agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">tool_select.initialized</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;tools&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;description&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;parameters&quot;: {
+            &quot;type&quot;: &quot;object&quot;
+          },
+          &quot;source&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;builtin&quot;,
+              &quot;user&quot;,
+              &quot;mcp&quot;
+            ]
+          },
+          &quot;disclosure&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;inline&quot;,
+              &quot;deferred&quot;
+            ]
+          },
+          &quot;origin&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;initial&quot;,
+              &quot;runtime&quot;
+            ]
+          }
+        },
+        &quot;required&quot;: [
+          &quot;name&quot;,
+          &quot;description&quot;,
+          &quot;parameters&quot;,
+          &quot;source&quot;,
+          &quot;origin&quot;
+        ]
+      }
+    }
+  },
+  &quot;required&quot;: [
+    &quot;agentId&quot;,
+    &quot;tools&quot;
+  ]
+}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;type&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;tool_select.initialized&quot;
+      ]
+    },
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;tools&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;description&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;parameters&quot;: {
+            &quot;type&quot;: &quot;object&quot;
+          },
+          &quot;source&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;builtin&quot;,
+              &quot;user&quot;,
+              &quot;mcp&quot;
+            ]
+          },
+          &quot;disclosure&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;inline&quot;,
+              &quot;deferred&quot;
+            ]
+          },
+          &quot;origin&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;initial&quot;,
+              &quot;runtime&quot;
+            ]
+          }
+        },
+        &quot;required&quot;: [
+          &quot;name&quot;,
+          &quot;description&quot;,
+          &quot;parameters&quot;,
+          &quot;source&quot;,
+          &quot;origin&quot;
+        ]
+      }
+    },
+    &quot;time&quot;: {
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;minimum&quot;: 0
+    }
+  },
+  &quot;required&quot;: [
+    &quot;type&quot;,
+    &quot;agentId&quot;,
+    &quot;tools&quot;,
+    &quot;time&quot;
+  ]
+}</pre></details></div></details></article><article id="event-tool_select-tools_changed" class="event-card" data-search="tool_select.tools_changed agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">tool_select.tools_changed</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;added&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;description&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;parameters&quot;: {
+            &quot;type&quot;: &quot;object&quot;
+          },
+          &quot;source&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;builtin&quot;,
+              &quot;user&quot;,
+              &quot;mcp&quot;
+            ]
+          },
+          &quot;disclosure&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;inline&quot;,
+              &quot;deferred&quot;
+            ]
+          },
+          &quot;origin&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;initial&quot;,
+              &quot;runtime&quot;
+            ]
+          }
+        },
+        &quot;required&quot;: [
+          &quot;name&quot;,
+          &quot;description&quot;,
+          &quot;parameters&quot;,
+          &quot;source&quot;,
+          &quot;origin&quot;
+        ]
+      }
+    },
+    &quot;removed&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;description&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;parameters&quot;: {
+            &quot;type&quot;: &quot;object&quot;
+          },
+          &quot;source&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;builtin&quot;,
+              &quot;user&quot;,
+              &quot;mcp&quot;
+            ]
+          },
+          &quot;disclosure&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;inline&quot;,
+              &quot;deferred&quot;
+            ]
+          },
+          &quot;origin&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;initial&quot;,
+              &quot;runtime&quot;
+            ]
+          }
+        },
+        &quot;required&quot;: [
+          &quot;name&quot;,
+          &quot;description&quot;,
+          &quot;parameters&quot;,
+          &quot;source&quot;,
+          &quot;origin&quot;
+        ]
+      }
+    }
+  },
+  &quot;required&quot;: [
+    &quot;agentId&quot;,
+    &quot;added&quot;,
+    &quot;removed&quot;
+  ]
+}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;type&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;tool_select.tools_changed&quot;
+      ]
+    },
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;added&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;description&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;parameters&quot;: {
+            &quot;type&quot;: &quot;object&quot;
+          },
+          &quot;source&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;builtin&quot;,
+              &quot;user&quot;,
+              &quot;mcp&quot;
+            ]
+          },
+          &quot;disclosure&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;inline&quot;,
+              &quot;deferred&quot;
+            ]
+          },
+          &quot;origin&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;initial&quot;,
+              &quot;runtime&quot;
+            ]
+          }
+        },
+        &quot;required&quot;: [
+          &quot;name&quot;,
+          &quot;description&quot;,
+          &quot;parameters&quot;,
+          &quot;source&quot;,
+          &quot;origin&quot;
+        ]
+      }
+    },
+    &quot;removed&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;description&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;parameters&quot;: {
+            &quot;type&quot;: &quot;object&quot;
+          },
+          &quot;source&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;builtin&quot;,
+              &quot;user&quot;,
+              &quot;mcp&quot;
+            ]
+          },
+          &quot;disclosure&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;inline&quot;,
+              &quot;deferred&quot;
+            ]
+          },
+          &quot;origin&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;initial&quot;,
+              &quot;runtime&quot;
+            ]
+          }
+        },
+        &quot;required&quot;: [
+          &quot;name&quot;,
+          &quot;description&quot;,
+          &quot;parameters&quot;,
+          &quot;source&quot;,
+          &quot;origin&quot;
+        ]
+      }
+    },
+    &quot;time&quot;: {
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;minimum&quot;: 0
+    }
+  },
+  &quot;required&quot;: [
+    &quot;type&quot;,
+    &quot;agentId&quot;,
+    &quot;added&quot;,
+    &quot;removed&quot;,
+    &quot;time&quot;
+  ]
 }</pre></details></div></details></article><article id="event-tools-register_user_tool" class="event-card" data-search="tools.register_user_tool agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">tools.register_user_tool</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
@@ -12500,6 +12832,96 @@
     &quot;type&quot;,
     &quot;agentId&quot;,
     &quot;names&quot;,
+    &quot;time&quot;
+  ]
+}</pre></details></div></details></article><article id="event-tools-settled" class="event-card" data-search="tools.settled agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">tools.settled</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;tools&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;description&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;parameters&quot;: {
+            &quot;type&quot;: &quot;object&quot;
+          },
+          &quot;deferred&quot;: {
+            &quot;type&quot;: &quot;boolean&quot;,
+            &quot;enum&quot;: [
+              true
+            ]
+          }
+        },
+        &quot;required&quot;: [
+          &quot;name&quot;,
+          &quot;description&quot;,
+          &quot;parameters&quot;
+        ]
+      }
+    }
+  },
+  &quot;required&quot;: [
+    &quot;agentId&quot;,
+    &quot;tools&quot;
+  ]
+}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;type&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;tools.settled&quot;
+      ]
+    },
+    &quot;agentId&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;tools&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;description&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;parameters&quot;: {
+            &quot;type&quot;: &quot;object&quot;
+          },
+          &quot;deferred&quot;: {
+            &quot;type&quot;: &quot;boolean&quot;,
+            &quot;enum&quot;: [
+              true
+            ]
+          }
+        },
+        &quot;required&quot;: [
+          &quot;name&quot;,
+          &quot;description&quot;,
+          &quot;parameters&quot;
+        ]
+      }
+    },
+    &quot;time&quot;: {
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;minimum&quot;: 0
+    }
+  },
+  &quot;required&quot;: [
+    &quot;type&quot;,
+    &quot;agentId&quot;,
+    &quot;tools&quot;,
     &quot;time&quot;
   ]
 }</pre></details></div></details></article><article id="event-tools-unregister_user_tool" class="event-card" data-search="tools.unregister_user_tool agent-local jsonl-record unverified wire" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">tools.unregister_user_tool</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
@@ -12774,8 +13196,68 @@
     &quot;stopReason&quot;: {
       &quot;type&quot;: &quot;string&quot;
     },
-    &quot;traceId&quot;: {
+    &quot;requestId&quot;: {
       &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;replyModel&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;provider&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;model&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;provider&quot;,
+        &quot;model&quot;
+      ]
+    },
+    &quot;modelSteps&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;provider&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;model&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;step&quot;: {
+            &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;role&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;step&quot;,
+              &quot;subagent&quot;
+            ]
+          },
+          &quot;isKfc&quot;: {
+            &quot;type&quot;: &quot;boolean&quot;
+          },
+          &quot;requestId&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          }
+        },
+        &quot;required&quot;: [
+          &quot;step&quot;,
+          &quot;role&quot;,
+          &quot;model&quot;,
+          &quot;provider&quot;,
+          &quot;isKfc&quot;
+        ]
+      }
+    },
+    &quot;continuation&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;turn&quot;,
+        &quot;background&quot;,
+        &quot;none&quot;
+      ]
     }
   },
   &quot;required&quot;: [
@@ -12841,8 +13323,68 @@
     &quot;stopReason&quot;: {
       &quot;type&quot;: &quot;string&quot;
     },
-    &quot;traceId&quot;: {
+    &quot;requestId&quot;: {
       &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;replyModel&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;provider&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;model&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;provider&quot;,
+        &quot;model&quot;
+      ]
+    },
+    &quot;modelSteps&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;provider&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;model&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;step&quot;: {
+            &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;role&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;step&quot;,
+              &quot;subagent&quot;
+            ]
+          },
+          &quot;isKfc&quot;: {
+            &quot;type&quot;: &quot;boolean&quot;
+          },
+          &quot;requestId&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          }
+        },
+        &quot;required&quot;: [
+          &quot;step&quot;,
+          &quot;role&quot;,
+          &quot;model&quot;,
+          &quot;provider&quot;,
+          &quot;isKfc&quot;
+        ]
+      }
+    },
+    &quot;continuation&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;turn&quot;,
+        &quot;background&quot;,
+        &quot;none&quot;
+      ]
     },
     &quot;time&quot;: {
       &quot;type&quot;: &quot;number&quot;,
@@ -12856,7 +13398,7 @@
     &quot;reason&quot;,
     &quot;time&quot;
   ]
-}</pre></details></div></details></article><article id="event-turn-prompt" class="event-card" data-search="turn.prompt agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">turn.prompt</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+}</pre></details></div></details></article><article id="event-turn-prompt" class="event-card" data-search="turn.prompt agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">turn.prompt</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Variant paths</dt><dd><code>trigger</code></dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="variants"><summary>3 evidenced variants</summary><div class="variant"><code>{&quot;trigger&quot;:&quot;normal&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;trigger&quot;:&quot;notify&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;trigger&quot;:&quot;continue&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div></details><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
     &quot;agentId&quot;: {
@@ -13453,6 +13995,14 @@
     },
     &quot;turnId&quot;: {
       &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;trigger&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;normal&quot;,
+        &quot;notify&quot;,
+        &quot;continue&quot;
+      ]
     }
   },
   &quot;required&quot;: [
@@ -14063,6 +14613,14 @@
     },
     &quot;turnId&quot;: {
       &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;trigger&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;normal&quot;,
+        &quot;notify&quot;,
+        &quot;continue&quot;
+      ]
     },
     &quot;time&quot;: {
       &quot;type&quot;: &quot;number&quot;,
@@ -15308,183 +15866,7 @@
     &quot;origin&quot;,
     &quot;time&quot;
   ]
-}</pre></details></div></details></article><article id="event-turn-step-interrupted" class="event-card" data-search="turn.step.interrupted agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">turn.step.interrupted</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;agentId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;turnId&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;step&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;stepId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;reason&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;message&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    }
-  },
-  &quot;required&quot;: [
-    &quot;agentId&quot;,
-    &quot;turnId&quot;,
-    &quot;step&quot;,
-    &quot;reason&quot;
-  ]
-}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;type&quot;: {
-      &quot;type&quot;: &quot;string&quot;,
-      &quot;enum&quot;: [
-        &quot;turn.step.interrupted&quot;
-      ]
-    },
-    &quot;agentId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;turnId&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;step&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;stepId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;reason&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;message&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;time&quot;: {
-      &quot;type&quot;: &quot;number&quot;,
-      &quot;minimum&quot;: 0
-    }
-  },
-  &quot;required&quot;: [
-    &quot;type&quot;,
-    &quot;agentId&quot;,
-    &quot;turnId&quot;,
-    &quot;step&quot;,
-    &quot;reason&quot;,
-    &quot;time&quot;
-  ]
-}</pre></details></div></details></article><article id="event-turn-step-retrying" class="event-card" data-search="turn.step.retrying agent-local jsonl-record verified-headless wire" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">turn.step.retrying</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>wire</code></a></dd></div><div><dt>Transport</dt><dd>jsonl-record</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;carrier&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;agentId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;turnId&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;step&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;stepId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;failedAttempt&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;nextAttempt&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;maxAttempts&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;delayMs&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;errorName&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;errorMessage&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;statusCode&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    }
-  },
-  &quot;required&quot;: [
-    &quot;agentId&quot;,
-    &quot;turnId&quot;,
-    &quot;step&quot;,
-    &quot;failedAttempt&quot;,
-    &quot;nextAttempt&quot;,
-    &quot;maxAttempts&quot;,
-    &quot;delayMs&quot;,
-    &quot;errorName&quot;,
-    &quot;errorMessage&quot;
-  ]
-}</pre></details><details class="schema"><summary>Carrier schema</summary><pre>{
-  &quot;type&quot;: &quot;object&quot;,
-  &quot;properties&quot;: {
-    &quot;type&quot;: {
-      &quot;type&quot;: &quot;string&quot;,
-      &quot;enum&quot;: [
-        &quot;turn.step.retrying&quot;
-      ]
-    },
-    &quot;agentId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;turnId&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;step&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;stepId&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;failedAttempt&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;nextAttempt&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;maxAttempts&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;delayMs&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;errorName&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;errorMessage&quot;: {
-      &quot;type&quot;: &quot;string&quot;
-    },
-    &quot;statusCode&quot;: {
-      &quot;type&quot;: &quot;number&quot;
-    },
-    &quot;time&quot;: {
-      &quot;type&quot;: &quot;number&quot;,
-      &quot;minimum&quot;: 0
-    }
-  },
-  &quot;required&quot;: [
-    &quot;type&quot;,
-    &quot;agentId&quot;,
-    &quot;turnId&quot;,
-    &quot;step&quot;,
-    &quot;failedAttempt&quot;,
-    &quot;nextAttempt&quot;,
-    &quot;maxAttempts&quot;,
-    &quot;delayMs&quot;,
-    &quot;errorName&quot;,
-    &quot;errorMessage&quot;,
-    &quot;time&quot;
-  ]
-}</pre></details></div></details></article><article id="event-TurnStarted" class="event-card" data-search="turnstarted agent-local command-stdin verified-headless hook-command" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">TurnStarted</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>hook-command</code></a></dd></div><div><dt>Transport</dt><dd>command-stdin</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Variant paths</dt><dd><code>origin_kind</code></dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="variants"><summary>12 evidenced variants</summary><div class="variant"><code>{&quot;origin_kind&quot;:&quot;user&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;skill_activation&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;plugin_command&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;injection&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;shell_command&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;compaction_summary&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;system_trigger&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;task&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;cron_job&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;cron_missed&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;hook_result&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;retry&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div></details><details class="schema"><summary>Payload schema</summary><pre>{
+}</pre></details></div></details></article><article id="event-TurnStarted" class="event-card" data-search="turnstarted agent-local command-stdin verified-headless hook-command" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">TurnStarted</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>hook-command</code></a></dd></div><div><dt>Transport</dt><dd>command-stdin</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Variant paths</dt><dd><code>origin_kind</code></dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="variants"><summary>12 evidenced variants</summary><div class="variant"><code>{&quot;origin_kind&quot;:&quot;user&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;skill_activation&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;plugin_command&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;injection&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;shell_command&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;compaction_summary&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;system_trigger&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;task&quot;}</code><span class="confidence verified-headless">verified-headless</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;cron_job&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;cron_missed&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;hook_result&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div><div class="variant"><code>{&quot;origin_kind&quot;:&quot;retry&quot;}</code><span class="confidence unverified">unverified</span><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div></div></details><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
     &quot;hook_event_name&quot;: {
@@ -15571,7 +15953,6 @@
       &quot;required&quot;: [
         &quot;inputOther&quot;,
         &quot;output&quot;,
-        &quot;inputCacheRead&quot;,
         &quot;inputCacheCreation&quot;
       ]
     },
@@ -15579,7 +15960,8 @@
       &quot;type&quot;: &quot;string&quot;,
       &quot;enum&quot;: [
         &quot;session&quot;,
-        &quot;turn&quot;
+        &quot;turn&quot;,
+        &quot;prediction&quot;
       ]
     }
   },
@@ -15625,7 +16007,6 @@
       &quot;required&quot;: [
         &quot;inputOther&quot;,
         &quot;output&quot;,
-        &quot;inputCacheRead&quot;,
         &quot;inputCacheCreation&quot;
       ]
     },
@@ -15633,7 +16014,8 @@
       &quot;type&quot;: &quot;string&quot;,
       &quot;enum&quot;: [
         &quot;session&quot;,
-        &quot;turn&quot;
+        &quot;turn&quot;,
+        &quot;prediction&quot;
       ]
     },
     &quot;time&quot;: {
@@ -15648,7 +16030,7 @@
     &quot;usage&quot;,
     &quot;time&quot;
   ]
-}</pre></details></div></details></article><article id="event-UserPromptQueued" class="event-card" data-search="userpromptqueued agent-local command-stdin unverified hook-command" data-direction="agent-local" data-confidence="unverified"><details><summary><span class="event-name">UserPromptQueued</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence unverified">unverified</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>hook-command</code></a></dd></div><div><dt>Transport</dt><dd>command-stdin</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
+}</pre></details></div></details></article><article id="event-UserPromptQueued" class="event-card" data-search="userpromptqueued agent-local command-stdin verified-headless hook-command" data-direction="agent-local" data-confidence="verified-headless"><details><summary><span class="event-name">UserPromptQueued</span><span class="event-meta"><span class="direction">agent-local</span><span class="confidence verified-headless">verified-headless</span></span></summary><div class="event-body"><dl><div><dt>Channel</dt><dd><a href="#channels"><code>hook-command</code></a></dd></div><div><dt>Transport</dt><dd>command-stdin</dd></div><div><dt>Trigger</dt><dd>—</dd></div><div><dt>Schema fidelity</dt><dd><code>{&quot;payload&quot;:&quot;structural&quot;,&quot;limitations&quot;:[&quot;The release source projection preserves recursive declared structure but intentionally leaves custom/unknown values unconstrained; runtime-only file schemas describe captured instances.&quot;]}</code></dd></div></dl><div class="evidence-refs"><a class="evidence-ref" href="#claim-kimi-runtime-headless">kimi-runtime-headless</a><a class="evidence-ref" href="#claim-kimi-exact-release-source">kimi-exact-release-source</a></div><details class="schema"><summary>Payload schema</summary><pre>{
   &quot;type&quot;: &quot;object&quot;,
   &quot;properties&quot;: {
     &quot;hook_event_name&quot;: {
@@ -16020,9 +16402,9 @@
     &quot;prompt&quot;,
     &quot;is_steer&quot;
   ]
-}</pre></details></div></details></article></div><p id="empty-events" class="empty" hidden>No events match these filters.</p></section><section id="evidence" class="panel"><div class="section-heading"><div><span class="eyebrow">Provenance</span><h2>Evidence</h2></div><span class="count">v2 · 3 claims</span></div><details open><summary>Immutable source references</summary><div class="table-wrap"><table><thead><tr><th>#</th><th>Relation</th><th>Repository</th><th>Revision</th><th>Details</th></tr></thead><tbody><tr><td>0</td><td>exact-release</td><td>https://github.com/moonshotai/kimi-code</td><td><code>2c73f3f50af4fa7f2540ca0d2e33b07a1408e3a7</code></td><td><pre>{
-  &quot;contract&quot;: &quot;packages/surface/vendors/kimi/references/kimi@2.4.1/source-contract.json&quot;
-}</pre></td></tr></tbody></table></div></details><details open><summary>Digest-pinned records</summary><div class="table-wrap"><table><thead><tr><th>ID</th><th>Kind</th><th>Path</th><th>Digest</th></tr></thead><tbody><tr><td><code>sanitized-captures</code></td><td>capture-set</td><td><code>packages/surface/vendors/kimi/captures/kimi@2.4.1</code></td><td><code>sha256:a930ca027f80d8d5572ea8f6afefed6acea27891dc8ddaddf0a5cf9710c51585</code></td></tr><tr><td><code>binary-probes</code></td><td>probe-set</td><td><code>packages/surface/vendors/kimi/probes/kimi@2.4.1</code></td><td><code>sha256:77c754a7e20509980c9bb6c52abe2df7267b5a63ffdffcd623db911d4ab9dfb7</code></td></tr><tr><td><code>exact-source-reference</code></td><td>reference-snapshot</td><td><code>packages/surface/vendors/kimi/references/kimi@2.4.1</code></td><td><code>sha256:4826095335653e83e5b532d2a7eec9cafbd53f774f2d5a9cc6d82c9d505ade2a</code></td></tr><tr><td><code>agent-surface-model</code></td><td>model-tree</td><td><code>packages/surface/vendors/kimi/model/kimi@2.4.1</code></td><td><code>sha256:32538767ff8cf45f6a30bca6f430d43ab41c590109eeb6d84eca1cb6dcbd63b0</code></td></tr></tbody></table></div></details><details><summary>Claim index</summary><div class="claim-list"><article id="claim-kimi-runtime-headless" class="claim-card"><header><code>kimi-runtime-headless</code><span>runtime-capture</span><span class="confidence verified-headless">verified-headless</span></header><dl><div><dt>Record</dt><dd>sanitized-captures</dd></div><div><dt>Artifact</dt><dd>installed-kimi-2.4.1-linux-x64</dd></div><div><dt>Captured</dt><dd>2026-11-03T19:17:30.683Z</dd></div></dl></article><article id="claim-kimi-binary-probe" class="claim-card"><header><code>kimi-binary-probe</code><span>binary-probe</span><span class="confidence verified-headless">verified-headless</span></header><dl><div><dt>Record</dt><dd>binary-probes</dd></div><div><dt>Artifact</dt><dd>installed-kimi-2.4.1-linux-x64</dd></div><div><dt>Captured</dt><dd>2026-11-03T19:30:14.499Z</dd></div></dl></article><article id="claim-kimi-exact-release-source" class="claim-card"><header><code>kimi-exact-release-source</code><span>exact-source</span><span class="confidence unverified">unverified</span></header><dl><div><dt>Record</dt><dd>exact-source-reference</dd></div><div><dt>Artifact</dt><dd>—</dd></div><div><dt>Captured</dt><dd>—</dd></div></dl><p>Digest-pinned exact release source establishes 67 durable record schemas from the generated manifest, 5 engine-journal/undo records outside it, 20 hook schemas, protocol 1.5, and CLI declarations; it does not promote unforced runtime behavior.</p></article></div></details></section></main><script>
+}</pre></details></div></details></article></div><p id="empty-events" class="empty" hidden>No events match these filters.</p></section><section id="evidence" class="panel"><div class="section-heading"><div><span class="eyebrow">Provenance</span><h2>Evidence</h2></div><span class="count">v2 · 3 claims</span></div><details open><summary>Immutable source references</summary><div class="table-wrap"><table><thead><tr><th>#</th><th>Relation</th><th>Repository</th><th>Revision</th><th>Details</th></tr></thead><tbody><tr><td>0</td><td>exact-release</td><td>https://github.com/moonshotai/kimi-code</td><td><code>1597e9c3553f7e1cebbf534717275237f39da741</code></td><td><pre>{
+  &quot;contract&quot;: &quot;packages/surface/vendors/kimi/references/kimi@2.10.0/source-contract.json&quot;
+}</pre></td></tr></tbody></table></div></details><details open><summary>Digest-pinned records</summary><div class="table-wrap"><table><thead><tr><th>ID</th><th>Kind</th><th>Path</th><th>Digest</th></tr></thead><tbody><tr><td><code>sanitized-captures</code></td><td>capture-set</td><td><code>packages/surface/vendors/kimi/captures/kimi@2.10.0</code></td><td><code>sha256:af837e240d6e328bfe6c9b43dacbfcec6557cfe38252fc8071cf1b8ea484d317</code></td></tr><tr><td><code>binary-probes</code></td><td>probe-set</td><td><code>packages/surface/vendors/kimi/probes/kimi@2.10.0</code></td><td><code>sha256:0a4b261705f4d7afead881ef500fe3001d814ed641f61792d2727b33ce7bf111</code></td></tr><tr><td><code>exact-source-reference</code></td><td>reference-snapshot</td><td><code>packages/surface/vendors/kimi/references/kimi@2.10.0</code></td><td><code>sha256:6f7bc41071dd9180bba0e143473268571d8c03eaadc829374bc5470f197a2198</code></td></tr><tr><td><code>agent-surface-model</code></td><td>model-tree</td><td><code>packages/surface/vendors/kimi/model/kimi@2.10.0</code></td><td><code>sha256:d8b8f283647f2e17ba187e5a005bef82d079222e039e9a1284bfcf3b02c55078</code></td></tr></tbody></table></div></details><details><summary>Claim index</summary><div class="claim-list"><article id="claim-kimi-runtime-headless" class="claim-card"><header><code>kimi-runtime-headless</code><span>runtime-capture</span><span class="confidence verified-headless">verified-headless</span></header><dl><div><dt>Record</dt><dd>sanitized-captures</dd></div><div><dt>Artifact</dt><dd>installed-kimi-2.10.0-linux-x64</dd></div><div><dt>Captured</dt><dd>2026-12-12T19:25:08.637Z</dd></div></dl></article><article id="claim-kimi-binary-probe" class="claim-card"><header><code>kimi-binary-probe</code><span>binary-probe</span><span class="confidence verified-headless">verified-headless</span></header><dl><div><dt>Record</dt><dd>binary-probes</dd></div><div><dt>Artifact</dt><dd>installed-kimi-2.10.0-linux-x64</dd></div><div><dt>Captured</dt><dd>2026-12-12T19:26:59.758Z</dd></div></dl></article><article id="claim-kimi-exact-release-source" class="claim-card"><header><code>kimi-exact-release-source</code><span>exact-source</span><span class="confidence unverified">unverified</span></header><dl><div><dt>Record</dt><dd>exact-source-reference</dd></div><div><dt>Artifact</dt><dd>—</dd></div><div><dt>Captured</dt><dd>—</dd></div></dl><p>Digest-pinned exact release source establishes 68 durable record schemas from the generated manifest, 2 undo records outside it, 20 hook schemas, protocol 1.5, and CLI declarations; it does not promote unforced runtime behavior.</p></article></div></details></section></main><script>
 const root=document.documentElement;let saved;try{saved=localStorage.getItem('surface-theme')}catch{}if(saved)root.dataset.theme=saved;
 document.querySelector('.theme').addEventListener('click',()=>{const dark=root.dataset.theme==='dark'||(!root.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('surface-theme',root.dataset.theme)}catch{}});
 const search=document.querySelector('#event-search'),direction=document.querySelector('#direction-filter'),confidence=document.querySelector('#confidence-filter'),cards=[...document.querySelectorAll('.event-card')],count=document.querySelector('#event-count'),empty=document.querySelector('#empty-events');
