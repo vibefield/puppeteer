@@ -6,6 +6,7 @@ import {
   axisMoney,
   est,
   fitWords,
+  formatWeekday,
   heroCaption,
   modelOf,
   money,
@@ -49,6 +50,13 @@ describe('the spend words', () => {
     expect(axisMoney(0, 10)).toBe('$0');
     expect(axisMoney(20, 10)).toBe('$20');
     expect(axisMoney(0.4, 0.2)).toBe('$0.4');
+  });
+
+  it('says every day of a week as the person’s own language shortens it, on their own clock', () => {
+    for (let hours = 0; hours < 7 * 24; hours += 1) {
+      const t = NOW - hours * HOUR;
+      expect(formatWeekday(t)).toBe(new Date(t).toLocaleDateString(undefined, { weekday: 'short' }));
+    }
   });
 
   it('tells siblings apart by agent, or by the first words of the line under their names (review must-fix 1)', () => {

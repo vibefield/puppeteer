@@ -632,7 +632,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const moves = sceneMoves(scene);
 
   // The tag at the pointed line's head — what it spent in the window by then — the only label on the chart; a row
-  // not yet started shows its start instead. A session the list does not name says its name first.
+  // not yet started shows its start instead. A session no row holds says its name first: its row may be out of sight.
   let tag: { text: string; fill: string; style: CSSProperties } | null = null;
   if (hotLine) {
     const t = startsLater ? hotLine.bornMs : Math.min(tCross ?? tb, endOf(hotLine));

@@ -194,8 +194,13 @@ export function otherRowName({ title = '', project, provider }: SpendLineView): 
   return { name, one: title ? `${name} · ${title}` : name, spoken: name, place: '', task: title, model, run: provider };
 }
 
+/** The weekdays as the person's language shortens them, Sunday first. Made once: a week's list says hundreds. */
+const WEEKDAYS = Array.from({ length: 7 }, (_, day) =>
+  new Date(2023, 0, 1 + day).toLocaleDateString(undefined, { weekday: 'short' }),
+);
+
 /** A week's moment: its day alone where a small stage has no room for more, and its day and the clock. */
-export const formatWeekday = (ms: number): string => new Date(ms).toLocaleDateString(undefined, { weekday: 'short' });
+export const formatWeekday = (ms: number): string => WEEKDAYS[new Date(ms).getDay()]!;
 export const formatDayClock = (ms: number): string => `${formatWeekday(ms)} ${formatClock(ms)}`;
 
 /** A midnight on a week's axis, as the timeline prints one. */
