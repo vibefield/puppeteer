@@ -69,6 +69,7 @@ import { createClaudeSessionSelection, type ClaudeSessionSelection } from './obs
 import { takeClaudeHookSpool, type ClaudeSpooledStart } from './observation/hook-spool.js';
 import { createPromptInjector, type PromptInjector } from './services/prompt.js';
 import { createClaudeContext } from './services/context.js';
+import { claudeSkillsFolder } from './services/extensions.js';
 import { createClaudeModelSwitch } from './services/model-switch.js';
 import { createClaudeSessionMod } from './services/session-mod.js';
 import { createClaudeTurnStop } from './services/turn-stop.js';
@@ -717,7 +718,9 @@ function createClaudeObservation(
     if (measured && window) lastWindows.set(measured, window);
     return window ?? lastWindows.get(measured);
   };
-  const context = createClaudeContext(sessionMod, measuredBy);
+  const context = createClaudeContext(sessionMod, measuredBy, () =>
+    claudeSkillsFolder(claudeConfigRoot(options), options.cwd),
+  );
   bridge.serveSessionMod?.((poll, closed) => sessionMod.answer(poll, closed));
 
   function leaveSessionMod(): void {

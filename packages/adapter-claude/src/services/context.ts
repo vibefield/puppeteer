@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type {
   AgentContextEntry,
   AgentContextPart,
@@ -7,6 +8,7 @@ import type {
 } from '@vibefield/puppeteer-core';
 import { z } from 'zod';
 import type { SessionModContext } from '../launch/session-mod.js';
+import type { ClaudeSkillsFolder } from './extensions.js';
 import type { ClaudeSessionMod } from './session-mod.js';
 
 /**
@@ -115,14 +117,20 @@ const SKILL_SCOPES: Scopes = {
   policySettings: 'managed',
 };
 
-function skillEntries({ skills }: Window, fit: Fit): AgentContextEntry[] {
+/**
+ * Claude Code gives a skill's name and where it is from, and no file. The name is its folder's, but for a skill that
+ * names itself otherwise and for a command's file, and nothing stands at the path given for one of those.
+ */
+function skillEntries({ skills }: Window, fit: Fit, folderOf: ClaudeSkillsFolder): AgentContextEntry[] {
   const sources = new Map<string, AgentContextEntry & { holds: Held[] }>();
-  for (const { name, source, pluginName, tokens } of skills) {
+  for (const { name: full, source, pluginName, tokens } of skills) {
     const scope = pluginName ? 'plugin' : SKILL_SCOPES[source];
     const whose = pluginName ?? scope ?? source;
     const entry = sources.get(whose) ?? { kind: 'skills', name: whose, scope, holds: [] };
     sources.set(whose, entry);
-    entry.holds.push({ name: pluginName ? name.replace(`${pluginName}:`, '') : name, tokens: fit(tokens) });
+    const name = pluginName ? full.replace(`${pluginName}:`, '') : full;
+    const folder = folderOf(source, pluginName);
+    entry.holds.push({ name, tokens: fit(tokens), path: folder && join(folder, name, 'SKILL.md') });
   }
   return [...sources.values()].map((entry) => ({ ...entry, tokens: sum(entry.holds) }));
 }
@@ -168,7 +176,12 @@ function messageRows({ messageBreakdown: by }: Window, left: number): Record<str
   return { ...Object.fromEntries(rows), overhead };
 }
 
-function fold(window: Window, usedTokens: number, windowTokens: number): AgentContextReading {
+function fold(
+  window: Window,
+  usedTokens: number,
+  windowTokens: number,
+  skillsFolder: ClaudeSkillsFolder,
+): AgentContextReading {
   const row = (id: string) => window.categories.find((category) => category.id === id)?.tokens ?? 0;
   const estimates = {
     system: row('system_tools') + row('system_prompt') + row('custom_agents'),
@@ -186,7 +199,7 @@ function fold(window: Window, usedTokens: number, windowTokens: number): AgentCo
       subagents: fit(row('custom_agents')),
     }),
     { id: 'mcp', tokens: fit(estimates.mcp), entries: serverEntries(window, fit) },
-    { id: 'skills', tokens: fit(estimates.skills), entries: skillEntries(window, fit) },
+    { id: 'skills', tokens: fit(estimates.skills), entries: skillEntries(window, fit, skillsFolder) },
     {
       id: 'instructions',
       tokens: fit(estimates.instructions),
@@ -214,6 +227,7 @@ function unavailable(reason: string): AgentContextReceipt {
 export function createClaudeContext(
   mod: Pick<ClaudeSessionMod, 'ask'>,
   measuredBy: () => number | undefined,
+  skillsFolder: () => Promise<ClaudeSkillsFolder>,
 ): AgentContextService {
   return {
     async read() {
@@ -227,7 +241,7 @@ export function createClaudeContext(
       if (windowTokens === undefined) {
         return unavailable('Claude Code has not settled on a window for this conversation yet');
       }
-      return { status: 'read', reading: fold(window.data, tokens, windowTokens) };
+      return { status: 'read', reading: fold(window.data, tokens, windowTokens, await skillsFolder()) };
     },
   };
 }

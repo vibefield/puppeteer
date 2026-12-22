@@ -413,6 +413,30 @@ function userInstalls(installed: Json | undefined): Map<string, Json> {
   return found;
 }
 
+/** The folder that holds a skill's own, by what Claude Code says of the skill: its source, and its plugin. */
+export type ClaudeSkillsFolder = (source: string, plugin?: string) => string | undefined;
+
+/**
+ * Where a session has its skills from. Undefined for Claude Code's own and the account's, and for a plugin that no one
+ * folder can be told for: it is loaded for the session alone, or installed here more than once.
+ */
+export async function claudeSkillsFolder(configRoot: string, cwd: string): Promise<ClaudeSkillsFolder> {
+  const list = join(configRoot, 'plugins', 'installed_plugins.json');
+  const installed = await readJson(list, MAX_MANIFEST_BYTES * 8).catch(() => undefined);
+  const plugins = Object.entries(rec(installed?.plugins) ?? {});
+  return (source, plugin) => {
+    if (source === 'userSettings') return join(configRoot, 'skills');
+    if (source === 'projectSettings') return join(cwd, '.claude', 'skills');
+    if (source !== 'plugin') return undefined;
+    const folders = plugins
+      .filter(([id]) => id.startsWith(`${plugin}@`))
+      .flatMap(([, installs]) => (Array.isArray(installs) ? installs.map(rec) : []))
+      .filter((install) => install?.projectPath === undefined || install.projectPath === cwd)
+      .flatMap((install) => text(install?.installPath) ?? []);
+    return new Set(folders).size === 1 ? join(folders[0]!, 'skills') : undefined;
+  };
+}
+
 /** Claude Code's own marketplace, which it adds itself the first time it starts in a root. */
 const OFFICIAL_MARKETPLACE = 'claude-plugins-official';
 const OFFICIAL_REPOSITORY = 'anthropics/claude-plugins-official';

@@ -5,8 +5,16 @@ import { FakeClaudeSession } from '../test-support/claude-mod.js';
 import { createClaudeContext } from './context.js';
 import type { SessionModReply } from './session-mod.js';
 
+/** Where a session has its skills from, by what Claude Code says of one. */
+const skillsFolder = async () => (source: string, plugin?: string) =>
+  ({
+    userSettings: '/home/person/.claude/skills',
+    projectSettings: '/work/project/.claude/skills',
+    plugin: `/plugins/${plugin}/skills`,
+  })[source];
+
 const read = (reply: SessionModReply, window: number | undefined = 400_000) =>
-  createClaudeContext({ ask: () => Promise.resolve(reply) }, () => window).read();
+  createClaudeContext({ ask: () => Promise.resolve(reply) }, () => window, skillsFolder).read();
 
 /** What the mod says of the recorded session, with what a test changes in it. */
 function said(change: Partial<SessionModContext> = {}): SessionModContext {
@@ -105,13 +113,19 @@ describe('what a Claude window holds', () => {
             id: 'skills',
             tokens: 2_206,
             entries: [
-              { kind: 'skills', name: 'user', scope: 'user', tokens: 19, holds: [{ name: 'my-own', tokens: 19 }] },
+              {
+                kind: 'skills',
+                name: 'user',
+                scope: 'user',
+                tokens: 19,
+                holds: [{ name: 'my-own', tokens: 19, path: '/home/person/.claude/skills/my-own/SKILL.md' }],
+              },
               {
                 kind: 'skills',
                 name: 'project',
                 scope: 'project',
                 tokens: 13,
-                holds: [{ name: 'of-project', tokens: 13 }],
+                holds: [{ name: 'of-project', tokens: 13, path: '/work/project/.claude/skills/of-project/SKILL.md' }],
               },
               {
                 kind: 'skills',
@@ -119,8 +133,8 @@ describe('what a Claude window holds', () => {
                 scope: 'plugin',
                 tokens: 27,
                 holds: [
-                  { name: 'hammer', tokens: 15 },
-                  { name: 'saw', tokens: 12 },
+                  { name: 'hammer', tokens: 15, path: '/plugins/toolbox/skills/hammer/SKILL.md' },
+                  { name: 'saw', tokens: 12, path: '/plugins/toolbox/skills/saw/SKILL.md' },
                 ],
               },
               { kind: 'skills', name: 'agent', scope: 'agent', tokens: 2_147, holds: expect.any(Array) },
@@ -175,6 +189,7 @@ describe('what a Claude window holds', () => {
     const unknown = createClaudeContext(
       { ask: () => Promise.resolve({ took: true, context: resumed }) },
       () => undefined,
+      skillsFolder,
     );
     await expect(unknown.read()).resolves.toEqual({
       status: 'unavailable',
@@ -290,7 +305,7 @@ describe('the names in a Claude window', () => {
     expect(receipt.status === 'read' && receipt.reading.parts[1]!.entries).toEqual([linear]);
   });
 
-  it('puts skills with their plugin, or with whose they are, and says whose a file is', async () => {
+  it('puts skills with their plugin, or with whose they are, names their file where its folder is known, and says whose a file is', async () => {
     const skill = (name: string, source: string, pluginName?: string) => ({ name, source, pluginName, tokens: 5 });
     const skills = await partOf('skills', {
       skills: [
@@ -307,6 +322,8 @@ describe('the names in a Claude window', () => {
       ['office', 'plugin', ['deck']],
       ['mcp', undefined, ['served']],
     ]);
+    const paths = skills.entries.flatMap(({ holds }) => holds!.map(({ path }) => path));
+    expect(paths).toEqual([undefined, '/home/person/.claude/skills/mine/SKILL.md', undefined, undefined, undefined]);
     const file = (type: string) => ({ path: `/${type}.md`, type, tokens: 5 });
     const files = await partOf('instructions', { memoryFiles: [file('Managed'), file('AutoMem'), file('Newer')] });
     expect(files.entries.map(({ name, scope }) => [name, scope])).toEqual([

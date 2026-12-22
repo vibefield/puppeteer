@@ -234,7 +234,7 @@ describe('the model switch of a session', () => {
 
 describe('what the window of a session holds', () => {
   it('is read from Claude Code by its mod while the mod is heard, with a draft in the prompt and in a turn', async () => {
-    const { session, prepared, automations } = await launch();
+    const { session, prepared, automations, configDir } = await launch();
     expect(session.services.context).toBeUndefined();
     const claude = await run(prepared);
     claude.status = 'busy';
@@ -242,6 +242,12 @@ describe('what the window of a session holds', () => {
     await offered(session);
     const receipt = await session.services.context!.read();
     expect(receipt).toMatchObject({ status: 'read', reading: { usedTokens: 25_038, windowTokens: 400_000 } });
+    // A skill's file is under the config folder and the project of this launch.
+    const skills = receipt.status === 'read' ? receipt.reading.parts[2]!.entries : [];
+    expect(skills.slice(0, 2).map(({ holds }) => holds![0]!.path)).toEqual([
+      join(configDir, 'skills', 'my-own', 'SKILL.md'),
+      join('/tmp', '.claude', 'skills', 'of-project', 'SKILL.md'),
+    ]);
     expect(claude.fills).toEqual([]);
     expect(automations).toEqual([]);
 
