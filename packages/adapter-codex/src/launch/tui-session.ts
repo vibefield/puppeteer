@@ -290,6 +290,8 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
   const startedAtMs = Date.now();
   const server = spawnAppServer({
     executable,
+    // A `/new` typed in the TUI works in the server's own folder (2026-12-22).
+    cwd: opts.cwd,
     ...(opts.appServerTransport ? { transport: opts.appServerTransport } : {}),
     ...(helperEnvironment
       ? { env: helperEnvironment, inheritEnvironment: false }

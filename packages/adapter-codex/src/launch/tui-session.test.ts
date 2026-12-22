@@ -630,8 +630,10 @@ describe('Codex TUI preparation', () => {
     // A carried variadic follows the address, and the prompt follows `--`: neither can be swallowed.
     expect(args.findIndex((argument) => argument.startsWith('--image'))).toBeGreaterThan(args.indexOf('--remote') + 1);
     expect(args.slice(-2)).toEqual(['--', '-v is broken']);
+    // the server runs where the person does: a `/new` names no folder and works in the server's own
     expect(fakes.spawnServer).toHaveBeenCalledWith({
       executable: '/opt/codex',
+      cwd: '/work/repo',
       args: ['--config=web_search=live', '--disable=goals'],
     });
     await prepared.dispose();
@@ -662,7 +664,7 @@ describe('Codex TUI preparation', () => {
       'unix:///tmp/codex-tap.sock',
       '--no-alt-screen',
     ]);
-    expect(fakes.spawnServer).toHaveBeenCalledWith({ executable: '/opt/codex' });
+    expect(fakes.spawnServer).toHaveBeenCalledWith({ executable: '/opt/codex', cwd: '/work/repo' });
     await prepared.dispose();
   });
 
@@ -678,6 +680,7 @@ describe('Codex TUI preparation', () => {
     expect(helperEnvironment).toHaveBeenCalledWith({ CODEX_HOME: '/profiles/work' });
     expect(fakes.spawnServer).toHaveBeenCalledWith({
       executable: '/opt/codex',
+      cwd: '/work/repo',
       env: { PATH: '/agent/bin', CODEX_HOME: '/profiles/work' },
       inheritEnvironment: false,
     });

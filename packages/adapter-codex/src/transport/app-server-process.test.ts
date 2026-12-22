@@ -141,6 +141,7 @@ describe('spawnAppServer process contract', () => {
     const server = spawnAppServer({
       executable: 'codex-test.exe',
       transport: 'websocket',
+      cwd: 'C:\\work',
       env: { CODEX_HOME: 'C:\\isolated-codex' },
     });
 
@@ -150,6 +151,7 @@ describe('spawnAppServer process contract', () => {
       ['app-server', '--listen', 'ws://127.0.0.1:0'],
       expect.objectContaining({
         stdio: ['ignore', 'ignore', 'pipe'],
+        cwd: 'C:\\work',
         env: expect.objectContaining({ CODEX_HOME: 'C:\\isolated-codex' }),
       }),
     );

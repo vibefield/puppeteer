@@ -53,6 +53,11 @@ export interface SpawnAppServerOptions {
   /** Optional explicit UDS path; valid only with the Unix transport. */
   socketPath?: string;
   /**
+   * The folder the server runs in, and the one a thread works in when its start names none. Codex's TUI names none for
+   * a `/new` on a remote server. Defaults to this process's own.
+   */
+  cwd?: string;
+  /**
    * Extra environment for the app-server child, merged over this process's own.
    *
    * This child is private to the recipe — a caller has no other way to reach
@@ -93,6 +98,7 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
     ['app-server', ...(opts.args ?? []), '--listen', requestedAddress],
     {
       stdio: ['ignore', 'ignore', 'pipe'],
+      ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }),
       ...(opts.inheritEnvironment === false
         ? { env: { ...opts.env } }
         : opts.env
