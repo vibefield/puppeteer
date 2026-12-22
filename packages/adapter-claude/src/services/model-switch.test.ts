@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentModelSwitchReceipt, AgentModelSwitchRequest } from '@vibefield/puppeteer-core';
 import type { SessionModAnswer, SessionModOutcome } from '../launch/session-mod.js';
+import { CLAUDE_MODEL_SWITCH_SHOWN_MS, createClaudeModelSwitch } from './model-switch.js';
 import {
-  CLAUDE_MODEL_SWITCH_ANSWER_MS,
-  CLAUDE_MODEL_SWITCH_HOLD_MS,
-  CLAUDE_MODEL_SWITCH_LAPSE_MS,
-  CLAUDE_MODEL_SWITCH_SHOWN_MS,
-  createClaudeModelSwitch,
-} from './model-switch.js';
+  CLAUDE_SESSION_MOD_ANSWER_MS,
+  CLAUDE_SESSION_MOD_HOLD_MS,
+  CLAUDE_SESSION_MOD_LAPSE_MS,
+  createClaudeSessionMod,
+} from './session-mod.js';
 
 const model = (modelId: string): AgentModelSwitchRequest => ({ kind: 'model', modelId });
 const effort = (value: string): AgentModelSwitchRequest => ({ kind: 'control', controlId: 'effort', value });
@@ -17,12 +17,15 @@ function claude() {
   let blocked: string | undefined;
   let nonces = 0;
   const offered: boolean[] = [];
-  const modelSwitch = createClaudeModelSwitch({
-    blocked: () => blocked,
-    onOfferChange: () => offered.push(modelSwitch.service() !== undefined),
-  });
+  const mod = createClaudeSessionMod({ onHeardChange: () => offered.push(modelSwitch.service() !== undefined) });
+  const modelSwitch = createClaudeModelSwitch({ mod, blocked: () => blocked });
   return {
+    mod,
     modelSwitch,
+    dispose: () => {
+      mod.dispose();
+      modelSwitch.dispose();
+    },
     /** Whether the switch was offered, each time it was said to have changed. */
     offered,
     block: (reason: string | undefined) => (blocked = reason),
@@ -33,7 +36,7 @@ function claude() {
       nonces += 1;
       const nonce = `nonce-${nonces}`;
       const connection = new AbortController();
-      const answer = modelSwitch.answer(
+      const answer = mod.answer(
         { session_id: 'session', nonce, ...(outcome === undefined ? {} : { outcome }) },
         connection.signal,
       );
@@ -74,7 +77,7 @@ describe('createClaudeModelSwitch', () => {
     const first = poll();
     first.close();
     const receipt = submit(model('opus'));
-    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_ANSWER_MS - 100);
+    await vi.advanceTimersByTimeAsync(CLAUDE_SESSION_MOD_ANSWER_MS - 100);
     const second = poll();
     await expect(second.answer).resolves.toEqual({ ask: { model: 'opus' } });
     poll({ nonce: second.nonce, took: true });
@@ -142,10 +145,10 @@ describe('createClaudeModelSwitch', () => {
     const { submit, poll } = claude();
     poll().close();
     const receipt = submit(model('opus'));
-    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_ANSWER_MS);
+    await vi.advanceTimersByTimeAsync(CLAUDE_SESSION_MOD_ANSWER_MS);
     await expect(receipt).resolves.toEqual({
       status: 'rejected',
-      reason: 'Claude Code is not listening for a change now',
+      reason: 'Claude Code is not listening now',
     });
     const late = poll();
     await vi.advanceTimersByTimeAsync(1_000);
@@ -156,7 +159,7 @@ describe('createClaudeModelSwitch', () => {
     const { submit, poll } = claude();
     const open = poll();
     const receipt = submit(model('opus'));
-    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_ANSWER_MS);
+    await vi.advanceTimersByTimeAsync(CLAUDE_SESSION_MOD_ANSWER_MS);
     await expect(receipt).resolves.toEqual({
       status: 'rejected',
       reason: 'Claude Code did not answer in time, and may still make the change',
@@ -221,13 +224,13 @@ describe('createClaudeModelSwitch', () => {
   it('holds a request, ends it empty, and stops offering once the mod has not come back', async () => {
     const { modelSwitch, offered, poll } = claude();
     const open = poll();
-    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_HOLD_MS - 1);
+    await vi.advanceTimersByTimeAsync(CLAUDE_SESSION_MOD_HOLD_MS - 1);
     expect(open.answered()).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
     expect(open.answered()).toEqual({});
-    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_LAPSE_MS - 1);
+    await vi.advanceTimersByTimeAsync(CLAUDE_SESSION_MOD_LAPSE_MS - 1);
     poll().close();
-    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_LAPSE_MS - 1);
+    await vi.advanceTimersByTimeAsync(CLAUDE_SESSION_MOD_LAPSE_MS - 1);
     expect(offered).toEqual([true]);
     await vi.advanceTimersByTimeAsync(1);
     expect(modelSwitch.service()).toBeUndefined();
@@ -247,19 +250,19 @@ describe('createClaudeModelSwitch', () => {
   });
 
   it('answers what is not a request of the mod with nothing, and offers nothing for it', async () => {
-    const { modelSwitch, offered } = claude();
+    const { mod, offered } = claude();
     const { signal } = new AbortController();
     for (const nonce of [undefined, 7, '', 'two\nlines', 'x'.repeat(129)])
-      await expect(modelSwitch.answer({ session_id: 'session', nonce }, signal)).resolves.toEqual({});
-    await expect(modelSwitch.answer({ nonce: 'gone' }, AbortSignal.abort())).resolves.toEqual({});
+      await expect(mod.answer({ session_id: 'session', nonce }, signal)).resolves.toEqual({});
+    await expect(mod.answer({ nonce: 'gone' }, AbortSignal.abort())).resolves.toEqual({});
     expect(offered).toEqual([]);
   });
 
   it('ends whatever is open when the binding goes, offers nothing more, and leaves no timer', async () => {
-    const { modelSwitch, offered, poll } = claude();
+    const { modelSwitch, offered, poll, dispose } = claude();
     const held = poll();
     const unasked = modelSwitch.service()!;
-    modelSwitch.dispose();
+    dispose();
     await expect(held.answer).resolves.toEqual({});
     expect(modelSwitch.service()).toBeUndefined();
     const gone = { status: 'rejected', reason: 'the agent binding is disposed', retryable: false };
@@ -275,7 +278,7 @@ describe('createClaudeModelSwitch', () => {
       await open.answer;
       if (request.kind === 'control') other.poll({ nonce: open.nonce, took: true });
       await vi.advanceTimersByTimeAsync(0);
-      other.modelSwitch.dispose();
+      other.dispose();
       await expect(waiting).resolves.toEqual(gone);
       expect(vi.getTimerCount()).toBe(0);
     }

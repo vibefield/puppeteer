@@ -69,6 +69,7 @@ import { createClaudeSessionSelection, type ClaudeSessionSelection } from './obs
 import { takeClaudeHookSpool, type ClaudeSpooledStart } from './observation/hook-spool.js';
 import { createPromptInjector, type PromptInjector } from './services/prompt.js';
 import { createClaudeModelSwitch } from './services/model-switch.js';
+import { createClaudeSessionMod } from './services/session-mod.js';
 import { createClaudeTurnStop } from './services/turn-stop.js';
 import type { ClaudeAccountUsageSink } from './services/account-usage.js';
 import { claudeContextWindowEvent, claudeEnvironmentEvents } from './observation/status-channel.js';
@@ -676,7 +677,7 @@ function createClaudeObservation(
   }
 
   /**
-   * The model switch comes and goes with its mod, and a host reads the offer again when the run's monitor moves: so
+   * The model switch comes and goes with the mod, and a host reads the offer again when the run's monitor moves: so
    * what this session can say of itself is said again, unchanged.
    */
   function announceModelSwitch(): void {
@@ -686,8 +687,10 @@ function createClaudeObservation(
     emitMonitorBatch(capabilitiesBatch);
   }
 
-  // For every session, launched or attached: the offer stands only while a mod is heard, so one without it has none.
+  // For every session, launched or attached: what goes through the mod stands only while one is heard.
+  const sessionMod = createClaudeSessionMod({ onHeardChange: announceModelSwitch });
   const modelSwitch = createClaudeModelSwitch({
+    mod: sessionMod,
     blocked: () =>
       injector.isActive()
         ? 'a prompt injection is active'
@@ -696,9 +699,13 @@ function createClaudeObservation(
           : pendingQuestionIds.size > 0
             ? 'native question dialog pending'
             : undefined,
-    onOfferChange: announceModelSwitch,
   });
-  bridge.serveSessionMod?.((poll, closed) => modelSwitch.answer(poll, closed));
+  bridge.serveSessionMod?.((poll, closed) => sessionMod.answer(poll, closed));
+
+  function leaveSessionMod(): void {
+    sessionMod.dispose();
+    modelSwitch.dispose();
+  }
 
   function apply(event: AgentEvent, meta: ClaudeEventPublication): void {
     // Settled request usage belongs exclusively to authenticated API telemetry.
@@ -802,7 +809,7 @@ function createClaudeObservation(
     const observedAt = new Date().toISOString();
     hookRailAvailable = false;
     hookRailUnavailableReason = reason;
-    modelSwitch.dispose();
+    leaveSessionMod();
     observation = semanticHandle ? 'native-log' : 'terminal-only';
     capabilitiesBatch = monitorEvidence.hookRailUnavailableBatch(observedAt, reason, capabilitiesBatch.capabilities);
     emitMonitorBatch(capabilitiesBatch);
@@ -1381,7 +1388,7 @@ function createClaudeObservation(
     if (disposed) return;
     disposed = true;
     // Its open request is answered first, so a releasing bridge has nothing to wait out.
-    modelSwitch.dispose();
+    leaveSessionMod();
     events.close();
     const attached = await semanticAttachment?.catch(() => undefined);
     await attached?.dispose();
