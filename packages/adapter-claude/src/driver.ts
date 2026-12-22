@@ -652,7 +652,7 @@ function createClaudeObservation(
   const observedOtelModels = new Map<string, string>();
 
   // For every session, launched or attached: what goes through the mod does so only while one is heard.
-  const sessionMod = createClaudeSessionMod({ onHeardChange: announceModelSwitch });
+  const sessionMod = createClaudeSessionMod({ onChange: announceModelSwitch });
 
   const injector: PromptInjector = createPromptInjector({
     mod: sessionMod,
@@ -702,8 +702,8 @@ function createClaudeObservation(
   }
 
   /**
-   * The model switch comes and goes with the mod, and a host reads the offer again when the run's monitor moves: so
-   * what this session can say of itself is said again, unchanged.
+   * The model switch comes and goes with the mod, and says whether Ultracode is on. A host reads the offer again when
+   * the run's monitor moves: so what this session can say of itself is said again, unchanged.
    */
   function announceModelSwitch(): void {
     if (disposed || !hookRailAvailable) return;

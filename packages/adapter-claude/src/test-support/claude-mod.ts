@@ -6,6 +6,12 @@ import recorded from './claude-context-2.1.354.json' with { type: 'json' };
 type Register = typeof register;
 type Hook = ($: ClaudeMod, event: object, next: (event: object) => Promise<unknown>) => unknown;
 
+/** What `/effort ultracode on` and `off` print (2.1.346 to 2.1.355). */
+export const ULTRACODE_PRINTS = {
+  on: 'Ultracode on (this session only): dynamic workflows on every task. Effort stays medium.',
+  off: 'Ultracode off. Effort stays medium.',
+} as const;
+
 export interface FakeClaudeSessionOptions {
   env?: Readonly<Record<string, string | undefined>>;
   fetch: ClaudeMod['http']['fetch'];
@@ -36,6 +42,11 @@ export class FakeClaudeSession {
   usage: Awaited<ReturnType<ClaudeMod['session']['usage']>> = recorded.usage;
   /** Its MCP servers, from the same session. Undefined is a Claude Code that does not let a mod read them. */
   servers: SessionModContext['servers'] = recorded.servers;
+  /** What its settings say, and whether dynamic workflows are on: a Claude Code without them has no such row. */
+  settings: { ultracode?: boolean } = {};
+  workflows: boolean | undefined = true;
+  /** What it prints instead when it is asked to turn Ultracode on or off; null is a Claude Code that prints nothing. */
+  ultracodeRefusal: string | null | undefined;
   readonly $: ClaudeMod;
   private readonly hooks: Array<{ event: string; match: string; hook: Hook }> = [];
 
@@ -56,7 +67,13 @@ export class FakeClaudeSession {
             ? Promise.reject(new Error('this mod may not read it'))
             : Promise.resolve({ value: this.servers, version: 1 }),
       },
+      settings: { read: ({ key }) => Promise.resolve(this.settings[key]) },
       config: {
+        list: () =>
+          Promise.resolve([
+            { key: 'model', value: 'opus' },
+            ...(this.workflows === undefined ? [] : [{ key: 'workflows', value: this.workflows }]),
+          ]),
         set: ({ key, value }) => {
           if (key !== 'model') return Promise.resolve({ deny: `no setting ${key}` });
           if (this.refusal !== undefined) return Promise.resolve({ deny: this.refusal });
@@ -69,7 +86,13 @@ export class FakeClaudeSession {
           if (command !== 'effort') return Promise.reject(new Error(`no command ${command}`));
           if (this.refusal !== undefined) return Promise.reject(new Error(this.refusal));
           this.did.push({ effort: args });
-          return Promise.resolve();
+          const [, turned] = /^ultracode (on|off)$/.exec(args) ?? [];
+          if (turned !== undefined && this.ultracodeRefusal !== null) {
+            const text = this.ultracodeRefusal ?? ULTRACODE_PRINTS[turned as 'on' | 'off'];
+            options.after(10, () => this.print(text));
+          }
+          // The same answer whether or not it did it.
+          return Promise.resolve({});
         },
       },
       prompt: {
@@ -115,6 +138,34 @@ export class FakeClaudeSession {
   async clear(): Promise<void> {
     this.prompt = { text: '', cursor: 0 };
     await this.raise('prompt.change', { origin: { kind: 'clear' } }, { ...this.prompt, origin: { kind: 'clear' } });
+  }
+
+  /** The person runs `/effort`: idle, it prints something; in a turn it prints nothing into the conversation. */
+  async effort(args: string, text?: string): Promise<void> {
+    await this.raise('command.run', { command: 'effort' }, { command: 'effort', args, origin: { kind: 'composer' } });
+    if (text !== undefined) await this.print(text);
+  }
+
+  /** What a command leaves in the conversation: a caveat for the model, the command, and what it printed. */
+  async print(text: string): Promise<void> {
+    await this.row('<local-command-caveat>The command below was run directly in Claude Code.</local-command-caveat>');
+    await this.row('<command-name>/effort</command-name>');
+    await this.row(`<local-command-stdout>${text}</local-command-stdout>`);
+  }
+
+  async row(text: string): Promise<void> {
+    const message = { type: 'user', role: 'user', content: [{ type: 'text', text }] };
+    await this.raise('session.append', { door: 'command' }, { door: 'command', message });
+  }
+
+  /** The note Claude Code gives the model, or a subagent, with the first message after Ultracode was turned. */
+  async note(turned: 'on' | 'off', agentId?: string): Promise<void> {
+    const message = { type: 'attachment', name: turned === 'on' ? 'ultra_effort_enter' : 'ultra_effort_exit' };
+    await this.raise(
+      'session.append',
+      { door: 'attachment', message: { name: ['ultra_effort_enter', 'ultra_effort_exit'] } },
+      { door: 'attachment', message, agentId },
+    );
   }
 
   /** Draw the line below the prompt, where Claude Code says whether it is in shell mode. */

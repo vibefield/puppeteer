@@ -10,6 +10,9 @@
  * again, caret and all: it is then sent, and must be what was typed. In the same moments, for a command, after a Stop,
  * and when the host goes in the middle of it. What could not be put back is not moved, and the message is refused.
  *
+ * Ultracode is turned on and off beside the prompt in the same moments, and what the session says of it is what the
+ * model is told: as the launch began with it, and whoever turned it since.
+ *
  * What its window holds is read beside the prompt too: idle, in a turn, after a `/clear` and after a compaction. No
  * request is made by it, nothing is written to the transcript, and it is of the window the status line's percent is of.
  * Both stand as they were after a Stop and a Resume.
@@ -62,7 +65,11 @@ interface MessagesRequest {
 }
 
 /** One isolated Claude Code, launched through the adapter, and the person at its terminal. */
-async function startLane(context: TestContext, executable: string) {
+async function startLane(
+  context: TestContext,
+  executable: string,
+  start: Pick<CreateClaudeSessionOptions, 'model' | 'ultracode'> = { model: CLAUDE_LIVE_MODEL },
+) {
   const root = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), 'puppeteer-claude-switch-')));
   const configDir = join(root, 'claude-config');
   const cwd = join(root, 'workspace');
@@ -88,9 +95,9 @@ async function startLane(context: TestContext, executable: string) {
     instead = undefined;
     return taken?.() ?? host.automateTerminal(id, operation);
   };
-  const open = (start: Pick<CreateClaudeSessionOptions, 'model' | 'resume'>) =>
+  const open = (options: Pick<CreateClaudeSessionOptions, 'model' | 'ultracode' | 'resume'>) =>
     createClaudeSession({
-      ...start,
+      ...options,
       cwd,
       executable,
       env: environment,
@@ -109,7 +116,7 @@ async function startLane(context: TestContext, executable: string) {
         automate,
       },
     });
-  const session = await open({ model: CLAUDE_LIVE_MODEL });
+  const session = await open(start);
   const { sessionId } = session;
   let { runtimeSessionId } = session;
   const { envelopes, dispose: stopReading } = projectAgentEvents(session);
@@ -204,7 +211,8 @@ async function requestOf(lane: Lane, words: string, run: () => Promise<unknown>)
   await waitFor(() => lane.conversation().length > before, `the request ${words} makes`);
   const request = lane.conversation()[before]!;
   const { content } = request.messages.filter(({ role }) => role === 'user').at(-1)!;
-  const said = typeof content === 'string' ? [content] : content.map(({ text }) => text);
+  // A line end follows them where Claude Code puts words of its own behind, as with the first after Ultracode is on.
+  const said = typeof content === 'string' ? [content] : content.map(({ text }) => text?.trimEnd());
   expect(said).toContain(words);
   return { model: request.model, effort: request.output_config?.effort };
 }
@@ -220,6 +228,7 @@ const message = (lane: Lane, session: ClaudeSession, text: string) =>
 
 const model = (modelId: string): AgentModelSwitchRequest => ({ kind: 'model', modelId });
 const effort = (value: string): AgentModelSwitchRequest => ({ kind: 'control', controlId: 'effort', value });
+const ultracode = (value: string): AgentModelSwitchRequest => ({ kind: 'control', controlId: 'ultracode', value });
 const sent = { status: 'sent' };
 
 /** What a session's status line has said of its window. */
@@ -246,8 +255,12 @@ describe.runIf(live)('Claude model switch beside the prompt of a real session (l
       await waitFor(() => turns() === 1, 'the first turn');
       expect(lane.conversation()[0]).toMatchObject({ model: CLAUDE_LIVE_MODEL });
 
-      // Idle: the model, then its effort, which the live model of this lane has none of.
+      // Idle: the model, then its effort. The live model of this lane has none, and no Ultracode.
       await lane.type('half-written-while-idle');
+      await expect(ask(lane, session, ultracode('on'))).resolves.toEqual({
+        status: 'rejected',
+        reason: `Ultracode isn't available on ${CLAUDE_LIVE_MODEL}`,
+      });
       await expect(ask(lane, session, model('opus'))).resolves.toEqual(sent);
       await expect(ask(lane, session, effort('low'))).resolves.toEqual(sent);
       const opus = await send(lane, 'half-written-while-idle');
@@ -317,6 +330,82 @@ describe.runIf(live)('Claude model switch beside the prompt of a real session (l
     },
     120_000,
   );
+});
+
+describe.runIf(live)('Ultracode of a real Claude session (live)', () => {
+  it('is what the session says of it, whoever turned it, idle, in a turn, and after a /clear', async (context) => {
+    const lane = await startLane(context, requireClaudeLiveExecutable(), { model: 'opus', ultracode: true });
+    let { session, envelopes }: Pick<Lane, 'session' | 'envelopes'> = lane;
+    let attached: ClaudeSession | undefined;
+    const now = () => session.services.modelSwitch?.offer.now?.mode;
+    const says = (mode: string | undefined) => waitFor(() => now() === mode, `Ultracode ${mode ?? 'not known'}`, 5_000);
+    const turns = () => envelopes.filter(({ event }) => event.type === 'turn:completed').length;
+    /** Send what was half written: it goes out alone, and the last note the model has with it is what is said here. */
+    const say = async (words: string, mode: string) => {
+      const [before, done] = [lane.conversation().length, turns()];
+      await send(lane, words);
+      await waitFor(() => turns() > done, `the turn of ${words}`);
+      const notes = JSON.stringify(lane.conversation()[before]!.messages).match(/Ultracode is (?:on|off)/g);
+      expect(notes?.at(-1), words).toBe(`Ultracode is ${mode}`);
+      await delay(1_000);
+      expect(now(), words).toBe(mode);
+    };
+    try {
+      // As the launch began.
+      await waitFor(() => session.services.modelSwitch !== undefined, 'the offer', 15_000);
+      expect(session.services.modelSwitch!.offer.controls).toEqual(['effort', 'mode']);
+      expect(now()).toBe('on');
+      const first = `half-written-${CLAUDE_LIVE_RESPONSE_MARKER}`;
+      await lane.type(first);
+      await say(first, 'on');
+
+      await lane.type('half-written-while-idle');
+      await expect(ask(lane, session, ultracode('off'))).resolves.toEqual(sent);
+      expect(now()).toBe('off');
+      await say('half-written-while-idle', 'off');
+      await lane.press('/effort ultracode on\r');
+      await says('on');
+
+      // In a turn it is refused. What the person does there themselves is not known before the next message.
+      const release = lane.provider.holdTurns();
+      const done = turns();
+      await lane.type('a-turn-that-takes-long');
+      await send(lane, 'a-turn-that-takes-long');
+      await expect(ask(lane, session, ultracode('off'))).resolves.toEqual({ status: 'rejected', reason: 'working' });
+      expect(now()).toBe('on');
+      await lane.press('/effort ultracode off\r');
+      await says(undefined);
+      release();
+      await waitFor(() => turns() > done, 'the end of the long turn');
+      await lane.type('half-written-after-the-turn');
+      await say('half-written-after-the-turn', 'off');
+
+      // The mod tells the next host, though the launch had begun with it on.
+      await session.dispose({ release: true });
+      session = attached = await lane.attach();
+      ({ envelopes } = projectAgentEvents(attached));
+      await says('off');
+
+      for (const [command, stood, mode] of [
+        ['/clear', 'off', 'on'],
+        ['/compact', 'on', 'off'],
+      ] as const) {
+        await lane.type(command);
+        await lane.press('\r');
+        await delay(3_000);
+        expect(now(), command).toBe(stood);
+        const words = `half-written-after-${command.slice(1)}-${CLAUDE_LIVE_RESPONSE_MARKER}`;
+        await lane.type(words);
+        await expect(ask(lane, session, ultracode(mode))).resolves.toEqual(sent);
+        await say(words, mode);
+      }
+    } catch (cause) {
+      throw told(lane, cause);
+    } finally {
+      await attached?.dispose();
+      await lane.end();
+    }
+  }, 180_000);
 });
 
 describe.runIf(live)('Claude message beside the prompt of a real session (live)', () => {

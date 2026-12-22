@@ -1,6 +1,6 @@
 /** The mod outside Claude Code: the test is the session it runs in, the clock, and the bridge that answers it. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeClaudeSession } from '../test-support/claude-mod.js';
+import { FakeClaudeSession, ULTRACODE_PRINTS } from '../test-support/claude-mod.js';
 import {
   register,
   type SessionModAnswer,
@@ -58,6 +58,27 @@ function session(env?: Record<string, string | undefined>) {
   };
 }
 
+/** A session on the test's own clock, which fake timers hold, and the mod's requests as they come. */
+function clocked() {
+  const requests: Array<Request & { timeoutMs: number }> = [];
+  const claude = new FakeClaudeSession({
+    // The mod's own steps take no time here; only its waits do.
+    after: (ms, run) => (ms === 0 ? queueMicrotask(() => void run()) : void setTimeout(run, ms)),
+    fetch: (url, { headers, body, timeoutMs }) =>
+      new Promise((resolve, reject) => {
+        requests.push({
+          url,
+          authorization: headers.authorization,
+          timeoutMs,
+          poll: JSON.parse(body) as SessionModPoll,
+          answer: (answer, status = 200) => resolve({ status, text: JSON.stringify(answer) }),
+          fail: () => reject(new Error('connection refused')),
+        });
+      }),
+  });
+  return { claude, requests, elapse: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
+}
+
 /** Every field a value has, once: `servers[].name`. */
 function fields(value: unknown, at = ''): string[] {
   if (Array.isArray(value)) return [...new Set(value.flatMap((one) => fields(one, `${at}[]`)))];
@@ -79,7 +100,12 @@ describe('the session mod', () => {
 
     const first = await request();
     expect(first).toMatchObject({ url: ENDPOINT, authorization: 'Bearer bearer' });
-    expect(first.poll).toEqual({ session_id: claude.sessionId, nonce: expect.any(String), window: 400_000 });
+    expect(first.poll).toEqual({
+      session_id: claude.sessionId,
+      nonce: expect.any(String),
+      window: 400_000,
+      ultracode: null,
+    });
 
     // `/clear` starts another session in the same process.
     claude.sessionId = '00000000-0000-4000-8000-0000000000c1';
@@ -195,7 +221,7 @@ describe('the session mod', () => {
     claude.usage = { context: { ...context, breakdown: { ...context.breakdown!, rawMaxTokens: 1_000_000 } } };
     await claude.start(register);
     const first = await request();
-    expect(first.poll).toEqual({ session_id: claude.sessionId, nonce: expect.any(String) });
+    expect(first.poll).not.toHaveProperty('window');
     claude.usage = { context, promptCache };
     first.answer({});
     const second = await request();
@@ -203,14 +229,11 @@ describe('the session mod', () => {
     claude.usage = { context: {}, promptCache };
     second.answer({ ask: { model: 'opus' } });
     const third = await request();
-    expect(third.poll).toEqual({
-      session_id: claude.sessionId,
-      nonce: expect.any(String),
-      outcome: { nonce: second.poll.nonce, took: true },
-    });
+    expect(third.poll).toMatchObject({ outcome: { nonce: second.poll.nonce, took: true } });
+    expect(third.poll).not.toHaveProperty('window');
     vi.spyOn(claude.$.session, 'usage').mockRejectedValue(new Error('no session is bound'));
     third.answer({});
-    expect((await request()).poll).toEqual({ session_id: claude.sessionId, nonce: expect.any(String) });
+    expect((await request()).poll).not.toHaveProperty('window');
   });
 
   it('leaves out what Claude Code does not say of the window, and says so where it says nothing', async () => {
@@ -305,6 +328,242 @@ describe('the session mod', () => {
   });
 });
 
+describe('Ultracode', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  /** A session that has just begun, with the mod's first request open; `change` is made to it before it starts. */
+  async function begun(change: (claude: FakeClaudeSession) => unknown = () => undefined) {
+    const { claude, requests, elapse } = clocked();
+    // Claude has not answered yet.
+    claude.usage = { context: claude.usage.context };
+    change(claude);
+    await claude.start(register);
+    await elapse(0);
+    let open: (typeof requests)[number] | undefined;
+    /** The mod's next request, if it has made one. */
+    const next = (): SessionModPoll | undefined => {
+      const found = requests.splice(0).find(({ poll }) => poll.nonce !== undefined);
+      open = found ?? open;
+      return found?.poll;
+    };
+    return {
+      claude,
+      elapse,
+      first: next()!,
+      answer: (answer: SessionModAnswer) => open!.answer(answer),
+      next,
+      /** What it has told since, beside the request that stands open. */
+      told: () => requests.splice(0),
+    };
+  }
+
+  it('is what the settings of the session say as it begins, and is said with every request', async () => {
+    for (const [settings, ultracode] of [
+      [{}, false],
+      [{ ultracode: false }, false],
+      [{ ultracode: true }, true],
+    ] as const) {
+      const { claude, elapse, first, answer, next } = await begun((session) => (session.settings = settings));
+      expect(first).toEqual({ session_id: claude.sessionId, nonce: expect.any(String), ultracode });
+      answer({});
+      await elapse(1_000);
+      expect(next()).toEqual({ session_id: claude.sessionId, nonce: expect.any(String), ultracode });
+    }
+  });
+
+  it('is not known where the settings cannot be read, nor to a mod loaded again once Claude has answered', async () => {
+    const barred = await begun((claude) => {
+      claude.$.settings.read = () => Promise.reject(new Error('this mod may not read it'));
+    });
+    expect(barred.first.ultracode).toBeNull();
+    const again = await begun((claude) => {
+      claude.settings = { ultracode: true };
+      claude.usage = { ...claude.usage, promptCache: {} };
+    });
+    expect(again.first.ultracode).toBeNull();
+  });
+
+  it('goes by what Claude Code said while the settings were being read', async () => {
+    const { first } = await begun((claude) => {
+      claude.$.settings.read = async () => {
+        await claude.effort('ultracode on', ULTRACODE_PRINTS.on);
+        return undefined;
+      };
+    });
+    expect(first.ultracode).toBe(true);
+  });
+
+  it('is off while dynamic workflows are, and stands again with them', async () => {
+    const { claude, elapse, first, answer, next } = await begun((session) => {
+      session.settings = { ultracode: true };
+      session.workflows = false;
+    });
+    expect(first.ultracode).toBe(false);
+    for (const [workflows, ultracode] of [
+      [true, true],
+      [undefined, false],
+    ] as const) {
+      claude.workflows = workflows;
+      answer({});
+      await elapse(1_000);
+      expect(next()!.ultracode).toBe(ultracode);
+    }
+    claude.$.config.list = () => Promise.reject(new Error('no answer'));
+    answer({});
+    await elapse(1_000);
+    expect(next()!.ultracode).toBeNull();
+  });
+
+  it('is turned on and off by its own command, once Claude Code has printed that it was', async () => {
+    const { claude, elapse, first, answer, next } = await begun();
+    let { nonce } = first;
+    for (const [word, ultracode] of [
+      ['on', true],
+      ['off', false],
+    ] as const) {
+      answer({ ask: { ultracode: word } });
+      await elapse(9);
+      expect(claude.did.at(-1)).toEqual({ effort: `ultracode ${word}` });
+      // Another command's print says nothing of it.
+      await claude.print('Total cost: $0.10');
+      await elapse(0);
+      expect(next()).toBeUndefined();
+      await elapse(1);
+      const said = next()!;
+      expect(said).toMatchObject({ ultracode, outcome: { nonce, took: true } });
+      ({ nonce } = said);
+    }
+    expect(claude.did).toHaveLength(2);
+  });
+
+  it('is refused in the words Claude Code printed, or where it printed none', async () => {
+    const { claude, elapse, answer, next } = await begun();
+    for (const [printed, ms, reason] of [
+      [
+        "Ultracode isn't available on claude-haiku-4-5. Options: low, medium, high.",
+        10,
+        "Ultracode isn't available on claude-haiku-4-5",
+      ],
+      [
+        'Ultracode needs dynamic workflows turned on (see /config). Options: low, medium.',
+        10,
+        'Ultracode needs dynamic workflows turned on (see /config)',
+      ],
+      [ULTRACODE_PRINTS.off, 10, 'Ultracode off'],
+      [null, 1_000, 'Claude Code does not say whether it did'],
+    ] as const) {
+      claude.ultracodeRefusal = printed;
+      answer({ ask: { ultracode: 'on' } });
+      await elapse(ms);
+      expect(next()).toMatchObject({ ultracode: false, outcome: { took: false, reason } });
+    }
+    vi.spyOn(claude.$.command, 'run').mockRejectedValueOnce(new Error('no such command'));
+    answer({ ask: { ultracode: 'on' } });
+    await elapse(0);
+    expect(next()!.outcome).toMatchObject({ took: false, reason: 'Error: no such command' });
+  });
+
+  it('is asked for in a session that says it is idle and in no other, and only as on or off', async () => {
+    const { claude, elapse, answer, next } = await begun();
+    for (const [status, reason] of [
+      ['busy', 'working'],
+      ['waiting', 'blocked'],
+      [undefined, 'Claude Code does not say whether it is idle'],
+    ] as const) {
+      claude.status = status;
+      answer({ ask: { ultracode: 'on' } });
+      await elapse(0);
+      expect(next()!.outcome).toMatchObject({ took: false, reason });
+    }
+    claude.status = 'idle';
+    answer({ ask: { ultracode: 'on low' as 'on' } });
+    await elapse(0);
+    expect(next()!.outcome).toMatchObject({ took: false, reason: 'the ask names no change' });
+    expect(claude.did).toEqual([]);
+  });
+
+  it('is told at once when the person turns it on or off, beside the request that stands open', async () => {
+    const { claude, elapse, told } = await begun();
+    for (const [args, printed, ultracode] of [
+      ['ultracode', ULTRACODE_PRINTS.on, true],
+      ['ultracode off', ULTRACODE_PRINTS.off, false],
+      // The slider that the command alone opens.
+      ['', ULTRACODE_PRINTS.on, true],
+      ['', 'Set effort level to high (this session only): Comprehensive implementation · Ultracode off', false],
+    ] as const) {
+      await claude.effort(args, printed);
+      await elapse(0);
+      const [one, ...more] = told();
+      expect(more).toEqual([]);
+      expect(one).toMatchObject({ url: ENDPOINT, authorization: 'Bearer bearer' });
+      expect(one!.poll).toEqual({ session_id: claude.sessionId, ultracode });
+      await elapse(5_000);
+      expect(told()).toEqual([]);
+    }
+  });
+
+  it('stays as it was, with nothing told, whatever else a command prints', async () => {
+    const { claude, elapse, answer, next, told } = await begun((session) => (session.settings = { ultracode: true }));
+    for (const [args, printed] of [
+      ['ultracode on', ULTRACODE_PRINTS.on],
+      ['', 'Cancelled'],
+      ['', 'Set effort level to low (saved as your default for new sessions): Quick, straightforward implementation'],
+      ['status', 'Current effort level: low (Quick, straightforward implementation) · Ultracode on'],
+      ['ultracode maybe', 'Unknown option: ultracode maybe. Options: low, medium, high, xhigh, max, ultracode'],
+      ['ultracode', 'Ultracode offers nothing here'],
+      // The model it was changed to has none: it is on again with one that has.
+      ['low', 'Set model to `Opus 4.6` for this session only · Ultracode off for this model'],
+    ] as const)
+      await claude.effort(args, printed);
+    // What the person's own `! echo` printed.
+    await claude.row('<bash-stdout>Ultracode off</bash-stdout><bash-stderr></bash-stderr>');
+    await elapse(5_000);
+    expect(told()).toEqual([]);
+    answer({});
+    await elapse(0);
+    expect(next()!.ultracode).toBe(true);
+  });
+
+  it('is not known once a command of the person’s printed nothing, as in a turn, until it is said', async () => {
+    const { claude, elapse, told } = await begun();
+    const said = () => told().map(({ poll }) => poll.ultracode);
+    for (const args of ['ultracode on', '', 'Ultracode']) {
+      await claude.effort(args);
+      await elapse(999);
+      expect(said()).toEqual([]);
+      await elapse(1);
+      expect(said()).toEqual([null]);
+      // It tells a subagent as that one starts, and the model with the next message.
+      await claude.note('off', 'a-subagent');
+      await elapse(0);
+      expect(said()).toEqual([]);
+      await claude.note('on');
+      await elapse(0);
+      expect(said()).toEqual([true]);
+    }
+    // A level alone leaves it as it is.
+    await claude.effort('low');
+    await elapse(5_000);
+    expect(said()).toEqual([]);
+    await claude.note('off');
+    await elapse(0);
+    expect(said()).toEqual([false]);
+  });
+
+  it('is said by the next request where no host heard of it at once', async () => {
+    const { claude, elapse, answer, next, told } = await begun();
+    await claude.effort('ultracode on', ULTRACODE_PRINTS.on);
+    await elapse(0);
+    told()[0]!.fail();
+    await elapse(5_000);
+    expect(told()).toEqual([]);
+    answer({});
+    await elapse(0);
+    expect(next()!.ultracode).toBe(true);
+  });
+});
+
 describe('what a person has half written', () => {
   const DRAFT = 'half a draft';
   const pasted = 'the prompt holds a paste or a picture, which would be lost';
@@ -314,25 +573,9 @@ describe('what a person has half written', () => {
 
   /** A session with a draft in its prompt, on the test's own clock, and the mod's requests as they come. */
   async function drafting(text = DRAFT, cursor = 6) {
-    const requests: Array<Request & { timeoutMs: number }> = [];
-    const claude = new FakeClaudeSession({
-      // The mod's own steps take no time here; only its waits do.
-      after: (ms, run) => (ms === 0 ? queueMicrotask(() => void run()) : void setTimeout(run, ms)),
-      fetch: (url, { headers, body, timeoutMs }) =>
-        new Promise((resolve, reject) => {
-          requests.push({
-            url,
-            authorization: headers.authorization,
-            timeoutMs,
-            poll: JSON.parse(body) as SessionModPoll,
-            answer: (answer, status = 200) => resolve({ status, text: JSON.stringify(answer) }),
-            fail: () => reject(new Error('connection refused')),
-          });
-        }),
-    });
+    const { claude, requests, elapse } = clocked();
     claude.prompt = { text, cursor };
     await claude.start(register);
-    const elapse = (ms: number) => vi.advanceTimersByTimeAsync(ms);
     await elapse(0);
     /** The bridge asks; answers how that went, as the mod says it with the request it then leaves open. */
     const ask = async (draft: NonNullable<SessionModAsk['draft']>): Promise<SessionModOutcome> => {
@@ -356,11 +599,14 @@ describe('what a person has half written', () => {
   it('waits for nothing else before the host hears that it is aside', async () => {
     const { claude, requests, ask } = await drafting();
     const usage = vi.spyOn(claude.$.session, 'usage');
+    const list = vi.spyOn(claude.$.config, 'list');
     expect(await ask('aside')).toMatchObject({ aside: true });
     expect(usage).not.toHaveBeenCalled();
-    expect(requests.at(-1)!.poll.window).toBeUndefined();
+    expect(list).not.toHaveBeenCalled();
+    // Nothing is said of either, which is not that nothing is known.
+    expect(Object.keys(requests.at(-1)!.poll)).toEqual(['session_id', 'nonce', 'outcome']);
     await ask('back');
-    expect(requests.at(-1)!.poll.window).toBe(400_000);
+    expect(requests.at(-1)!.poll).toMatchObject({ window: 400_000, ultracode: null });
   });
 
   it('is left alone where there is none: the prompt is looked at, and the host told there is nothing to wait for', async () => {

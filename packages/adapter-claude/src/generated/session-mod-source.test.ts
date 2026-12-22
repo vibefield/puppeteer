@@ -24,7 +24,14 @@ describe('generated session mod source', () => {
     // `$.noun.event(...)` (handing `$` on to a function of the module's own is allowed).
     const [, body] = CLAUDE_SESSION_MOD_SOURCE.split('export const register = (on) => {\n');
     const hooks = [...body!.matchAll(/^ {4}on\('([\w.]+)', (?:\{.+\}, )?(?:async )?\(\$, event, next\) => \{$/gmu)];
-    expect(hooks.map(([, event]) => event)).toEqual(['session.start', 'prompt.change', 'ui.render']);
+    expect(hooks.map(([, event]) => event)).toEqual([
+      'session.start',
+      'prompt.change',
+      'ui.render',
+      'session.append',
+      'session.append',
+      'command.run',
+    ]);
     // Not the `$` of a template's `${`, nor the one that ends a regular expression.
     const uses = [...CLAUDE_SESSION_MOD_SOURCE.matchAll(/\$(?![{/])(.{0,24})/gu)].map(([, rest]) => rest);
     expect(uses.length).toBeGreaterThan(0);

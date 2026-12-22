@@ -1,18 +1,19 @@
 /**
  * The mod a managed launch loads into Claude Code (`--plugin-dir`), so that nothing a host does to the running session
- * touches what a person has half written in its prompt. A change of model or effort never goes through the prompt; a
- * message still does, by the terminal, and finds the prompt empty: the mod sets the draft aside for it and puts it back
- * once the words have left. Claude Code runs this text in its own hooks worker, and a mod reaches the session only
- * through the `$` it is handed.
+ * touches what a person has half written in its prompt. A change of model, effort or Ultracode never goes through the
+ * prompt; a message still does, by the terminal, and finds the prompt empty: the mod sets the draft aside for it and
+ * puts it back once the words have left. Claude Code runs this text in its own hooks worker, and a mod reaches the
+ * session only through the `$` it is handed.
  *
  * It asks and is never called. It holds one request open at the session's loopback bridge (`services/session-mod.ts`
  * answers it), does the one thing an answer names, and says how it went with its next request. So it opens no port,
  * reads no file, and there is nothing of it for another program to call.
  *
  * It takes whoever answers at that port for the host, as Claude's hooks do there: the bearer says who asks, never who
- * answers. So an answer can ask for a model, for an effort, for the draft to be set aside for a moment, or for what the
- * context window holds, in numbers and names, and for nothing else (docs/guides/spawn-through-hosts.md, §8). It never
- * carries words for Claude, and no words of a draft or of the conversation leave Claude Code this way.
+ * answers. So an answer can ask for a model, for an effort, for Ultracode on or off, for the draft to be set aside for
+ * a moment, or for what the context window holds, in numbers and names, and for nothing else
+ * (docs/guides/spawn-through-hosts.md, §8). It never carries words for Claude, and no words of a draft or of the
+ * conversation leave Claude Code this way.
  *
  * Self-contained by design: no import, no Node, no DOM. It is transpiled into the text a launch stages
  * (`generated/session-mod-source.ts`) and imported by tests. A mod staged by one build is answered by a later one once
@@ -20,12 +21,14 @@
  * change is a new version.
  */
 
-/** One thing the host asks for: exactly one of the four. */
+/** One thing the host asks for: exactly one of the five. */
 export interface SessionModAsk {
   /** A row of Claude Code's own model setting (`sonnet`, `opus[1m]`, `default`). */
   model?: string | undefined;
   /** The argument of `/effort`. */
   effort?: string | undefined;
+  /** Claude Code's Ultracode, turned on or off for the session alone. */
+  ultracode?: 'on' | 'off' | undefined;
   /**
    * What the person has half written, around a message the host types and enters at the terminal: `aside` before it,
    * and after it what became of the words, `sent` (they went in) or `back` (they did not).
@@ -85,12 +88,15 @@ export interface SessionModOutcome {
 /** One request of the mod's. `session_id` is what the bridge knows a session by, as on its other routes. */
 export interface SessionModPoll {
   session_id: string;
-  nonce: string;
+  /** Absent from a request that only tells of Ultracode. It is answered at once, and stands for no other. */
+  nonce?: string | undefined;
   /**
    * The window Claude Code measures by, `rawMaxTokens`. It settles on one, often smaller than its model's, with its first
    * answer in a process. Until then it gives the model's, also of a conversation it resumed, and none is said here.
    */
   window?: number | undefined;
+  /** Whether Ultracode is on; null where that is not known. Absent where nothing is said of it. */
+  ultracode?: boolean | null | undefined;
   outcome?: SessionModOutcome | undefined;
 }
 
@@ -151,7 +157,12 @@ export interface ClaudeMod {
   state: {
     get(ref: { plugin: 'engine'; key: 'servers' }): Promise<{ value?: SessionModContext['servers'] }>;
   };
-  config: { set(change: { key: string; value: string }): Promise<{ deny?: string | undefined }> };
+  settings: { read(query: { key: 'ultracode' }): Promise<unknown> };
+  config: {
+    /** The rows of its `/config`. */
+    list(): Promise<ReadonlyArray<{ key: string; value: unknown }>>;
+    set(change: { key: string; value: string }): Promise<{ deny?: string | undefined }>;
+  };
   command: { run(command: { command: string; args: string }): Promise<unknown> };
   prompt: {
     read(): Promise<PromptBox>;
@@ -170,6 +181,17 @@ interface ClaudeModOn {
     match: { component: 'PromptHint' },
     hook: Hook<{ props: { isShellMode?: boolean | undefined } }>,
   ): unknown;
+  (
+    event: 'session.append',
+    match: { door: 'command' },
+    hook: Hook<{ message: { content: ReadonlyArray<{ text?: string | undefined }> } }>,
+  ): unknown;
+  (
+    event: 'session.append',
+    match: { door: 'attachment'; message: { name: string[] } },
+    hook: Hook<{ agentId?: string | undefined; message: { name?: string | undefined } }>,
+  ): unknown;
+  (event: 'command.run', match: { command: 'effort' }, hook: Hook<{ args: string }>): unknown;
 }
 
 type Result = Omit<SessionModOutcome, 'nonce'>;
@@ -202,6 +224,9 @@ const MAX_DRAFT_CHARS = 10_000;
  */
 const LABEL = /\[[^[\]\n]* #\d+[^[\]\n]*\]/;
 const PASTED = 'the prompt holds a paste or a picture, which would be lost';
+
+/** How long what `/effort` prints is waited for. It comes 6 to 26 ms after the command has ended. */
+const PRINT_MS = 1_000;
 
 /**
  * Whether Claude Code would send a request for this machine's own address to a proxy: `$.http.fetch` follows the
@@ -352,6 +377,76 @@ async function promptEmptied($: ClaudeMod, prompt: Prompt): Promise<void> {
   if (prompt.held.heard) await putBack($, prompt, prompt.held);
 }
 
+/**
+ * Claude Code's Ultracode: dynamic workflows on every task. It is no level but a mode beside it, which Claude Code
+ * keeps for the session alone, through a `/clear`, a compaction and every change of level or model.
+ *
+ * It has no word that a mod could read. So the mod goes by what Claude Code puts into the conversation (2.1.346 to
+ * 2.1.355): the text that `/effort` prints, and the note for the model that goes with the next message after a change.
+ * Run in the middle of a turn, `/effort` prints nothing there: what a person did with it then is not known until one of
+ * the two comes.
+ */
+interface Ultracode {
+  /** Undefined where it is not known. */
+  isOn: boolean | undefined;
+  /** How many texts commands have printed. */
+  prints: number;
+  /** Takes the next that speaks of Ultracode. */
+  onPrint?: ((text: string) => void) | undefined;
+  /** Tells the host at once. */
+  tell?: (() => void) | undefined;
+}
+
+function turned(ultracode: Ultracode, isOn: boolean | undefined): void {
+  if (ultracode.isOn === isOn) return;
+  ultracode.isOn = isOn;
+  ultracode.tell?.();
+}
+
+/** `on` or `off`, where a printed text says that it now is: alone, or after the level that was picked with it. */
+function wordOfUltracode(text: string): string | undefined {
+  const [, alone, beside] = /^Ultracode (on|off)\b|· Ultracode (on|off)$/.exec(text) ?? [];
+  return alone ?? beside;
+}
+
+/** A command has put a row into the conversation. What it printed is one of its three. */
+function commandWrote(ultracode: Ultracode, row = ''): void {
+  const [, text] = /^<local-command-stdout>([\s\S]*)<\/local-command-stdout>$/.exec(row) ?? [];
+  if (text === undefined) return;
+  ultracode.prints += 1;
+  const word = wordOfUltracode(text);
+  if (word !== undefined) turned(ultracode, word === 'on');
+  if (/ultracode/i.test(text)) ultracode.onPrint?.(text);
+}
+
+/** The command answers the same whether or not it did it, and a moment later prints which. */
+async function turnUltracode($: ClaudeMod, ultracode: Ultracode, word: 'on' | 'off'): Promise<Result> {
+  const printed = await new Promise<string | undefined>((resolve, reject) => {
+    ultracode.onPrint = resolve;
+    const run = $.command.run({ command: 'effort', args: `ultracode ${word}` });
+    run.then(() => $.clock.after(PRINT_MS, () => resolve(undefined)), reject);
+  });
+  if (printed === undefined) return refused('Claude Code does not say whether it did');
+  // A refusal is one sentence, and then all that `/effort` takes.
+  return wordOfUltracode(printed) === word ? { took: true } : refused(printed.split('. ')[0]!);
+}
+
+/**
+ * Whether the session began with it, which only its settings say. They say nothing of what was done since, so a mod
+ * that Claude Code loads again once Claude has answered does not know.
+ */
+async function beganWithUltracode($: ClaudeMod): Promise<boolean | undefined> {
+  if ((await measuredWindow($)) !== undefined) return undefined;
+  return (await $.settings.read({ key: 'ultracode' })) === true;
+}
+
+/** What the host is told: a mode that is on does nothing while dynamic workflows are off (`/config`). */
+async function saidOfUltracode($: ClaudeMod, ultracode: Ultracode): Promise<boolean | null> {
+  const rows = await $.config.list().catch(() => undefined);
+  if (ultracode.isOn === undefined || rows === undefined) return null;
+  return ultracode.isOn && rows.some(({ key, value }) => key === 'workflows' && value === true);
+}
+
 /** The window Claude Code measures by now. The status line gives the percent of it, and beside it the model's own. */
 async function measuredWindow($: ClaudeMod): Promise<number | undefined> {
   const usage = await $.session.usage({ breakdown: 'summary' }).catch(() => undefined);
@@ -394,13 +489,22 @@ async function readWindow($: ClaudeMod): Promise<Result> {
   };
 }
 
+/** Why the session is not to be given a command now, in the words the host knows. */
+async function notIdle($: ClaudeMod): Promise<Result | undefined> {
+  const status = (await $.session.info()).state?.status;
+  if (status === 'idle') return undefined;
+  if (status === 'busy') return refused('working');
+  if (status === 'waiting') return refused('blocked');
+  return refused('Claude Code does not say whether it is idle');
+}
+
 /**
  * The one thing an ask names. The model is a setting, written whatever the session is doing: a turn's next request
- * already carries it. The effort has no setting a mod can write, only its command, which Claude Code queues until the
- * session is idle: asked of a session that does not say it is, it could land at a moment nobody chose. So it is refused
- * there.
+ * already carries it. The effort and Ultracode have no setting a mod can write, only their command, which Claude Code
+ * queues until the session is idle: asked of a session that does not say it is, it could land at a moment nobody chose.
+ * So both are refused there.
  */
-async function act($: ClaudeMod, prompt: Prompt, ask: SessionModAsk): Promise<Result> {
+async function act($: ClaudeMod, prompt: Prompt, ultracode: Ultracode, ask: SessionModAsk): Promise<Result> {
   if (typeof ask.model === 'string') {
     const { deny } = await $.config.set({ key: 'model', value: ask.model });
     return deny === undefined ? { took: true } : refused(deny);
@@ -411,21 +515,30 @@ async function act($: ClaudeMod, prompt: Prompt, ask: SessionModAsk): Promise<Re
     return { took: true };
   }
   if (ask.context === true) return readWindow($);
+  if (ask.ultracode === 'on' || ask.ultracode === 'off')
+    return (await notIdle($)) ?? turnUltracode($, ultracode, ask.ultracode);
   if (typeof ask.effort !== 'string') return refused('the ask names no change');
-  const status = (await $.session.info()).state?.status;
-  if (status === 'busy') return refused('working');
-  if (status === 'waiting') return refused('blocked');
-  if (status !== 'idle') return refused('Claude Code does not say whether it is idle');
+  const reason = await notIdle($);
+  if (reason !== undefined) return reason;
   await $.command.run({ command: 'effort', args: ask.effort });
   return { took: true };
 }
 
-async function listen($: ClaudeMod, endpoint: string, prompt: Prompt): Promise<void> {
+async function listen($: ClaudeMod, endpoint: string, prompt: Prompt, ultracode: Ultracode): Promise<void> {
   const token = await $.env.get('PUPPETEER_HOOK_TOKEN');
   if (!token || (await leavesTheMachine($))) return;
 
   let retry = RETRY_MS;
   let outcome: SessionModOutcome | undefined;
+
+  const post = (poll: SessionModPoll, timeoutMs = REQUEST_TIMEOUT_MS) =>
+    $.http.fetch(endpoint, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(poll),
+      timeoutMs,
+      redirect: 'manual',
+    });
 
   /** One request, and what its answer asked; resolves to how long to wait before the next. */
   const exchange = async (): Promise<number> => {
@@ -434,17 +547,11 @@ async function listen($: ClaudeMod, endpoint: string, prompt: Prompt): Promise<v
       session_id: await $.session.id(),
       nonce,
       // A draft set aside waits for nothing else: a key that comes meanwhile is one more in the way of the words.
-      window: outcome?.aside ? undefined : await measuredWindow($),
+      ...(outcome?.aside ? {} : { window: await measuredWindow($), ultracode: await saidOfUltracode($, ultracode) }),
       ...(outcome ? { outcome } : {}),
     };
     const asked = performance.now();
-    const response = await $.http.fetch(endpoint, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify(poll),
-      timeoutMs: prompt.held?.heard === false ? WORDS_TIMEOUT_MS : REQUEST_TIMEOUT_MS,
-      redirect: 'manual',
-    });
+    const response = await post(poll, prompt.held?.heard === false ? WORDS_TIMEOUT_MS : undefined);
     if (response.status !== 200) throw new Error(`the bridge answered ${response.status}`);
     const answer = JSON.parse(response.text) as SessionModAnswer;
     outcome = undefined;
@@ -453,7 +560,7 @@ async function listen($: ClaudeMod, endpoint: string, prompt: Prompt): Promise<v
       await hearOfWords($, prompt);
       return performance.now() - asked < RETRY_MS ? RETRY_MS : 0;
     }
-    const result = await act($, prompt, answer.ask).catch((cause: unknown) =>
+    const result = await act($, prompt, ultracode, answer.ask).catch((cause: unknown) =>
       refused(String(cause).slice(0, MAX_REASON_CHARS)),
     );
     outcome = { nonce, ...result };
@@ -475,6 +582,17 @@ async function listen($: ClaudeMod, endpoint: string, prompt: Prompt): Promise<v
       next(after);
     });
   };
+
+  ultracode.tell = () => {
+    $.clock.after(0, async () => {
+      const poll = { session_id: await $.session.id(), ultracode: await saidOfUltracode($, ultracode) };
+      // Where no host hears it, the next request says it.
+      await post(poll).catch(() => undefined);
+    });
+  };
+  const began = await beganWithUltracode($).catch(() => undefined);
+  // Unless something has said it since.
+  ultracode.isOn ??= began;
   next(0);
 }
 
@@ -485,10 +603,11 @@ async function listen($: ClaudeMod, endpoint: string, prompt: Prompt): Promise<v
  */
 export const register = (on: ClaudeModOn): void => {
   const prompt: Prompt = { held: undefined, emptiedAt: -Infinity, shellMode: false };
+  const ultracode: Ultracode = { isOn: undefined, prints: 0 };
   on('session.start', async ($, event, next) => {
     const started = await next(event);
     // The session's first prompt waits for this hook, so the listening starts on a timer of its own.
-    $.clock.after(0, () => listen($, SESSION_MOD_ENDPOINT, prompt).catch(() => undefined));
+    $.clock.after(0, () => listen($, SESSION_MOD_ENDPOINT, prompt, ultracode).catch(() => undefined));
     return started;
   });
   on('prompt.change', { origin: { kind: 'clear' } }, async ($, event, next) => {
@@ -500,5 +619,30 @@ export const register = (on: ClaudeModOn): void => {
   on('ui.render', { component: 'PromptHint' }, ($, event, next) => {
     prompt.shellMode = event.props.isShellMode === true;
     return next(event);
+  });
+  on('session.append', { door: 'command' }, async ($, event, next) => {
+    const appended = await next(event);
+    commandWrote(ultracode, event.message.content[0]?.text);
+    return appended;
+  });
+  on(
+    'session.append',
+    { door: 'attachment', message: { name: ['ultra_effort_enter', 'ultra_effort_exit'] } },
+    async ($, event, next) => {
+      const appended = await next(event);
+      // A subagent is given notes of its own.
+      if (event.agentId === undefined) turned(ultracode, event.message.name === 'ultra_effort_enter');
+      return appended;
+    },
+  );
+  // The person's own `/effort`, by itself (a slider) or for Ultracode. A run of this mod's is not heard here.
+  on('command.run', { command: 'effort' }, async ($, event, next) => {
+    const { prints } = ultracode;
+    const ran = await next(event);
+    if (/^(ultracode\b|$)/i.test(event.args.trim()))
+      $.clock.after(PRINT_MS, () => {
+        if (ultracode.prints === prints) turned(ultracode, undefined);
+      });
+    return ran;
   });
 };
