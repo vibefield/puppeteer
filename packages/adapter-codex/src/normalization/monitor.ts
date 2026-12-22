@@ -747,12 +747,13 @@ export class CodexMonitorEvidence {
             const child = this.registerChild(childId, notificationThreadId);
             if (child) {
               const kind = str(item?.kind);
-              const active = kind !== 'interrupted' && phase === 'live';
+              const ended = kind === 'interrupted' || kind === 'completed';
+              const active = !ended && phase === 'live';
               updates.push(
                 upsert('delegation', `actor:${child.runKey}`, {
                   kind: 'actor',
                   actor: child,
-                  state: kind === 'interrupted' ? 'stopped' : active ? 'active' : 'unknown',
+                  state: ended ? 'stopped' : active ? 'active' : 'unknown',
                   ...(active ? { activity: kind === 'interacted' ? 'Subagent interacted' : 'Subagent started' } : {}),
                 }),
               );

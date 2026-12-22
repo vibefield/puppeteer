@@ -476,6 +476,36 @@ describe('CodexMonitorEvidence', () => {
     expect(final.subagents).toMatchObject([{ id: CHILD, working: false }]);
   });
 
+  it('reads a sub-agent that completed as stopped, not as one that started', () => {
+    // Since 0.173.0 a child's end is said on its parent's thread, as its start is (0.179.0, findings C11).
+    const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
+    const activity = (method: string, kind: string, at: string) =>
+      evidence.notificationBatch(
+        {
+          method,
+          params: {
+            threadId: THREAD,
+            item: { type: 'subAgentActivity', id: `${kind}-1`, kind, agentThreadId: CHILD, agentPath: '/root/helper' },
+          },
+        },
+        at,
+      )!;
+    const batches = [
+      evidence.capabilitiesBatch(T0),
+      activity('item/started', 'started', '2026-08-16T12:00:01.000Z'),
+      activity('item/completed', 'started', '2026-08-16T12:00:02.000Z'),
+    ];
+    expect(project(batches, '2026-08-16T12:00:02.000Z').subagents).toMatchObject([{ id: CHILD, working: true }]);
+    batches.push(
+      activity('item/started', 'completed', '2026-08-16T12:00:03.000Z'),
+      activity('item/completed', 'completed', '2026-08-16T12:00:04.000Z'),
+    );
+    expect(project(batches, '2026-08-16T12:00:04.000Z').subagents).toMatchObject([{ id: CHILD, working: false }]);
+    // Its parent may speak to it again.
+    batches.push(activity('item/started', 'interacted', '2026-08-16T12:00:05.000Z'));
+    expect(project(batches, '2026-08-16T12:00:05.000Z').subagents).toMatchObject([{ id: CHILD, working: true }]);
+  });
+
   it('preserves unknown future strings without turning missing values into zero', () => {
     const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
     const capabilities = evidence.capabilitiesBatch(T0);
