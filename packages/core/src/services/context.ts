@@ -31,6 +31,11 @@ export interface AgentContextEntry {
         readonly name: string;
         readonly tokens?: number | undefined;
         readonly about?: string | undefined;
+        /**
+         * A skill's own file, by its absolute path, where the agent says it or the adapter knows its folder. Absent for
+         * a tool.
+         */
+        readonly path?: string | undefined;
       }[]
     | undefined;
 }
