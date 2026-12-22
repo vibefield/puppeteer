@@ -612,6 +612,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     if (sessionId === undefined) return attachThreadOrPublish(threadId, thread);
     // The old thread is left, not unsubscribed: filtering by id is enough, and an unsubscribe could unload a thread
     // whose turn still runs.
+    emitMonitorBatch(monitorEvidence.leaveThreadBatch(new Date().toISOString()));
     attached = false;
     attaching = false;
     historyReplayed = false;

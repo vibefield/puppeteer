@@ -1337,6 +1337,8 @@ A parent whose own turn has ended while a sub-agent works has no turn to interru
 - A `/review` starts under one turn id and ends under another: `turn/started` names the reviewer's turn, and its
   `rootTurnId` is the review's own, which its items and its `turn/completed` carry. The interrupt takes the reviewer's.
 - A sub-agent's end is a `subAgentActivity` item of kind `completed` on the parent's thread (since at least 0.173.0).
+- A turn that a goal starts holds no user message. Its first item is an answer or a call, and until that comes only
+  `turn/started` says that it runs. No field there says what began it.
 
 # C12 — A message handed to a TUI's thread at 0.179.0, 2026-12-21
 

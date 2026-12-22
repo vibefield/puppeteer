@@ -6432,7 +6432,12 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                   source of truth for turn items.
                 </p>
                 <h5>Puppeteer</h5>
-                <p class="hook-usage"><strong>Puppeteer:</strong> Normalized into AgentEvent / state.</p>
+                <p class="hook-usage">
+                  <strong>Puppeteer:</strong> Normalized into AgentEvent / state. <code>turn:started</code> waits for the
+                  message that began the turn, and a turn that a goal starts has none, so the monitor row works from here:
+                  under a key of its own, until the <code>turn/completed</code> of the observed thread or until the TUI
+                  leaves that thread.
+                </p>
               </div>
             </article>
             <article class="hook-card use-unused" id="cx-n-usermessage">

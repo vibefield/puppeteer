@@ -574,6 +574,30 @@ describe('CodexMonitorEvidence', () => {
     },
   );
 
+  it("says the root's turn runs while it does, and nothing of one that is history", () => {
+    const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
+    const boundary = (method: string, status: string) => ({
+      method,
+      params: { threadId: THREAD, turn: { id: 't1', items: [], status } },
+    });
+    const [start, end] = [boundary('turn/started', 'inProgress'), boundary('turn/completed', 'completed')];
+    expect(evidence.notificationBatch(start, T0, 'bootstrap')).toBeNull();
+    expect(evidence.notificationBatch(end, T0, 'bootstrap')).toBeNull();
+    expect(evidence.notificationBatch(start, T0)!.updates).toEqual([
+      {
+        family: 'status',
+        operation: 'upsert',
+        key: 'root-turn',
+        value: { kind: 'activity', activityKind: 'other', active: true, line: 'Working' },
+      },
+    ]);
+    expect(evidence.notificationBatch(end, T0)!.updates).toEqual([
+      { family: 'status', operation: 'retract', key: 'root-turn' },
+    ]);
+    // The end of a turn whose start was not heard has nothing to take back.
+    expect(evidence.notificationBatch(end, T0)).toBeNull();
+  });
+
   it('degrades every observable family on rail loss without inventing lifecycle evidence', () => {
     const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
     evidence.capabilitiesBatch(T0);

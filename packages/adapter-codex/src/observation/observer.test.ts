@@ -1780,20 +1780,24 @@ describe('createCodexObserver follows the thread its TUI moves to', () => {
   });
 });
 
-describe('the row of a run whose turn was interrupted', () => {
+describe('the row of a run, by its turns', () => {
   const item = (method: 'item/started' | 'item/completed', turnId: string, value: Record<string, unknown>) => ({
     method,
     params: { threadId: 'th-owned', turnId, item: value },
   });
+  const started = (turnId: string) => ({
+    method: 'turn/started',
+    params: { threadId: 'th-owned', turn: { id: turnId, items: [], status: 'inProgress' } },
+  });
   const prompt = (turnId: string) => [
-    { method: 'turn/started', params: { threadId: 'th-owned', turn: { id: turnId, status: 'inProgress' } } },
+    started(turnId),
     item('item/completed', turnId, {
       type: 'userMessage',
       id: `u-${turnId}`,
       content: [{ type: 'text', text: 'go' }],
     }),
   ];
-  const ended = (turnId: string, status: 'completed' | 'interrupted') => ({
+  const ended = (turnId: string, status: 'completed' | 'interrupted' | 'failed') => ({
     method: 'turn/completed',
     params: { threadId: 'th-owned', turn: { id: turnId, items: [], status, error: null } },
   });
@@ -1809,12 +1813,35 @@ describe('the row of a run whose turn was interrupted', () => {
         projection.envelopes.flatMap(({ event }) =>
           event.type === 'tool:completed' || event.type === 'tool:failed' ? [event.type] : [],
         ),
+      move: (id: string) => obs.followThread({ id }, 'resume'),
       async end() {
         projection.dispose();
         await obs.dispose();
       },
     };
   }
+
+  it.each([
+    ['completed', 'idle'],
+    ['interrupted', 'idle'],
+    ['failed', 'blocked'],
+  ] as const)('works from the start of a turn no message begins, as a goal starts its own (%s)', async (end, row) => {
+    const one = await run();
+    expect(one.row().status).toBe('idle');
+    one.deliver(started('t1'));
+    expect(one.row()).toMatchObject({ status: 'working', activity: { line: 'Working' } });
+    one.deliver(ended('t1', end));
+    expect(one.row().status).toBe(row);
+    await one.end();
+  });
+
+  it('leaves such a turn behind with the thread the TUI left', async () => {
+    const one = await run();
+    one.deliver(started('t1'));
+    await one.move('th-2');
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
 
   it.each([
     ['an MCP call', { type: 'mcpToolCall', id: 'exec-mcp', tool: 'hold', arguments: {} }],
@@ -1889,7 +1916,7 @@ describe('the row of a run whose turn was interrupted', () => {
           },
         },
       },
-      { method: 'turn/started', params: { threadId: 'th-owned', turn: { id: 't1', status: 'inProgress' } } },
+      started('t1'),
       item('item/started', 't1', { type: 'contextCompaction', id: 'compact-1' }),
       ended('t1', 'interrupted'),
     );
@@ -1942,6 +1969,19 @@ describe('a turn that was already running when its thread was joined', () => {
       { type: 'turn:completed', turnId: 't-now', outcome: 'interrupted' },
     ]);
     expect(monitorFromEvents(projection.envelopes).status).toBe('idle');
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('has the row working though no message began it', async () => {
+    const own = {
+      ...running,
+      thread: { ...running.thread, turns: [{ id: 't-now', status: 'inProgress', items: [] }] },
+    };
+    const t = controllable(0, own);
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    const projection = projectAgentEvents(obs);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('working');
     projection.dispose();
     await obs.dispose();
   });

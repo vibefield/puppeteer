@@ -115,6 +115,14 @@ export interface CodexConfiguredIntent {
   sandboxPolicy?: unknown;
 }
 
+/**
+ * The root's running turn, from its own start to its own end. `turn:started` cannot say it: it waits for the message
+ * that began the turn (`turn.ts`), and a turn a goal starts by itself has none, so the row would read idle while Codex
+ * thinks. The key is this plane's own: `turn:completed` and `turn:failed` retract `turn`, never it.
+ */
+const ROOT_TURN = 'root-turn';
+const WORKING = { kind: 'activity', activityKind: 'other', active: true, line: 'Working' } as const;
+
 /** Stateful app-server projector. Raw provider payloads remain on normalized candidates. */
 export class CodexMonitorEvidence {
   private readonly epoch: string;
@@ -151,6 +159,8 @@ export class CodexMonitorEvidence {
   /** The root's commands and compaction that Codex has not said the end of. */
   private readonly openCommands = new Set<string>();
   private openCompaction: string | undefined;
+  /** The root runs a turn. */
+  private rootTurn = false;
 
   constructor(private readonly options: CodexMonitorEvidenceOptions) {
     if (options.pendingModelCatalog) this.pendingModelNames = new Map();
@@ -656,6 +666,9 @@ export class CodexMonitorEvidence {
             }),
           );
           quality = 'strong';
+        } else if (phase === 'live') {
+          this.rootTurn = true;
+          updates.push(upsert('status', ROOT_TURN, { ...WORKING }));
         }
         break;
 
@@ -671,8 +684,9 @@ export class CodexMonitorEvidence {
             }),
           );
           quality = 'strong';
-        } else if (str(rec(params.turn)?.status) === 'interrupted') {
-          updates.push(...this.interruptedWork());
+        } else {
+          updates.push(...this.endRootTurn());
+          if (str(rec(params.turn)?.status) === 'interrupted') updates.push(...this.interruptedWork());
         }
         break;
 
@@ -817,6 +831,18 @@ export class CodexMonitorEvidence {
       quality,
       evidence: this.evidence(itemEvidenceId(method, params, nextSequence)),
     });
+  }
+
+  private endRootTurn(): MonitorFamilyUpdate[] {
+    if (!this.rootTurn) return [];
+    this.rootTurn = false;
+    return [retract('status', ROOT_TURN)];
+  }
+
+  /** The TUI is leaving the root's thread. A turn that runs there goes on, and its end is not this run's to hear. */
+  leaveThreadBatch(observedAt: string): AdapterMonitorObservationBatch | null {
+    const updates = this.endRootTurn();
+    return updates.length ? this.batch('thread-left', observedAt, updates) : null;
   }
 
   /**
