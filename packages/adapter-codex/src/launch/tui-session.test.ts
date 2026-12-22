@@ -858,6 +858,33 @@ describe('Codex TUI preparation', () => {
       await prepared.dispose();
     });
 
+    it('goes back to where it came from when the TUI throws away the fork it asked for', async () => {
+      const { followThread, observe } = movingObserver('thread-1');
+      followThread.mockImplementation(async ({ id }) => void observe(id));
+      const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });
+      const reader = fakes.tapServerReader!;
+      const asks = (id: number, method: string, threadId: string) =>
+        fakes.tapClientMessage!({ id, method, params: { threadId } });
+      const moves = () => followThread.mock.calls.map(([thread, move]) => [thread.id, move]);
+      // 0.179.0 compares a fork's permissions with its parent's after the answer, and archives one that differs
+      asks(1, 'thread/fork', 'thread-1');
+      reader.message({ id: 1, result: { thread: { id: 'thread-refused' } } });
+      asks(2, 'thread/unsubscribe', 'thread-refused');
+      asks(3, 'thread/archive', 'thread-refused');
+      expect(moves()).toEqual([
+        ['thread-refused', 'fork'],
+        ['thread-1', 'resume'],
+      ]);
+      // a fork the TUI opened is where the person is, also when it is archived later, and so is it when another is
+      asks(4, 'thread/fork', 'thread-1');
+      reader.message({ id: 4, result: { thread: { id: 'thread-taken' } } });
+      asks(5, 'thread/archive', 'thread-1');
+      asks(6, 'thread/turns/list', 'thread-taken');
+      asks(7, 'thread/archive', 'thread-taken');
+      expect(moves().slice(2)).toEqual([['thread-taken', 'fork']]);
+      await prepared.dispose();
+    });
+
     it('drops a request answered with an error, reads no other answer, and forgets the oldest of many', async () => {
       const { followThread } = movingObserver('thread-1');
       const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });

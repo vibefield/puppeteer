@@ -155,6 +155,10 @@ function requestKey(id: unknown): string | undefined {
  * (`followThread`). An error answer drops the request. A picker's first `thread/resume` is its binding, attached from
  * the request itself as before; its answer then names the thread already observed and moves nothing. `opened` is told
  * at each such answer, the one for the thread the TUI was launched with included: from then on the TUI hears the thread.
+ *
+ * An answer is not always taken. The TUI compares a fork's permissions with its parent's, and one that differs it
+ * archives unopened and stays where it was (0.179.0, at the permissions `permissionDefaults: 'adapter'` starts a
+ * thread with). The run goes back with it, or a prompt would be handed to a thread nobody holds (2026-12-22).
  */
 export function codexThreadMoves(
   observer: () => Pick<CodexObserver, 'sessionId' | 'attachThread' | 'followThread'>,
@@ -164,13 +168,24 @@ export function codexThreadMoves(
   serverReader: WebSocketTapServerReader;
 } {
   const pending = new Map<string, CodexThreadMove>();
+  /** The thread the last answer led to and the one it was asked from, until the TUI asks for anything there. */
+  let arrival: { readonly at: string; readonly from: string } | undefined;
   return {
     clientMessage(message) {
       const request = record(message);
       const method = typeof request?.method === 'string' ? request.method : undefined;
+      const params = record(request?.params);
+      if (arrival && params?.threadId === arrival.at && method !== 'thread/unsubscribe') {
+        const { from } = arrival;
+        arrival = undefined;
+        if (method === 'thread/archive') {
+          observer()
+            .followThread({ id: from }, 'resume')
+            .catch(() => undefined);
+        }
+      }
       const move = method === undefined ? undefined : THREAD_MOVES.get(method);
       if (move === undefined) return;
-      const params = record(request?.params);
       if (move === 'resume' && observer().sessionId === undefined && typeof params?.threadId === 'string') {
         // The observer publishes a provider refusal as a diagnostic, and the TUI's own request receives
         // Codex's error; nothing awaits this attach, so its rejection must not go unhandled.
@@ -209,9 +224,12 @@ export function codexThreadMoves(
         const thread = record(record(answer.result)?.thread);
         if (thread === undefined || typeof thread.id !== 'string') return;
         opened();
+        const from = observer().sessionId;
         observer()
           .followThread(thread as CodexFollowedThread, move)
           .catch(() => undefined);
+        const at = observer().sessionId;
+        arrival = from !== undefined && at !== undefined && at !== from ? { at, from } : undefined;
       },
     },
   };
