@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COLCAP, NARROW_HERO } from '../src/views/spend/spend-words.js';
+import { COLCAP, NARROW_HERO, TAG } from '../src/views/spend/spend-words.js';
 
 // THE SPEND VIEW'S SHEET HIDES NO WORD OF THE HERO'S CAPTION. happy-dom applies no stylesheet, so the view's own suite
 // reads every word the hero renders even where a rule would hide it; this reads spend.css as text. It lives outside the
@@ -67,5 +67,11 @@ describe('the spend view’s stylesheet', () => {
     expect(value(caption, 'text-transform')).toBe('uppercase');
     expect(value(caption, 'letter-spacing')).toBe(`${COLCAP.trackingEm}em`);
     expect(value(caption, 'white-space')).toBe('nowrap');
+  });
+
+  it('sets the tag at a pointed line in the face and the padding the view measures it in', () => {
+    const tag = rule('.mv-spend .vf-monitor-spend-tag');
+    expect(value(tag, 'font')?.startsWith(`${TAG.face}/`)).toBe(true);
+    expect(value(tag, 'padding')).toBe(`0 ${TAG.padPx}px`);
   });
 });

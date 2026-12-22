@@ -2,11 +2,11 @@ import { createElement, useEffect, useMemo, useRef, useState, type ReactElement 
 import { createRoot } from 'react-dom/client';
 import type { AgentView, ModelChanges, MonitorModel, MonitorTheme, StageGeometry } from '@vibefield/puppeteer-view-sdk';
 import { MonitorViewHost, type MonitorReplicaLike, type ViewSlotCommands } from '@vibefield/puppeteer-view-sdk/host';
+import { spendSince } from '@vibefield/puppeteer-view-sdk/toolkit';
 import { mountViewLab } from '../../../lab/lab-stage.js';
 import { useMonitorPalette } from '../../../monitor/palette.js';
 import { monitorParameterDefaults } from '../../../monitor/parameters.js';
 import { spendMonitorView } from '../index.js';
-import { SPEND_WINDOW_MS } from '../spend-scale.js';
 import { geometryFor } from '../SpendView.js';
 import { spendAfternoon, spendRows } from './spend-fixtures.js';
 
@@ -143,7 +143,8 @@ function pressChart(frame: HTMLElement, chrome: number, t: number, nowMs: number
   const g = geometryFor(frame.clientWidth - chrome, frame.clientHeight);
   const box = frame.getBoundingClientRect();
   const left = box.left + frame.clientLeft + chrome;
-  const x = left + g.x0 + ((t - (nowMs - SPEND_WINDOW_MS)) / SPEND_WINDOW_MS) * (g.x1 - g.x0);
+  const since = spendSince('10m', nowMs);
+  const x = left + g.x0 + ((t - since) / (nowMs - since)) * (g.x1 - g.x0);
   const y = box.top + frame.clientTop + g.y0 + 2;
   const target = frame.ownerDocument.elementFromPoint(x, y);
   if (!target) return;

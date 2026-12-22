@@ -1,4 +1,4 @@
-import type { AgentView } from '@vibefield/puppeteer-view-sdk';
+import type { AgentView, MonitorSpend, MonitorSpendSpan, SpendLineView } from '@vibefield/puppeteer-view-sdk';
 import {
   detailLine,
   formatClock,
@@ -155,16 +155,43 @@ export const NARROW_HERO = Object.freeze({
 });
 
 /**
- * The chart's caption (item 291 · 3b): its window in words, long and short, and the face spend.css sets it in (the
- * sheet is the authority; test/spend-sheet.test.ts holds the two together), which the view measures the long words
- * in. Where they would overrun the plot, as on a phone, the short words stand in their place.
+ * The face spend.css sets the chart's caption in (item 291 · 3b; the sheet is the authority, test/spend-sheet.test.ts
+ * holds the two together), which the view measures its long words in. Where they would overrun the plot, as on a
+ * phone, the short words stand in their place.
  */
-export const COLCAP = Object.freeze({
-  long: 'Spent in the last 10 minutes',
-  short: 'Last 10 minutes',
-  face: '600 10px',
-  trackingEm: 0.07,
-});
+export const COLCAP = Object.freeze({ face: '600 10px', trackingEm: 0.07 });
+
+/** The tag's face and the padding at each of its ends, which the view measures its words in; the sheet's too. */
+export const TAG = Object.freeze({ face: '650 12px', padPx: 8 });
+
+/** Each window in words: on the choice, and as the chart's caption, long and short. */
+export const SPAN_WORDS: Readonly<
+  Record<MonitorSpendSpan, { readonly choice: string; readonly long: string; readonly short: string }>
+> = {
+  '10m': { choice: '10m', long: 'Spent in the last 10 minutes', short: 'Last 10 minutes' },
+  '1h': { choice: '1h', long: 'Spent in the last hour', short: 'Last hour' },
+  today: { choice: 'Today', long: 'Spent today', short: 'Today' },
+  '7d': { choice: '7d', long: 'Spent in the last 7 days', short: 'Last 7 days' },
+};
+
+/** The caption's words for the window drawn; an answer cut short says how many sessions are in it. */
+export function captionWords(span: MonitorSpendSpan, lent: MonitorSpend | undefined): { long: string; short: string } {
+  const { long, short } = SPAN_WORDS[span];
+  if (!lent?.truncated) return { long, short };
+  const top = `top ${lent.sessions.length}`;
+  return { long: `${long} · ${top} sessions`, short: `${short} · ${top}` };
+}
+
+/** A session no row holds, by the rows' own rule: its title, else where it works, else its agent. */
+export const otherName = (session: SpendLineView): string => session.title || session.project?.name || session.provider;
+
+/** A week's moment: its day alone where a small stage has no room for more, and its day and the clock. */
+export const formatWeekday = (ms: number): string => new Date(ms).toLocaleDateString(undefined, { weekday: 'short' });
+export const formatDayClock = (ms: number): string => `${formatWeekday(ms)} ${formatClock(ms)}`;
+
+/** A midnight on a week's axis, as the timeline prints one. */
+export const formatDay = (ms: number): string =>
+  new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }).toUpperCase();
 
 /** What the hero's caption is made of. */
 export interface HeroCaptionFacts {
@@ -264,17 +291,21 @@ export function printedBurn(state: SpendState, perMinute: number | undefined): n
   return perMinute !== undefined && perMinute > BURN_FLOOR_PER_MIN ? perMinute : undefined;
 }
 
-/** A state's words for line 2 (or the money slot, for `before` in the one-line form), and their tone (§2.5). */
+/**
+ * A state's words for line 2 (or the money slot, for `before` in the one-line form), and their tone (§2.5). `clock`
+ * prints when a row not yet begun starts.
+ */
 export function stateWords(
   state: SpendState,
   t: number,
   perMinute: number | undefined,
+  clock: (ms: number) => string = formatClock,
 ): { text: string; tone: SpendTone } {
   const since = formatShort(t - state.sinceMs);
   const burn = printedBurn(state, perMinute);
   switch (state.key) {
     case 'before':
-      return { text: `starts ${formatClock(state.sinceMs)}`, tone: 'muted' };
+      return { text: `starts ${clock(state.sinceMs)}`, tone: 'muted' };
     case 'blocked':
       return { text: `waiting · ${since}`, tone: 'attention' };
     case 'unseen':

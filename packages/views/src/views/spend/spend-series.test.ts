@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentView } from '@vibefield/puppeteer-view-sdk';
+import type { AgentView, MonitorSpend, SpendLineView } from '@vibefield/puppeteer-view-sdk';
 import { agentViewFixture } from '@vibefield/puppeteer-view-sdk/testing';
-import { SPEND_STEP_MS, SPEND_WINDOW_MS } from './spend-scale.js';
+import { spendSince } from '@vibefield/puppeteer-view-sdk/toolkit';
 import {
   burnNow,
   lineAt,
@@ -19,10 +19,11 @@ import {
 } from './spend-series.js';
 
 const MIN = 60_000;
-const STEP = SPEND_STEP_MS;
+/** A row's bucket. */
+const STEP = 30_000;
 /** On a 30 s boundary: the current bucket has just begun, so it has spent nothing yet. */
 const NOW = Math.floor(Date.parse('2026-10-02T17:00:00.000Z') / STEP) * STEP;
-const TA = NOW - SPEND_WINDOW_MS;
+const TA = spendSince('10m', NOW);
 
 /**
  * A live row: its cost's total and Core's last ten minutes, the given buckets the newest (the rest quiet), the last
@@ -101,8 +102,8 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
       const now = NOW + into;
       const agent = row('a', { born: now - 60 * MIN, usd: 9, steps: new Array<number>(20).fill(0.1), now });
       const line = lineOf(agent, now)!;
-      expect(line.points[0]!.t).toBeLessThanOrEqual(now - SPEND_WINDOW_MS);
-      expect(valueAt(line, now - SPEND_WINDOW_MS)).toBeDefined();
+      expect(line.points[0]!.t).toBeLessThanOrEqual(spendSince('10m', now));
+      expect(valueAt(line, spendSince('10m', now))).toBeDefined();
     }
   });
 
@@ -289,5 +290,111 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
     expect(line.bornMs).toBe(NOW);
     expect(line.points.every((point) => point.t <= NOW)).toBe(true);
     expect(line.points.at(-1)).toEqual({ t: NOW, v: 0.3 });
+  });
+});
+
+describe('the spend lines over a window the host lends', () => {
+  const HOUR = 60 * MIN;
+  const session = (key: string, extra: Partial<SpendLineView> = {}): SpendLineView => ({
+    key,
+    provider: 'Claude Code',
+    colour: 'rgb(1, 2, 3)',
+    coverage: 'complete',
+    steps: [],
+    ...extra,
+  });
+  /** An answer over the last hour in minutes, unless told. */
+  const lent = (sessions: SpendLineView[], extra: Partial<MonitorSpend> = {}): MonitorSpend => ({
+    span: '1h',
+    since: NOW - HOUR,
+    until: NOW,
+    stepMs: MIN,
+    sessions,
+    ...extra,
+  });
+  /** A row whose figures are its session's record's. */
+  const recorded = (id: string, spec: Parameters<typeof row>[1]): AgentView => {
+    const agent = row(id, spec);
+    return { ...agent, cost: { ...agent.cost!, recorded: true } };
+  };
+
+  it("draws a row from its session's steps, and its figure stays the row's own total", () => {
+    const agent = recorded('a', { born: NOW - 5 * HOUR, usd: 30, quiet: true });
+    const steps = [
+      { at: NOW - 40 * MIN, usd: 2 },
+      { at: NOW - 39 * MIN, usd: 1 },
+      { at: NOW - 20 * MIN, usd: 4 },
+    ];
+    const line = spendSet([agent], NOW, lent([session('claude:a', { id: 'a', usd: 7, steps })])).lines[0]!;
+    expect(line.total).toBe(30);
+    expect(spentPoints(line, NOW - HOUR, NOW)).toEqual([
+      { t: NOW - HOUR, v: 0 },
+      { t: NOW - 40 * MIN, v: 0 },
+      { t: NOW - 39 * MIN, v: 2 },
+      { t: NOW - 38 * MIN, v: 3 },
+      { t: NOW - 20 * MIN, v: 3 },
+      { t: NOW - 19 * MIN, v: 7 },
+      { t: NOW, v: 7 },
+    ]);
+  });
+
+  it('keeps the last ten minutes the row’s own, which moves with every reading of it', () => {
+    const agent = recorded('a', { born: NOW - HOUR, usd: 5, steps: [0.5, 0.5, 0] });
+    const answer = lent([session('claude:a', { id: 'a', steps: [{ at: NOW - 5 * MIN, usd: 9 }] })], { span: '10m' });
+    expect(spendMeters([agent], answer).lines[0]).toBe(spendMeters([agent]).lines[0]);
+  });
+
+  it('lies flat at $0 for a recorded row the answer does not name, unless the answer was cut short', () => {
+    const agent = recorded('a', { born: NOW - 5 * HOUR, usd: 30, quiet: true });
+    expect(spentAt(spendSet([agent], NOW, lent([])).lines[0]!, NOW - HOUR, NOW)).toBe(0);
+    // It may be among the sessions left out: nobody knows here.
+    expect(spendSet([agent], NOW, lent([], { truncated: true })).lines[0]!.recorded).toBe(false);
+  });
+
+  it('draws no line for a row the record does not hold: its own count reaches ten minutes back and no further', () => {
+    const own = row('own', { born: NOW - 5 * HOUR, usd: 30, steps: [0.5, 0] });
+    const peer = recorded('peer', { born: NOW - 5 * HOUR, usd: 30, peer: true });
+    for (const line of spendSet([own, peer], NOW, lent([])).lines) {
+      expect(line.recorded).toBe(false);
+      expect(spentPoints(line, NOW - HOUR, NOW)).toEqual([]);
+      expect(valueAt(line, NOW)).toBe(30);
+      expect(valueAt(line, NOW - MIN)).toBeUndefined();
+    }
+  });
+
+  it('draws the sessions no row holds, each from $0 at its first step to the end of its last', () => {
+    const answer = lent([
+      session('claude:gone', {
+        steps: [
+          { at: NOW - 50 * MIN, usd: 1 },
+          { at: NOW - 30 * MIN, usd: 2 },
+        ],
+      }),
+      // The row that held it has left the model since the answer.
+      session('codex:closed', { id: 'closed', steps: [{ at: NOW - 10 * MIN, usd: 0.5 }] }),
+      // Running outside: still spending in the step now is in.
+      session('grok:outside', { coverage: 'partial', steps: [{ at: NOW - 30_000, usd: 0.25 }] }),
+      session('claude:a', { id: 'a', steps: [{ at: NOW - 10 * MIN, usd: 3 }] }),
+      // Used tokens nothing has a price for: there is nothing to draw.
+      session('claude:unpriced', { coverage: 'unavailable' }),
+    ]);
+    const { others } = spendSet([recorded('a', { born: NOW - HOUR, usd: 3, quiet: true })], NOW, answer);
+    expect(others.map((other) => [other.id, other.total, other.partial])).toEqual([
+      ['claude:gone', 3, false],
+      ['codex:closed', 0.5, false],
+      ['grok:outside', 0.25, true],
+    ]);
+    expect(others[0]!.points).toEqual([
+      { t: NOW - 50 * MIN, v: 0 },
+      { t: NOW - 49 * MIN, v: 1 },
+      { t: NOW - 30 * MIN, v: 1 },
+      { t: NOW - 29 * MIN, v: 3 },
+    ]);
+    expect(others[2]!.points).toEqual([
+      { t: NOW - 30_000, v: 0 },
+      { t: NOW, v: 0.25 },
+    ]);
+    // Without a lent window nobody but the rows is known.
+    expect(spendSet([], NOW).others).toEqual([]);
   });
 });

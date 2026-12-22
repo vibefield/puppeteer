@@ -1,8 +1,8 @@
 /* The spend view's own stylesheet (L18): imported by the view's entry module, every rule under the view's root class
-   `mv-spend` (on the element the host mounts the view in). "Where the Money Went", SV design B · Watchlist, runtime
-   only. The lines, heads and hairs are painted (SpendView.tsx); this sheet lays out the DOM around them: the hero,
-   the chart's caption, the axes and their chips, the Now pill that lets go of a set moment, the tag at a pointed head,
-   and the watchlist.
+   `mv-spend` (on the element the host mounts the view in). "Where the Money Went", SV design B · Watchlist. The
+   lines, heads and hairs are painted (SpendView.tsx); this sheet lays out the DOM around them: the hero, the chart's
+   caption and the choice of window under it, the axes and their chips, the Now pill that lets go of a set moment, the
+   tag at a pointed head, and the watchlist.
 
    It reads two kinds of custom property only: the skin (`MONITOR_SKIN`: --text-main, --text-muted, --text-faint,
    --panel-bg, --monitor-bg, the island easing --vf-ease-island and the sans --vf-font-sans, M178), which every host
@@ -128,6 +128,43 @@
   color: var(--mv-spend-t3);
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* How far back, where the host lends spend: the prototype's segments in a tray (`.sv-seg`), a size down. The tray's
+   ground is the pill's, so a line that climbs early passes under it unread. */
+.mv-spend .vf-monitor-spend-spans {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel-bg) 88%, transparent);
+  box-shadow: 0 0 0 1px var(--mv-spend-hair);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.mv-spend .vf-monitor-spend-spans button {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font: 550 11px/1 var(--vf-font-sans, sans-serif);
+  white-space: nowrap;
+  color: var(--mv-spend-t2);
+}
+
+.mv-spend .vf-monitor-spend-spans button:hover {
+  color: var(--mv-spend-t1);
+}
+
+.mv-spend .vf-monitor-spend-spans button[aria-pressed='true'] {
+  background: var(--mv-spend-hair);
+  color: var(--mv-spend-t1);
+}
+
+.mv-spend .vf-monitor-spend-spans button:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--mv-spend-select);
 }
 
 /* The axes: money up the plot's right, the clock along its foot, now's chip and the moment's. */

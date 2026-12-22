@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from 'react';
-import type { AgentView, StageGeometry } from '@vibefield/puppeteer-view-sdk';
+import type { AgentView, MonitorSpendSpan, StageGeometry } from '@vibefield/puppeteer-view-sdk';
 import type { ReactMonitorViewProps } from '@vibefield/puppeteer-view-sdk/react';
 import {
   createMotionLoop,
@@ -18,6 +18,7 @@ import {
   keyLegend,
   motionAllowed,
   sizeCanvas,
+  spendSince,
   themeMotion,
   type MotionLoop,
 } from '@vibefield/puppeteer-view-sdk/toolkit';
@@ -25,6 +26,7 @@ import { liftedFill, siblingIndex, siblingTone } from './spend-ink.js';
 import { fitList, listOrder, moreWords } from './spend-list.js';
 import {
   css,
+  distanceTo,
   paintSpend,
   resolveSpendInks,
   sceneMoves,
@@ -34,16 +36,7 @@ import {
   type SpendInks,
   type SpendScene,
 } from './spend-paint.js';
-import {
-  easeTop,
-  heldIn,
-  momentIn,
-  moneyScale,
-  moneyTicks,
-  SPEND_WINDOW_MS,
-  spendWindow,
-  timeTicks,
-} from './spend-scale.js';
+import { easeTop, heldIn, momentIn, moneyScale, moneyTicks, timeTicks, type SpendWindow } from './spend-scale.js';
 import { normalizeSpendParameters } from './spend-parameters.js';
 import {
   burnNow,
@@ -53,20 +46,28 @@ import {
   spentAt,
   spentPoints,
   valueAt,
+  type SpendCurve,
   type SpendLine,
 } from './spend-series.js';
 import {
   axisMoney,
+  captionWords,
   COLCAP,
   est,
   fitWords,
+  formatDay,
+  formatDayClock,
+  formatWeekday,
   heroCaption,
   money,
   NARROW_HERO,
   NOT_RECORDED,
+  otherName,
   perHour,
   printedBurn,
+  SPAN_WORDS,
   spendNames,
+  TAG,
   spendStateAt,
   stateWords,
   waits,
@@ -78,14 +79,18 @@ import {
 } from './spend-words.js';
 
 // The spend view — "Where the Money Went" (SV, design B · Watchlist with its
-// round-2 refinements, `draft/godview-spend/` §B′). Runtime only (James,
-// 2026-10-03): the chart is the last ten minutes Core holds, always ending at
-// now, and each priced agent's line is what it spent in them, in its project's
-// colour — from $0 where the window begins for it, its head at what it has
-// spent since. A watchlist beside the chart names every line in words, most
-// spent first, each with its run's TOTAL, so the two figures never read as one.
-// The view draws only what the live rows say now: it keeps nothing across
-// models but its own UI state, and persists nothing.
+// round-2 refinements, `draft/godview-spend/` §B′). The chart is a window that
+// always ends at now, and each priced agent's line is what it spent in it, in
+// its project's colour — from $0 where the window begins for it, its head at
+// what it has spent since. A watchlist beside the chart names every agent's
+// line in words, most spent first, each with its run's TOTAL, so the two
+// figures never read as one. It keeps nothing across models but its own UI
+// state, and persists nothing.
+//
+// The window is the rows' own last ten minutes. Where a host lends its record
+// (`capabilities.spend`) a choice under the chart's caption also offers the
+// last hour, today and the last seven days, and the sessions no row holds are
+// lines too: faint, capped where they end, and named where they are pointed at.
 //
 // An SDK view (MV-7): it reads its input alone — the model's rows and the
 // backend's `MonitorCost` on each (`spend-series.ts`), the theme, the stage, its
@@ -108,6 +113,10 @@ import {
 const REACH_PX = 16;
 /** Under this height the rows go to one line of 30 px (the terminals are up). */
 const COMPACT_BELOW = 418;
+/** On a plot narrower than this the choice of window and the Now pill do not fit side by side. */
+const CHOICE_AND_NOW = 260;
+/** A name on the tag is cut at a word to this many px. */
+const TAG_NAME_PX = 200;
 const GREY: Rgba = [0.5, 0.5, 0.5, 1];
 
 interface Size {
@@ -172,6 +181,13 @@ const stageBox = (stage: StageGeometry): Size => ({
   height: Math.max(0, stage.height - stage.insets.top),
 });
 
+/** Where a line ends: an agent's at now, a session's no row holds where its spend did. */
+const endOf = (line: SpendCurve): number => line.points[line.points.length - 1]!.t;
+
+/** Return on the view's own buttons (a window, the Now pill) is their click; on a row, or the root, it opens the agent. */
+const ownsReturn = (target: Element): boolean =>
+  target.matches('.vf-monitor-spend-spans button, .vf-monitor-spend-back');
+
 const setProperty = (element: HTMLElement | null, key: string, value: string): void => {
   if (element && element.style.getPropertyValue(key) !== value) element.style.setProperty(key, value);
 };
@@ -216,8 +232,13 @@ function heroRoom(g: Geometry, figure: string, rate: string, font: string, measu
  * would overrun it, as on a phone. The long words are measured as `heroRoom` measures, in the caption's face as
  * spend.css sets it, in caps and with its tracking added (the canvas leaves both out).
  */
-function colcapWords(g: Geometry, font: string, measure: TextMeasure): string {
-  const { long, short, face, trackingEm } = COLCAP;
+function colcapWords(
+  { long, short }: { long: string; short: string },
+  g: Geometry,
+  font: string,
+  measure: TextMeasure,
+): string {
+  const { face, trackingEm } = COLCAP;
   const sizePx = Number.parseFloat(face.split(' ')[1] ?? '0');
   const width = measure(long.toUpperCase(), `${face} ${font}`) + long.length * trackingEm * sizePx;
   return width > g.x1 - g.x0 ? short : long;
@@ -326,6 +347,20 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const [listHeld, setListHeld] = useState<string[] | null>(null);
   const [listOffset, setListOffset] = useState(0);
   const [yShown, setYShown] = useState<number | null>(null);
+  /**
+   * The window chosen, and the one drawn: the rows hold the last ten minutes, and a longer one is drawn once the host
+   * has answered it, so the caption always names the window on the chart.
+   */
+  const [choice, setChoice] = useState<MonitorSpendSpan>('10m');
+  const lent = input.capabilities.spend;
+  const drawn = choice === '10m' ? '10m' : (lent?.span ?? '10m');
+  const record = lent?.span === drawn ? lent : undefined;
+  // Another window is another chart: its scale stands at once, never easing from the last one's.
+  const [scaledFor, setScaledFor] = useState(drawn);
+  if (scaledFor !== drawn) {
+    setScaledFor(drawn);
+    setYShown(null);
+  }
   const [inks, setInks] = useState<SpendInks | null>(null);
   /** The family the canvas measures words in: the root's own (the skin's sans, M178) once it is laid out. */
   const [font, setFont] = useState('sans-serif');
@@ -336,7 +371,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
 
   // ───────────────────────────── the world now
   // Once per published model: a row the model kept keeps its meter (MV-D21, M64); only the head moves with the clock.
-  const meters = useMemo(() => spendMeters(model.agents), [model.agents]);
+  const meters = useMemo(() => spendMeters(model.agents, record), [model.agents, record]);
   const set = useMemo(() => spendAt(meters, nowMs), [meters, nowMs]);
   const dark = inks?.dark ?? false;
   const colours = useMemo(() => {
@@ -349,6 +384,10 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       const n = sib.get(line.id) ?? 0;
       out.set(line.id, { ink: siblingTone(base, n, dark), fill: liftedFill(base, n) });
     }
+    for (const other of meters.others) {
+      const base = inks?.project(other.session.colour) ?? GREY;
+      out.set(other.id, { ink: base, fill: liftedFill(base, 0) });
+    }
     return out;
   }, [meters, inks, dark]);
   const names = useMemo(
@@ -357,16 +396,19 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   );
 
   const g = geometryFor(size.width, size.height);
-  const span = spendWindow(nowMs);
+  const span: SpendWindow = { ta: spendSince(drawn, nowMs), tb: nowMs };
   const { ta, tb } = span;
   const pinned = heldIn(held, span);
   const crossT = pinned ?? pointer?.t ?? null;
   const tCross = crossT === null ? null : momentIn(crossT, span);
   const tView = tCross ?? tb;
   const xOf = (t: number): number => g.x0 + ((t - ta) / (tb - ta)) * (g.x1 - g.x0);
+  // A week's moments say their day: with the clock on the chart, and alone in the words of a small stage, whose names
+  // it would leave no room.
+  const clock = drawn === '7d' ? formatDayClock : formatClock;
+  const listClock = drawn === '7d' && (g.compact || g.narrow) ? formatWeekday : clock;
 
-  const lines = set.lines;
-  const unpriced = set.unpriced;
+  const { lines, unpriced, others } = set;
 
   // The order: most spent first, still while the pointer is on the list, now's order while scrubbing.
   const order = listOrder(
@@ -376,7 +418,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const byId = new Map(lines.map((line) => [line.id, line]));
 
   // The scale: from $0 to a round number above the most spent in the window, eased so a new high never jumps.
-  const target = moneyScale(Math.max(0, ...lines.map((line) => spentAt(line, ta, tb) ?? 0)), g.compact);
+  const target = moneyScale(Math.max(0, ...[...lines, ...others].map((line) => spentAt(line, ta, tb) ?? 0)), g.compact);
   const yMax = yShown ?? target.max;
   const yOf = (value: number): number => g.y1 - (value / Math.max(1e-9, yMax)) * (g.y1 - g.y0);
 
@@ -398,7 +440,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       state,
       value,
       partial: line.partial,
-      status: unrecorded ? NOT_RECORDED : stateWords(state, tView, rate),
+      status: unrecorded ? NOT_RECORDED : stateWords(state, tView, rate, listClock),
       burn: unrecorded ? undefined : printedBurn(state, rate),
       unrecorded,
       priced: true,
@@ -415,7 +457,8 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       state,
       value: undefined,
       partial: false,
-      status: state.key === 'working' ? { text: 'working', tone: 'live' } : stateWords(state, tView, undefined),
+      status:
+        state.key === 'working' ? { text: 'working', tone: 'live' } : stateWords(state, tView, undefined, listClock),
       burn: undefined,
       unrecorded: false,
       priced: false,
@@ -439,12 +482,12 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const heroFigure = `~${money(spent)}${partial ? '+' : ''}`;
   // At a moment the burn says by when and how fast. The moment's chip and "by" already say it is past, so it says no
   // "then" (item 291 · 1, James's A; at any moment, held or pointed: Q1 as leant).
-  const heroRate = tCross !== null ? `by ${formatClock(tCross)} · ${perHour(perMinute)}` : `${perHour(perMinute)} now`;
+  const heroRate = tCross !== null ? `by ${listClock(tCross)} · ${perHour(perMinute)}` : `${perHour(perMinute)} now`;
   // Its caption: what the figure is, and who it leaves out, the unpriced that had started by the moment (one not yet
   // running is not missing). A narrow stage keeps only who, cut to the room the number and the burn leave it; with
   // nobody left out it has no caption.
   // The chart's caption: the long words where they fit the plot, the short where they would overrun it (291 · 3b).
-  const colcap = colcapWords(g, font, measure);
+  const colcap = colcapWords(captionWords(drawn, record), g, font, measure);
   const missing = unpriced.filter((row) => row.bornMs <= tView);
   const heroWhat = heroCaption({
     missing,
@@ -460,7 +503,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   // pointed: Q1 as leant).
   const headA = started < all ? `${started} of ${all} started` : g.compact || tCross !== null ? '' : 'By spend';
   // The list's money is each run's total, the chart's what it spent in the window: the header says which.
-  const headB = tCross !== null ? `Total by ${formatClock(tCross)}` : 'Total';
+  const headB = tCross !== null ? `Total by ${listClock(tCross)}` : 'Total';
 
   // The list: its header (26 px, or one slim 14 px line in the compact form, taken out of the rows' room), whole
   // rows, a "more" row, waiting rows docked at the foot.
@@ -474,11 +517,14 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
 
   // ───────────────────────────── the canvas's scene
   const hot = hover;
-  const sceneLines: SceneLine[] = lines.map((line) => ({
+  // The sessions no row holds lie under the agents' lines.
+  const sceneLine = (line: SpendCurve, ended: boolean): SceneLine => ({
     id: line.id,
     colour: colours.get(line.id)?.ink ?? GREY,
     points: spentPoints(line, ta, tb).map((point) => [xOf(point.t), yOf(point.v)] as const),
-  }));
+    ended,
+  });
+  const sceneLines = [...others.map((other) => sceneLine(other, true)), ...lines.map((line) => sceneLine(line, false))];
   // Every head is at now, on what its run spent in the window; a row with a total alone has neither line nor head.
   const heads: SceneHead[] = lines.flatMap((line) => {
     const spent = spentAt(line, ta, tb);
@@ -486,7 +532,8 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
     const colour = colours.get(line.id)?.ink ?? GREY;
     return [{ id: line.id, x: xOf(tb), y: yOf(spent), colour, key: spendStateAt(line, tb, nowMs).key }];
   });
-  const hotLine = hot === null ? undefined : byId.get(hot);
+  const hotOther = hot === null ? undefined : others.find((other) => other.id === hot);
+  const hotLine = hotOther ?? (hot === null ? undefined : byId.get(hot));
   const startsLater = hotLine !== undefined && tCross !== null && tCross < hotLine.bornMs;
   const scene: SpendScene = {
     width: g.width,
@@ -511,8 +558,8 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
           cross: {
             x: xOf(tCross),
             held: pinned !== null,
-            dots: lines.flatMap((line) => {
-              const spent = tCross < line.bornMs ? undefined : spentAt(line, ta, tCross);
+            dots: [...lines, ...(hotOther ? [hotOther] : [])].flatMap((line) => {
+              const spent = tCross < line.bornMs || tCross > endOf(line) ? undefined : spentAt(line, ta, tCross);
               if (spent === undefined) return [];
               return [{ x: xOf(tCross), y: yOf(spent), colour: colours.get(line.id)!.ink, id: line.id }];
             }),
@@ -536,25 +583,24 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const moves = sceneMoves(scene);
 
   // The tag at the pointed line's head — what it spent in the window by then — the only label on the chart; a row
-  // not yet started shows its start instead.
+  // not yet started shows its start instead. A session the list does not name says its name first.
   let tag: { text: string; fill: string; style: CSSProperties } | null = null;
   if (hotLine) {
-    const fill = colours.get(hotLine.id)!.fill;
-    if (startsLater) {
-      tag = {
-        text: `starts ${formatClock(hotLine.bornMs)}`,
-        fill,
-        style: { transform: `translate(${xOf(Math.max(hotLine.bornMs, ta)) + 8}px, ${yOf(0) - 30}px)` },
-      };
-    } else {
-      const t = tCross ?? tb;
-      const spent = t < hotLine.bornMs ? undefined : spentAt(hotLine, ta, t);
-      if (spent !== undefined)
-        tag = {
-          text: est(spent, hotLine.partial),
-          fill,
-          style: { transform: `translate(calc(${xOf(t) - 10}px - 100%), ${yOf(spent) - 11}px)` },
-        };
+    const t = startsLater ? hotLine.bornMs : Math.min(tCross ?? tb, endOf(hotLine));
+    const spent = startsLater ? 0 : t < hotLine.bornMs ? undefined : spentAt(hotLine, ta, t);
+    if (spent !== undefined) {
+      const tagFont = `${TAG.face} ${font}`;
+      const name = hotOther ? fitWords(otherName(hotOther.session), TAG_NAME_PX, (text) => measure(text, tagFont)) : '';
+      const words = startsLater ? `starts ${clock(t)}` : est(spent, hotLine.partial);
+      const text = name ? `${name} · ${words}` : words;
+      const x = xOf(Math.max(t, ta));
+      const y = yOf(spent) - (startsLater ? 30 : 11);
+      // A head's stands at its left and a start's at its right, or on the other side where that one has no room.
+      const gap = startsLater ? 8 : 10;
+      const reach = gap + measure(text, tagFont) + 2 * TAG.padPx;
+      const left = startsLater ? x + reach > g.x1 : x - reach >= 0;
+      const transform = left ? `translate(calc(${x - gap}px - 100%), ${y}px)` : `translate(${x + gap}px, ${y}px)`;
+      tag = { text, fill: colours.get(hotLine.id)!.fill, style: { transform } };
     }
   }
 
@@ -628,7 +674,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   }, [yShown, target.max, motion]);
 
   // The clock: now moves about a pixel at a time; the wave repaints the canvas alone. Out of sight it rests.
-  const msPerPx = SPEND_WINDOW_MS / Math.max(1, g.x1 - g.x0);
+  const msPerPx = (tb - ta) / Math.max(1, g.x1 - g.x0);
   useEffect(() => {
     if (hidden) return;
     const every = Math.min(1000, Math.max(250, msPerPx));
@@ -660,6 +706,12 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
     loopRef.current?.update({ ...themeMotion(theme), moving: moves });
   }, [moves, theme.animations, theme.reducedMotion, theme.hidden]);
 
+  // The window wanted, said to the host that lends spend: it answers with that one.
+  const lends = lent !== undefined;
+  useEffect(() => {
+    if (lends) commands.report({ spendSpan: choice });
+  }, [commands, lends, choice]);
+
   // ───────────────────────────── acts
   const select = (id: string): void => {
     const row = rows.find((candidate) => candidate.id === id) ?? unpricedRows.find((candidate) => candidate.id === id);
@@ -673,13 +725,12 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
     return rect ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : { x: 0, y: 0 };
   };
   const tAt = (x: number): number => momentIn(ta + ((x - g.x0) / (g.x1 - g.x0)) * (tb - ta), span);
-  const nearest = (t: number, y: number): string | null => {
+  const nearest = (x: number, y: number): string | null => {
     let best: string | null = null;
     let distance = REACH_PX;
-    for (const line of lines) {
-      const spent = t < line.bornMs ? undefined : spentAt(line, ta, t);
-      if (spent === undefined) continue;
-      const d = Math.abs(yOf(spent) - y);
+    // The agents' lines lie over the others, and win a tie.
+    for (const line of [...sceneLines].reverse()) {
+      const d = distanceTo(line, x, y);
       if (d < distance) {
         distance = d;
         best = line.id;
@@ -695,9 +746,8 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       setHover(focus);
       return;
     }
-    const t = tAt(x);
-    const near = nearest(t, y);
-    setPointer({ t, near });
+    const near = nearest(x, y);
+    setPointer({ t: tAt(x), near });
     setHover(near ?? focus);
   };
   const press = useRef<{ x: number; y: number } | null>(null);
@@ -715,9 +765,9 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
     if (!from || Math.abs(event.clientX - from.x) > 4 || Math.abs(event.clientY - from.y) > 4) return;
     const { x, y } = local(event);
     const t = tAt(x);
-    const near = nearest(t, y);
-    // A line within reach opens; empty chart sets the moment there, and a click on the moment lets it go.
-    if (near) select(near);
+    const near = nearest(x, y);
+    // An agent's line within reach opens; anywhere else a click sets the moment there, and one on the moment lets it go.
+    if (near !== null && byId.has(near)) select(near);
     else if (pinned !== null && Math.abs(xOf(t) - xOf(pinned)) < 8) release();
     else setHeld(t);
   };
@@ -762,7 +812,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       const at = id === null ? -1 : order.indexOf(id);
       if (at >= 0 && (at < fit.offset || at >= fit.offset + fit.fits))
         setListOffset(at < fit.offset ? at : at - fit.fits + 1);
-    } else if (event.key === 'Enter' && focus !== null) {
+    } else if (event.key === 'Enter' && focus !== null && !ownsReturn(event.target as Element)) {
       event.preventDefault();
       select(focus);
     } else if (event.key === NOW_KEY) {
@@ -774,7 +824,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   // ───────────────────────────── the DOM
   const yTicks = moneyTicks(yMax, target.step);
   const chips = [xOf(tb), ...(tCross !== null ? [xOf(tCross)] : [])];
-  const ticks = timeTicks(ta, tb, g.x0, g.x1, chips);
+  const ticks = timeTicks(ta, tb, g.x0, g.x1, chips, drawn === '7d' ? 60 : 46);
   const l2w = g.listW - 35;
   const rowFont = `400 12px ${font}`;
 
@@ -880,7 +930,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
     );
   };
 
-  const empty = rows.length === 0 && unpricedRows.length === 0;
+  const empty = rows.length === 0 && unpricedRows.length === 0 && others.length === 0;
   // The view's own properties (L18): its geometry from the stage (the chrome it clears on the left and, M58, above),
   // the list's width, and the two palette colours its sheet draws with, the focus ring's and the dark ground's.
   const rootStyle = {
@@ -899,7 +949,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       data-motion={motion ? 'on' : 'off'}
       tabIndex={0}
       role="group"
-      aria-label="Spend: what each agent spent in the last ten minutes, a line each from $0, and each run's total in the list. Up and down move between agents, Return opens one, End lets go of a set moment."
+      aria-label={`Spend: what each agent ${SPAN_WORDS[drawn].long.toLowerCase()}, a line each from $0, and each run's total in the list. Up and down move between agents, Return opens one, End lets go of a set moment.`}
       onKeyDown={onKey}
     >
       <canvas ref={canvasRef} className="vf-monitor-spend-canvas" aria-hidden="true" />
@@ -917,6 +967,27 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       <div className="vf-monitor-spend-colcap" style={{ left: g.x0, top: g.y0 + 8 }} aria-hidden="true">
         {colcap}
       </div>
+      {lends ? (
+        // How far back, under the caption it changes: the corner a line climbing from $0 leaves emptiest.
+        <div
+          className="vf-monitor-spend-spans"
+          role="group"
+          aria-label="How far back"
+          style={{ left: g.x0, top: g.y0 + 22 }}
+        >
+          {(Object.keys(SPAN_WORDS) as MonitorSpendSpan[]).map((each) => (
+            <button
+              key={each}
+              type="button"
+              title={SPAN_WORDS[each].short}
+              aria-pressed={each === choice}
+              onClick={() => setChoice(each)}
+            >
+              {SPAN_WORDS[each].choice}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="vf-monitor-spend-y" aria-hidden="true">
         {/* The money labels, $0 among them 4 px higher: its line then ends above now's chip, which stands centred on
             the plot's right edge at every width (item 291 · 4). */}
@@ -929,7 +1000,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       <div className="vf-monitor-spend-x" aria-hidden="true">
         {ticks.map((tick) => (
           <span key={tick.t} style={{ left: tick.x, top: g.axisY }}>
-            {formatClock(tick.t)}
+            {drawn === '7d' ? formatDay(tick.t) : formatClock(tick.t)}
           </span>
         ))}
         <span className="vf-monitor-spend-chip" style={{ left: xOf(tb), top: g.axisY - 2 }}>
@@ -940,7 +1011,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
             className={`vf-monitor-spend-chip is-moment${pinned !== null ? ' is-held' : ''}`}
             style={{ left: xOf(tCross), top: g.axisY - 2 }}
           >
-            {formatClock(tCross)}
+            {clock(tCross)}
           </span>
         ) : null}
       </div>
@@ -957,11 +1028,12 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       {pinned !== null ? (
         // Now, with the key it answers to printed under its glyph (M177 ruling 4: the button is the key), its legend
         // from the toolkit's one table, as the timeline and the bar print it (M181). It stands under the chart's
-        // caption, 4 px clear of its 10 px line, so a narrow plot's caption runs on uncovered (item 291 · 3).
+        // caption, 4 px clear of its 10 px line, so a narrow plot's caption runs on uncovered (item 291 · 3), and under
+        // the choice of window where the two do not fit side by side.
         <button
           type="button"
           className="vf-monitor-spend-back"
-          style={{ right: g.width - g.x1 + 4, top: g.y0 + 22 }}
+          style={{ right: g.width - g.x1 + 4, top: g.y0 + (lends && g.x1 - g.x0 < CHOICE_AND_NOW ? 54 : 22) }}
           title={`Back to now (${NOW_KEY})`}
           aria-label="Back to now"
           aria-keyshortcuts={NOW_KEY}

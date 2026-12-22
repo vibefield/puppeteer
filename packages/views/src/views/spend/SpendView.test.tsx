@@ -1,7 +1,15 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { AgentView, MonitorCost, MonitorViewInput, MonitorViewInstance } from '@vibefield/puppeteer-view-sdk';
+import type {
+  AgentView,
+  MonitorCost,
+  MonitorSpend,
+  MonitorSpendSpan,
+  MonitorViewInput,
+  MonitorViewInstance,
+  SpendLineView,
+} from '@vibefield/puppeteer-view-sdk';
 import {
   agentViewFixture,
   countingCommands,
@@ -15,10 +23,10 @@ import {
   type FixtureClock,
   type FrameDriver,
 } from '@vibefield/puppeteer-view-sdk/testing';
-import { formatClock, keyLegend } from '@vibefield/puppeteer-view-sdk/toolkit';
+import { formatClock, keyLegend, spendSince, spendWindow } from '@vibefield/puppeteer-view-sdk/toolkit';
 import { SPEND_MANIFEST, SPEND_ROOT_CLASS, spendMonitorView } from './index.js';
 import { spendWorld } from './lab/spend-fixtures.js';
-import { SPEND_WINDOW_MS } from './spend-scale.js';
+import { moneyScale } from './spend-scale.js';
 import { spendSet, spentAt, valueAt } from './spend-series.js';
 import { est, money } from './spend-words.js';
 import { geometryFor } from './SpendView.js';
@@ -82,6 +90,8 @@ afterAll(() => {
 const PARAMETERS = parameterDefaults(SPEND_MANIFEST);
 const NOW = Date.parse('2026-10-03T21:12:15.000Z');
 const MIN = 60_000;
+/** Where the last ten minutes begin. */
+const TA = spendSince('10m', NOW);
 const WIDE = { width: 1178, height: 638 };
 /** The lab's narrowest plate: a window at its narrowest. */
 const NARROW = { width: 400, height: 260 };
@@ -160,9 +170,9 @@ const text = (root: Element, selector: string): string[] =>
   [...root.querySelectorAll(selector)].map((element) => element.textContent ?? '');
 
 /** Press empty chart at `t`, near the plot's top, as a person sets a moment (SV-D18). happy-dom's rects sit at 0. */
-async function setMoment(view: Mounted, t: number, box = WIDE): Promise<void> {
+async function setMoment(view: Mounted, t: number, box = WIDE, since = TA): Promise<void> {
   const g = geometryFor(box.width, box.height);
-  const x = g.x0 + ((t - (NOW - SPEND_WINDOW_MS)) / SPEND_WINDOW_MS) * (g.x1 - g.x0);
+  const x = g.x0 + ((t - since) / (NOW - since)) * (g.x1 - g.x0);
   const y = g.y0 + 2;
   const hit = view.root.querySelector('.vf-monitor-spend-hit')!;
   const init = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1 };
@@ -175,7 +185,7 @@ async function setMoment(view: Mounted, t: number, box = WIDE): Promise<void> {
 /** Rest a pointer on the chart at `t`, near the plot's top, pressing nothing: a moment the pointer sets, not held. */
 async function pointAt(view: Mounted, t: number, box = WIDE): Promise<void> {
   const g = geometryFor(box.width, box.height);
-  const x = g.x0 + ((t - (NOW - SPEND_WINDOW_MS)) / SPEND_WINDOW_MS) * (g.x1 - g.x0);
+  const x = g.x0 + ((t - TA) / (NOW - TA)) * (g.x1 - g.x0);
   const hit = view.root.querySelector('.vf-monitor-spend-hit')!;
   await act(async () => {
     hit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: g.y0 + 2, pointerId: 1 }));
@@ -190,8 +200,8 @@ describe('the spend view', () => {
     expect(text(view.root, '.vf-monitor-spend-head span')).toEqual(['By spend', 'Total']);
     // A line's head is what its run spent in the window; its row prints the run's total, a different figure.
     const line = spendSet(agents, NOW).lines.find((candidate) => candidate.id === 'vibe-field')!;
-    const spent = spentAt(line, NOW - SPEND_WINDOW_MS, NOW)!;
-    expect(spent).toBeCloseTo(line.total - valueAt(line, NOW - SPEND_WINDOW_MS)!);
+    const spent = spentAt(line, TA, NOW)!;
+    expect(spent).toBeCloseTo(line.total - valueAt(line, TA)!);
     expect(spent).toBeLessThan(line.total / 4);
     expect(figure(rowOf(view.root, 'vibe-field'))).toBe(est(line.total, false));
   });
@@ -206,7 +216,7 @@ describe('the spend view', () => {
     expect(starts.length).toBeGreaterThan(0);
     // vibe-field was working long before the window: its line starts at the left edge. changelog was born 4.5 minutes
     // ago: its line starts there, at its birth, on $0.
-    const xBorn = g.x0 + ((NOW - 4.5 * MIN - (NOW - SPEND_WINDOW_MS)) / SPEND_WINDOW_MS) * (g.x1 - g.x0);
+    const xBorn = g.x0 + ((NOW - 4.5 * MIN - TA) / (NOW - TA)) * (g.x1 - g.x0);
     expect(starts.some(([x]) => Math.abs(x - g.x0) < 0.01)).toBe(true);
     expect(starts.some(([x]) => Math.abs(x - xBorn) < 0.01)).toBe(true);
     expect(view.root.querySelector('.vf-monitor-spend-canvas')).not.toBeNull();
@@ -568,6 +578,245 @@ describe('the spend view at a held moment and at a narrow stage (item 291)', () 
   });
 });
 
+describe('the spend view over a window its host lends', () => {
+  const HOUR = 60 * MIN;
+  const DAY = 24 * HOUR;
+  const WEEK = spendSince('7d', NOW);
+  const hour = (t: number): number => Math.floor(t / HOUR) * HOUR;
+  const lend = (span: MonitorSpendSpan, sessions: SpendLineView[] = [], extra: Partial<MonitorSpend> = {}) => ({
+    spend: { span, ...spendWindow(span, NOW), sessions, ...extra } satisfies MonitorSpend,
+  });
+  /** The afternoon's rows on this desktop, their figures their sessions' records'. */
+  const recorded = (): AgentView[] =>
+    afternoon()
+      .filter((agent) => agent.device.self)
+      .map((agent) => (agent.cost ? { ...agent, cost: { ...agent.cost, recorded: true } } : agent));
+  const session = (key: string, extra: Partial<SpendLineView>): SpendLineView => ({
+    key,
+    provider: 'Claude Code',
+    colour: 'rgb(200, 80, 40)',
+    coverage: 'complete',
+    steps: [],
+    ...extra,
+  });
+  /** vibe-field's week, and that of a session that closed three days ago. */
+  const week = (): SpendLineView[] => [
+    session('claude:held', { id: 'vibe-field', steps: [{ at: hour(NOW - 3 * HOUR), usd: 5 }] }),
+    session('claude:gone', {
+      title: 'Split the invoice writer',
+      project: { name: 'billing-api', seq: 3 },
+      steps: [
+        { at: hour(NOW - 5 * DAY), usd: 10 },
+        { at: hour(NOW - 3 * DAY), usd: 12 },
+      ],
+    }),
+  ];
+  const input = (extra: Partial<Parameters<typeof fixtureInput>[0]>): MonitorViewInput =>
+    fixtureInput({ parameters: PARAMETERS, agents: recorded(), ...extra });
+  const windows = (view: Mounted): HTMLButtonElement[] => [
+    ...view.root.querySelectorAll<HTMLButtonElement>('[aria-label="How far back"] button'),
+  ];
+  const choose = (view: Mounted, label: string) =>
+    act(async () =>
+      windows(view)
+        .find((button) => button.textContent === label)!
+        .click(),
+    );
+  const caption = (view: Mounted): string[] => text(view.root, '.vf-monitor-spend-colcap');
+  /** The view on the week, its host's answer in. */
+  const mountWeek = async (sessions = week(), extra: Partial<MonitorSpend> = {}, box = WIDE): Promise<Mounted> => {
+    const view = await mount({ agents: recorded(), capabilities: lend('10m') }, box);
+    await choose(view, '7d');
+    await view.update(input({ capabilities: lend('7d', sessions, extra) }));
+    return view;
+  };
+
+  it('offers four windows, tells its host the one chosen, and captions the one it draws until the answer is in', async () => {
+    const view = await mount({ agents: recorded(), capabilities: lend('10m') });
+    const pressed = () => windows(view).map((button) => [button.textContent, button.getAttribute('aria-pressed')]);
+    expect(pressed()).toEqual([
+      ['10m', 'true'],
+      ['1h', 'false'],
+      ['Today', 'false'],
+      ['7d', 'false'],
+    ]);
+    expect(view.commands.reports).toEqual([{ spendSpan: '10m' }]);
+    await choose(view, '7d');
+    expect(view.commands.reports.at(-1)).toEqual({ spendSpan: '7d' });
+    expect(pressed().at(-1)).toEqual(['7d', 'true']);
+    expect(caption(view)).toEqual(['Spent in the last 10 minutes']);
+    await view.update(input({ capabilities: lend('7d', week()) }));
+    expect(caption(view)).toEqual(['Spent in the last 7 days']);
+    expect(view.view.getAttribute('aria-label')).toContain('spent in the last 7 days');
+    for (const [span, words] of [
+      ['1h', 'Spent in the last hour'],
+      ['today', 'Spent today'],
+    ] as const) {
+      await view.update(input({ capabilities: lend(span) }));
+      expect(caption(view)).toEqual([words]);
+    }
+  });
+
+  it('is back on the ten minutes at once when they are chosen, and when its host stops lending', async () => {
+    const view = await mountWeek();
+    await choose(view, '10m');
+    expect(caption(view)).toEqual(['Spent in the last 10 minutes']);
+    await choose(view, '7d');
+    expect(caption(view)).toEqual(['Spent in the last 7 days']);
+    await view.update(input({ capabilities: {} }));
+    expect(caption(view)).toEqual(['Spent in the last 10 minutes']);
+    expect(windows(view)).toEqual([]);
+  });
+
+  it('draws what each session spent in the window, and keeps the list its runs’ totals and their burn now', async () => {
+    const view = await mount({ agents: recorded(), capabilities: lend('10m') });
+    const list = () => [
+      ...rowIds(view.root).map((id) => figure(rowOf(view.root, id))),
+      ...text(view.root, '.vf-monitor-spend-hero'),
+    ];
+    const before = list();
+    await choose(view, '7d');
+    await view.update(input({ capabilities: lend('7d', week()) }));
+    expect(list()).toEqual(before);
+    // The money axis tops the most any session spent in the week, one no row holds among them: $22.
+    expect(text(view.root, '.vf-monitor-spend-y span').at(-1)).toBe('$25');
+    // Every day's midnight is on the axis, by its name.
+    const days = [...view.root.querySelectorAll('.vf-monitor-spend-x span:not(.vf-monitor-spend-chip)')];
+    expect(days.length).toBeGreaterThanOrEqual(5);
+    expect(days.every((day) => /\p{L}/u.test(day.textContent ?? ''))).toBe(true);
+  });
+
+  it('draws a session no row holds, and names it where it is pointed at; a click there opens nothing', async () => {
+    const view = await mountWeek();
+    const g = geometryFor(WIDE.width, WIDE.height);
+    // Four days ago it stood at $10, between its two days' work.
+    const at = NOW - 4 * DAY;
+    const { max } = moneyScale(22, false);
+    const init = {
+      bubbles: true,
+      cancelable: true,
+      clientX: g.x0 + ((at - WEEK) / (NOW - WEEK)) * (g.x1 - g.x0),
+      clientY: g.y1 - (10 / max) * (g.y1 - g.y0),
+      button: 0,
+      pointerId: 1,
+    };
+    const hit = view.root.querySelector('.vf-monitor-spend-hit')!;
+    await act(async () => hit.dispatchEvent(new PointerEvent('pointermove', init)));
+    expect(text(view.root, '.vf-monitor-spend-tag')).toEqual(['Split the invoice writer · ~$10.00']);
+    await act(async () => {
+      hit.dispatchEvent(new PointerEvent('pointerdown', init));
+      hit.dispatchEvent(new PointerEvent('pointerup', init));
+    });
+    expect(view.commands.selects).toEqual([]);
+    expect(view.root.querySelector('.vf-monitor-spend-back')).not.toBeNull();
+    // It is no agent of the list, and the keys never reach it.
+    expect(rowIds(view.root)).not.toContain('claude:gone');
+  });
+
+  it('reaches a steep line from beside it: how near is the distance to the line, not straight up or down', async () => {
+    const view = await mountWeek();
+    const g = geometryFor(WIDE.width, WIDE.height);
+    const hit = view.root.querySelector('.vf-monitor-spend-hit')!;
+    const point = (t: number, usd: number, beside: number) =>
+      act(async () =>
+        hit.dispatchEvent(
+          new PointerEvent('pointermove', {
+            bubbles: true,
+            clientX: g.x0 + ((t - WEEK) / (NOW - WEEK)) * (g.x1 - g.x0) + beside,
+            clientY: g.y1 - (usd / moneyScale(22, false).max) * (g.y1 - g.y0),
+            pointerId: 1,
+          }),
+        ),
+      );
+    const tag = () => text(view.root, '.vf-monitor-spend-tag');
+    // Halfway up its last hour's climb, from $10 to $22 in under five pixels of the week.
+    const climb = hour(NOW - 3 * DAY) + HOUR / 2;
+    await point(climb, 16, 10);
+    expect(tag()).toEqual(['Split the invoice writer · ~$22.00']);
+    await point(climb, 16, -10);
+    expect(tag()).toEqual(['Split the invoice writer · ~$10.00']);
+    await point(climb, 16, 24);
+    expect(tag()).toEqual([]);
+  });
+
+  it('stands a tag on the side of its point that has the room: never over the money, never past the left edge', async () => {
+    const early = hour(NOW - 6.8 * DAY);
+    const view = await mountWeek([...week(), session('claude:early', { steps: [{ at: early, usd: 20 }] })]);
+    const tag = () => view.root.querySelector<HTMLElement>('.vf-monitor-spend-tag')!;
+    const leftOf = (): boolean => tag().style.transform.includes('- 100%');
+    // A head's tag stands at its left, and by the left edge at its right.
+    const g = geometryFor(WIDE.width, WIDE.height);
+    const x = g.x0 + ((early + HOUR - WEEK) / (NOW - WEEK)) * (g.x1 - g.x0);
+    const y = g.y1 - (20 / moneyScale(22, false).max) * (g.y1 - g.y0);
+    const hit = view.root.querySelector('.vf-monitor-spend-hit')!;
+    await act(async () =>
+      hit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y, pointerId: 1 })),
+    );
+    expect(tag().textContent).toBe('Claude Code · ~$20.00');
+    expect(leftOf()).toBe(false);
+    // A start's stands at its right, and by now at its left: most of a week's rows began today.
+    await setMoment(view, NOW - 6 * DAY, WIDE, WEEK);
+    await act(async () => view.view.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
+    expect(tag().textContent).toMatch(/^starts /);
+    expect(leftOf()).toBe(true);
+  });
+
+  it('says a moment of the week with its day', async () => {
+    const view = await mountWeek();
+    const moment = NOW - 2.5 * DAY;
+    await setMoment(view, moment, WIDE, WEEK);
+    const day = `${new Date(moment).toLocaleDateString(undefined, { weekday: 'short' })} ${formatClock(moment)}`;
+    expect(text(view.root, '.vf-monitor-spend-chip.is-moment')).toEqual([day]);
+    expect(text(view.root, '.vf-monitor-spend-head span').at(-1)).toBe(`Total by ${day}`);
+    expect(text(view.root, '.vf-monitor-spend-cap b')[0]).toMatch(new RegExp(`^by ${day} · `));
+    const born = NOW - 4.5 * MIN;
+    const start = `${new Date(born).toLocaleDateString(undefined, { weekday: 'short' })} ${formatClock(born)}`;
+    expect(stateText(rowOf(view.root, 'changelog'))).toBe(`starts ${start}`);
+  });
+
+  it('on a small stage says the day alone in the list and the hero, where a whole moment leaves a name no room', async () => {
+    const view = await mountWeek(week(), {}, NARROW);
+    const moment = NOW - 2.5 * DAY;
+    await setMoment(view, moment, NARROW, WEEK);
+    const day = (t: number): string => new Date(t).toLocaleDateString(undefined, { weekday: 'short' });
+    expect(text(view.root, '.vf-monitor-spend-head span').at(-1)).toBe(`Total by ${day(moment)}`);
+    expect(text(view.root, '.vf-monitor-spend-cap b')[0]).toMatch(new RegExp(`^by ${day(moment)} · `));
+    expect(figure(rowOf(view.root, 'changelog'))).toBe(`starts ${day(NOW - 4.5 * MIN)}`);
+    // The chart still says it whole.
+    expect(text(view.root, '.vf-monitor-spend-chip.is-moment')).toEqual([`${day(moment)} ${formatClock(moment)}`]);
+  });
+
+  it('says how many sessions it draws when the answer was cut short', async () => {
+    const view = await mountWeek(week(), { truncated: true });
+    expect(caption(view)).toEqual(['Spent in the last 7 days · top 2 sessions']);
+  });
+
+  it('gives Return to the button it is pressed on, a window or the Now pill, never to the agent in focus', async () => {
+    const view = await mount({ agents: recorded(), capabilities: lend('10m') });
+    const key = async (name: string, target: Element): Promise<KeyboardEvent> => {
+      const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+      await act(async () => target.dispatchEvent(event));
+      return event;
+    };
+    await key('ArrowDown', view.view);
+    await setMoment(view, NOW - 6 * MIN);
+    // Left to the button, whose click it is.
+    for (const button of [windows(view)[1]!, view.root.querySelector('.vf-monitor-spend-back')!])
+      expect((await key('Enter', button)).defaultPrevented).toBe(false);
+    expect(view.commands.selects).toEqual([]);
+    expect((await key('Enter', view.view)).defaultPrevented).toBe(true);
+    expect(view.commands.selects).toHaveLength(1);
+  });
+
+  it('is not an empty stage while it draws sessions no row holds', async () => {
+    const view = await mountWeek();
+    await view.update(input({ agents: [], capabilities: lend('7d', week()) }));
+    expect(view.root.querySelector('.vf-monitor-spend-empty')).toBeNull();
+    await view.update(input({ agents: [], capabilities: lend('7d') }));
+    expect(view.root.querySelector('.vf-monitor-spend-empty')).not.toBeNull();
+  });
+});
+
 describe('the spend view’s motion', () => {
   it('waves a waiting head on the frame loop while motion is on', async () => {
     const view = await mount({ agents: afternoon() });
@@ -707,6 +956,8 @@ describe('the view on its root', () => {
       { key: 'Enter', label: 'open the agent in your pane' },
       { key: 'End', label: 'let go of a set moment (Now)' },
     ]);
+    // Longer windows are a host's to lend; without them it draws the rows' ten minutes.
+    expect(SPEND_MANIFEST.capabilities).toEqual({ optional: ['spend'] });
   });
 });
 
@@ -740,4 +991,26 @@ describe('at a size to draw at', () => {
     size = { width: 0, height: 0 };
   });
   runConformance(spendMonitorView);
+  // The same with a week lent: a row's session, one no row holds, and one nothing prices.
+  const { since, stepMs } = spendWindow('7d', NOW);
+  const steps = [
+    { at: since + stepMs, usd: 3 },
+    { at: since + 40 * stepMs, usd: 1 },
+  ];
+  const base = { provider: 'Claude Code', colour: 'rgb(200, 80, 40)' };
+  describe('with spend lent', () => {
+    runConformance(spendMonitorView, {
+      capabilities: {
+        spend: {
+          span: '7d',
+          ...spendWindow('7d', NOW),
+          sessions: [
+            { ...base, key: 'a', id: 'agent-01', coverage: 'complete', steps },
+            { ...base, key: 'b', coverage: 'partial', steps },
+            { ...base, key: 'c', coverage: 'unavailable', steps: [] },
+          ],
+        },
+      },
+    });
+  });
 });

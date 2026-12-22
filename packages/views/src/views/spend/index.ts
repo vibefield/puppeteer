@@ -40,6 +40,9 @@ export const SPEND_MANIFEST: MonitorViewManifest = {
   // The tunables were decided on this date (SV, `238d0a6`): the view starts from its own defaults, never the legacy
   // seed an unrevised view reads.
   parametersRevision: '2026-10-03',
+  // The rows carry the last ten minutes; a host that keeps a record lends it over longer windows, and every session in
+  // them. Without it the ten minutes are all there is, and no window is offered.
+  capabilities: { optional: ['spend'] },
   // Bound on the view's root only while it holds focus (MV-D8; the few-keys round kept these four, SV review 11).
   keys: [
     { key: 'ArrowUp', label: 'the agent above' },
@@ -52,5 +55,5 @@ export const SPEND_MANIFEST: MonitorViewManifest = {
   motion: { loops: true },
 };
 
-/** Where the money went: what each agent spent in the last ten minutes, a line each from $0, as an SDK view (MV-7). */
+/** Where the money went: what each agent spent in the window drawn, a line each from $0, as an SDK view (MV-7). */
 export const spendMonitorView = reactMonitorView(SPEND_MANIFEST, SpendView, { rootClass: SPEND_ROOT_CLASS });
