@@ -41,7 +41,7 @@ const servers = (sessionMcpResolved: boolean, rows: object[]) => ({
 });
 const skills = (rows: object[]) => ({ result: { result: { skills: rows } } });
 const skill = { description: 'Does it', enabled: true, user_invocable: true, path: '/s/SKILL.md' };
-const PDF = { ...skill, name: 'pdf', scope: 'bundled' };
+const PDF = { ...skill, name: 'pdf', scope: 'bundled', path: '/home/me/.grok/skills/pdf/SKILL.md' };
 
 describe('createGrokContextNames', () => {
   it('names a session’s servers with the tools they lend, and says why one lends none', async () => {
@@ -100,7 +100,7 @@ describe('createGrokContextNames', () => {
     await expect(early.names('mcp', LINE)).resolves.toEqual([{ kind: 'server', name: 'no-client', state: 'pending' }]);
   });
 
-  it('names the skills the model is told of, by where they come from', async () => {
+  it('names the skills the model is told of, by where they come from, each with its own file', async () => {
     const { names, heard } = grok(
       {
         [SKILLS_LIST]: skills([
@@ -121,9 +121,9 @@ describe('createGrokContextNames', () => {
       SUMMARY,
     );
     const about = 'Does it';
-    const holds = (...held: string[]) => held.map((name) => ({ name, about }));
+    const holds = (...held: string[]) => held.map((name) => ({ name, about, path: skill.path }));
     await expect(names('skills', LINE)).resolves.toEqual([
-      { kind: 'skills', name: 'agent', scope: 'agent', holds: [{ name: 'pdf', about: 'Reads PDFs' }] },
+      { kind: 'skills', name: 'agent', scope: 'agent', holds: [{ name: 'pdf', about: 'Reads PDFs', path: PDF.path }] },
       { kind: 'skills', name: 'project', scope: 'project', holds: holds('deploy', 'release') },
       { kind: 'skills', name: 'user', scope: 'user', holds: holds('notes') },
       { kind: 'skills', name: 'managed', scope: 'managed', holds: holds('policy') },

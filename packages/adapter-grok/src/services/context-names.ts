@@ -77,6 +77,7 @@ const Skills = z.object({
         when_to_use: z.string().optional(),
         scope: z.string(),
         plugin_name: z.string().optional(),
+        path: z.string().optional(),
         paths: z.array(z.string()).optional(),
         enabled: z.boolean().default(true),
         disable_model_invocation: z.boolean().default(false),
@@ -131,7 +132,7 @@ function serverEntries({ result }: z.infer<typeof Servers>): AgentContextEntry[]
 }
 
 function skillEntries({ result }: z.infer<typeof Skills>): AgentContextEntry[] {
-  const sources = new Map<string, AgentContextEntry & { holds: { name: string; about: string }[] }>();
+  const sources = new Map<string, AgentContextEntry & { holds: { name: string; about: string; path?: string }[] }>();
   for (const skill of result.skills) {
     // Grok's own rule for what the model is told of. One with `paths` waits until the agent touches such a file.
     const fromPlugin = skill.plugin_name !== undefined || skill.scope === 'plugin';
@@ -140,7 +141,8 @@ function skillEntries({ result }: z.infer<typeof Skills>): AgentContextEntry[] {
     const scope = SKILL_SCOPES[skill.scope];
     const name = skill.plugin_name ?? scope ?? skill.scope;
     const source = sources.get(name) ?? { kind: 'skills', name, ...(scope ? { scope } : {}), holds: [] };
-    source.holds.push({ name: skill.name, about: skill.short_description ?? skill.description });
+    const { path, short_description: about = skill.description } = skill;
+    source.holds.push({ name: skill.name, about, ...(path ? { path } : {}) });
     sources.set(name, source);
   }
   return [...sources.values()];
