@@ -53,8 +53,9 @@ export interface SpendMeter {
   /** When the run was born (`createdAt`); for a resumed conversation, where its earlier run's spend begins. */
   readonly bornMs: number;
   /**
-   * The meter at its birth and at both ends of each bucket that holds spend, oldest first and never falling, up to
-   * the total. The end of the bucket now is in is later than now: `lineAt` stops there.
+   * The meter where it is first known (its oldest bucket, or its birth within them) and at both ends of each bucket
+   * that holds spend, oldest first and never falling, up to the total. The end of the bucket now is in is later than
+   * now: `lineAt` stops there.
    */
   readonly points: readonly SpendPoint[];
   /** Its window's spend is known. False for another desktop's row, a total alone. */
@@ -103,19 +104,31 @@ function settled(points: SpendPoint[], total: number): SpendPoint[] {
   return points;
 }
 
-/** A series' buckets that hold spend, each with the moment it began. */
-function bucketsOf({ steps, stepMs, lastStepAt }: MonitorSeries): MonitorSpendStep[] {
-  const first = lastStepAt - (steps.length - 1) * stepMs;
-  return steps.flatMap((usd, index) =>
-    Number.isFinite(usd) && usd !== 0 ? [{ at: first + index * stepMs, usd }] : [],
-  );
+/** What is known of a run's spend: from `since` on, the steps that hold some, each `stepMs` long. */
+interface KnownSpend {
+  readonly since: number;
+  readonly stepMs: number;
+  readonly steps: readonly MonitorSpendStep[];
 }
 
-/** The meter laid back from its total through the steps that hold spend; with none it has stood there since its birth. */
+const NOTHING_SPENT: KnownSpend = { since: 0, stepMs: 0, steps: [] };
+
+/** A series' buckets that hold spend, each with the moment it began. */
+function bucketsOf({ steps, stepMs, lastStepAt }: MonitorSeries): KnownSpend {
+  const since = lastStepAt - (steps.length - 1) * stepMs;
+  const held = steps.flatMap((usd, index) =>
+    Number.isFinite(usd) && usd !== 0 ? [{ at: since + index * stepMs, usd }] : [],
+  );
+  return { since, stepMs, steps: held };
+}
+
+/**
+ * The meter laid back from its total through the steps that hold spend, to its birth, or to `since` for a run born
+ * before: what it read earlier nobody says.
+ */
 function meterBack(
   total: number,
-  steps: readonly MonitorSpendStep[],
-  stepMs: number,
+  { since, stepMs, steps }: KnownSpend,
   createdAt: number,
 ): Pick<SpendMeter, 'bornMs' | 'points'> {
   // A step that ended before the run was born is an earlier run's of the same conversation: the line begins there.
@@ -132,7 +145,8 @@ function meterBack(
     from = Math.max(at, bornMs);
     points.push({ t: from, v });
   }
-  if (from > bornMs) points.push({ t: bornMs, v });
+  const begins = Math.max(bornMs, since);
+  if (from > begins) points.push({ t: begins, v });
   return { bornMs, points: settled(points.reverse(), total) };
 }
 
@@ -145,8 +159,8 @@ export function meterOf(agent: AgentView): SpendMeter | undefined {
   if (!agent.device.self) return { ...base, bornMs: agent.createdAt, points: [], recorded: false };
   // No series: nothing was spent in the window, so the meter has stood at its total all through it.
   const series = agent.cost?.series;
-  const steps = series === undefined ? [] : bucketsOf(series);
-  return { ...base, ...meterBack(meter.usd, steps, series?.stepMs ?? 0, agent.createdAt), recorded: true };
+  const known = series?.steps.length ? bucketsOf(series) : NOTHING_SPENT;
+  return { ...base, ...meterBack(meter.usd, known, agent.createdAt), recorded: true };
 }
 
 /** One row's meter, kept while the row object is: the model keeps an unchanged row's object (MV-D21). */

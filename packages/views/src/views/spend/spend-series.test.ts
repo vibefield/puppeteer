@@ -88,9 +88,8 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
     expect(line.total).toBe(30);
     expect(line.points.at(-1)).toEqual({ t: NOW, v: 30 });
     expect(valueAt(line, NOW)).toBe(line.total);
-    // The oldest bucket's start: the total less every bucket since. The meter stood there from the run's birth.
-    expect(valueAt(line, NOW - 19 * STEP)).toBe(20.5);
-    expect(line.points[0]).toEqual({ t: NOW - 60 * MIN, v: 20.5 });
+    // The oldest bucket's start: the total less every bucket since.
+    expect(line.points[0]).toEqual({ t: NOW - 19 * STEP, v: 20.5 });
     expect(valueAt(line, NOW - 5 * MIN)).toBeCloseTo(25);
     expect(valueAt(line, NOW - 5 * MIN - 15_000)).toBeCloseTo(24.75);
     // $5 over the last five minutes: a dollar a minute.
@@ -221,6 +220,13 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
     // Under a minute old: nothing to measure yet.
     const newborn = lineOf(row('newborn', { born: NOW - 40_000, usd: 0.05, steps: [0.05, 0] }), NOW)!;
     expect(rateAt(newborn, NOW)).toBeUndefined();
+  });
+
+  it('measures the burn at an early moment over what the row says, never over the minutes before its oldest bucket', () => {
+    // Two hours old, a dime in every bucket: $0.20 a minute, wherever it is read.
+    const steps = new Array<number>(20).fill(0.1);
+    const steady = lineOf(row('steady', { born: NOW - 120 * MIN, usd: 9, steps }), NOW)!;
+    expect(rateAt(steady, TA + 2 * MIN)).toBeCloseTo(0.2);
   });
 
   it("burns now at the record's one rate where the row carries one, and measures its own count's as before", () => {
