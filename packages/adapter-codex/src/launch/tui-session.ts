@@ -364,6 +364,13 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
   let adoptedRuntimeSessionId: string | undefined;
   let adoptedSession: CodexTuiSession | undefined;
   let disposed = false;
+  // The app-server is this run's alone. Without it the TUI stands and hears nothing, and only a resume starts another.
+  let serverGone: string | undefined;
+  void server.exited.then(({ code, signal }) => {
+    if (disposed) return;
+    serverGone = `Codex's app-server exited (${signal ?? `code ${code}`}). Resume this session to go on.`;
+    observer.serverGone(serverGone);
+  });
   const echoes = new CodexPromptEchoes(observer.events);
   // Its own connection to the app-server itself, never through the picker's tap: the tap reads the TUI's requests.
   const modelSwitch = createCodexModelSwitch({
@@ -422,6 +429,7 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
           prompt: {
             async submit(submission: PromptSubmission): Promise<PromptReceipt> {
               const submitted = submission.mode !== 'paste-only';
+              if (submitted && serverGone) return { status: 'rejected', reason: serverGone };
               const thread = submitted && !SLASH_COMMAND.test(submission.text) ? observer.prompt : undefined;
               if (thread) return thread.submit(submission);
               // Listening first: the thread can record the input before the paste call returns.

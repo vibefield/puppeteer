@@ -188,6 +188,12 @@ export interface CodexObserver {
    */
   settingsUpdated(params: Record<string, unknown>): void;
   /**
+   * The app-server behind this connection is gone, which a closed connection alone does not say. What ran there ended
+   * with it and says no end of its own, so a turn that was running is published as failed for `reason`, once all that
+   * Codex still said before it went is read.
+   */
+  serverGone(reason: string): void;
+  /**
    * The stop of the observed thread's running turn (`services/turn-stop.ts`). Undefined while no thread is attached
    * (a picker that has not chosen, a thread the TUI is moving to), once the connection closed, and on a Codex older
    * than the check the stop relies on.
@@ -299,7 +305,9 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   let hasEventSubscriber = false;
   let historyReplayed = false;
   let pendingHistoryReplay: (() => void) | undefined;
-  let pendingRailClosure: (() => void) | undefined;
+  /** What waits for the replay to end, in its order. */
+  const behindReplay: Array<() => void> = [];
+  let goneReason: string | undefined;
 
   /**
    * What the TUI asks for with every turn a person types and the thread itself does not keep: a reasoning summary, when
@@ -573,8 +581,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
             if (turnId && replayedTurnIds.has(turnId) && isTurnStreamNotification(notification.method)) continue;
             consumeNotification(notification.method, notification.params);
           }
-          pendingRailClosure?.();
-          pendingRailClosure = undefined;
+          for (const publish of behindReplay.splice(0)) publish();
         };
         attached = true;
         attaching = false;
@@ -689,6 +696,21 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     consumeNotification(method, params ?? {});
   }
 
+  function afterReplay(publish: () => void): void {
+    if (attached && !historyReplayed) behindReplay.push(publish);
+    else publish();
+  }
+
+  /** Both must have come, in either order: the server's exit, and the close that ends what it had still sent. */
+  function sayServerGone(): void {
+    const reason = goneReason;
+    if (reason === undefined || !railClosed) return;
+    afterReplay(() => {
+      emitMonitorBatch(monitorEvidence.serverGoneBatch(new Date().toISOString()));
+      for (const event of normalizer.serverGone(reason)) apply(event, 'runtime', { reason });
+    });
+  }
+
   client.onNotification(receive);
 
   client.onServerRequest((method, params, id) => approvals.handle(method, params, id));
@@ -702,7 +724,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     observation = 'terminal-only';
     const observedAt = new Date().toISOString();
     const detail = signal ? `signal:${signal}` : code === null ? 'transport closed' : `exit:${code}`;
-    const publishClosure = () => {
+    afterReplay(() => {
       emitMonitorBatch(monitorEvidence.railUnavailableBatch(observedAt, detail));
       if (attached) {
         apply(
@@ -714,9 +736,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
           },
         );
       }
-    };
-    if (attached && !historyReplayed) pendingRailClosure = publishClosure;
-    else publishClosure();
+    });
+    sayServerGone();
   });
 
   try {
@@ -865,12 +886,15 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
       if (disposed) return;
       receive('thread/settings/updated', params);
     },
+    serverGone(reason) {
+      goneReason = reason;
+      sayServerGone();
+    },
     async dispose() {
       approvals.settleAll('unknown', { lifecycle: 'dispose' });
       disposed = true; // stop the attach retry loop if it is still running
       prompts.dispose();
       pendingHistoryReplay = undefined;
-      pendingRailClosure = undefined;
       queuedLiveNotifications.length = 0;
       events.close();
       await client.close();

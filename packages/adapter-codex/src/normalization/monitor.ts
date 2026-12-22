@@ -863,6 +863,17 @@ export class CodexMonitorEvidence {
     return updates;
   }
 
+  /** The app-server is gone, and with it all it ran: the root's turn and what that left open, and every sub-agent. */
+  serverGoneBatch(observedAt: string): AdapterMonitorObservationBatch | null {
+    const updates = [...this.endRootTurn(), ...this.interruptedWork()];
+    for (const threadId of this.childParents.keys()) {
+      const actor = this.actor(threadId);
+      if (actor)
+        updates.push(upsert('delegation', `actor:${actor.runKey}`, { kind: 'actor', actor, state: 'stopped' }));
+    }
+    return updates.length ? this.batch('server-gone', observedAt, updates) : null;
+  }
+
   /** Observation/control rail loss degrades evidence; it never claims host-process death. */
   railUnavailableBatch(observedAt: string, reason: string): AdapterMonitorObservationBatch {
     const capabilities = CODEX_MONITOR_CAPABILITIES.map((capability) =>

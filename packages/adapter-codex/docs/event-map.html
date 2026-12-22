@@ -6254,7 +6254,8 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                   closes what Codex sends no end for: its open tool calls but commands
                   (<code>tool:failed</code>, <code>turn interrupted</code>) and an open compaction
                   (<code>cancelled</code>). A command runs on and ends with its own <code>item/completed</code>; it no
-                  longer counts as the agent's activity.
+                  longer counts as the agent's activity. An app-server that exits sends no such end, so the adapter ends
+                  the running turn itself: <code>turn:failed</code>, with the exit as its reason (findings C11).
                 </p>
               </div>
             </article>
@@ -6435,8 +6436,8 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                 <p class="hook-usage">
                   <strong>Puppeteer:</strong> Normalized into AgentEvent / state. <code>turn:started</code> waits for the
                   message that began the turn, and a turn that a goal starts has none, so the monitor row works from here:
-                  under a key of its own, until the <code>turn/completed</code> of the observed thread or until the TUI
-                  leaves that thread.
+                  under a key of its own, until the <code>turn/completed</code> of the observed thread, until the TUI
+                  leaves that thread, or until the app-server exits.
                 </p>
               </div>
             </article>

@@ -46,6 +46,11 @@ export class CodexNotificationNormalizer {
     this.model = new CodexModelNormalizer(modelDisplayName);
   }
 
+  /** The app-server is gone: the running turn, and the calls it was in, fail for `reason`. Nothing else ends them. */
+  serverGone(reason: string): AgentEvent[] {
+    return [...this.tool.serverGone(reason), ...this.turn.serverGone(reason)];
+  }
+
   normalize(notification: CodexServerNotification): NormalizedNotification {
     const params = notification.params ?? {};
     const threadId = str(params.threadId) ?? str(rec(params.thread)?.id);

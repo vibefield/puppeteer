@@ -1340,6 +1340,15 @@ A parent whose own turn has ended while a sub-agent works has no turn to interru
 - A turn that a goal starts holds no user message. Its first item is an answer or a call, and until that comes only
   `turn/started` says that it runs. No field there says what began it.
 
+## When the app-server exits
+
+- Killed, it says nothing. Its connections close, and no `turn/completed` comes for the turn that ran.
+- Asked with SIGTERM, it lets the model finish, sends the turn's last items and exits with code 0, without
+  `turn/completed` (one run).
+- The TUI keeps what is in its composer and tries the same address again for two minutes. Then it says that the session
+  could not be restored and that the draft can be copied, and it stays open. 0.150.0 and earlier quit at once, 0.155.0
+  and later try again (source).
+
 # C12 — A message handed to a TUI's thread at 0.179.0, 2026-12-21
 
 What `turn/start` from a second connection does on a thread a native TUI has open, for the adapter's prompts. Measured as

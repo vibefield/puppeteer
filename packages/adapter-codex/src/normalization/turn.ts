@@ -14,6 +14,16 @@ export class CodexTurnNormalizer {
     return this.pendingTurn?.turnId;
   }
 
+  /** The running turn's end, where Codex can say none any more. */
+  serverGone(reason: string): TurnEvent[] {
+    const running = this.pendingTurn;
+    this.pendingTurn = undefined;
+    if (!running) return [];
+    const { turnId, emitted } = running;
+    const failed: TurnEvent = { type: 'turn:failed', turnId, error: reason };
+    return emitted ? [failed] : [{ type: 'turn:started', turnId }, failed];
+  }
+
   normalize(input: CodexNormalizationInput): CodexTurnNormalization {
     const events: TurnEvent[] = [];
     const result: CodexTurnNormalization = { handled: false, events };

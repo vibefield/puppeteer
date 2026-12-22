@@ -24,14 +24,21 @@ export class CodexToolNormalizer {
    * come.
    */
   private endOfTurn(input: CodexNormalizationInput): ToolEvent[] {
-    const interrupted = rec(input.params.turn)?.status === 'interrupted';
+    const ended = this.close((turnId) => turnId === input.turnId, 'turn interrupted');
+    return rec(input.params.turn)?.status === 'interrupted' ? ended : [];
+  }
+
+  /** Every call without an end, where Codex can say none any more. */
+  serverGone(reason: string): ToolEvent[] {
+    return this.close(() => true, reason);
+  }
+
+  private close(chosen: (turnId: string | undefined) => boolean, error: string): ToolEvent[] {
     const events: ToolEvent[] = [];
     for (const [toolCallId, { started, turnId }] of this.open) {
-      if (turnId !== input.turnId) continue;
+      if (!chosen(turnId)) continue;
       this.open.delete(toolCallId);
-      if (!interrupted) continue;
-      const { tool, presentation } = started;
-      events.push({ type: 'tool:failed', toolCallId, tool, error: 'turn interrupted', presentation });
+      events.push({ type: 'tool:failed', toolCallId, tool: started.tool, error, presentation: started.presentation });
     }
     return events;
   }

@@ -27,8 +27,16 @@ export function defaultAppServerTransportKind(platform: NodeJS.Platform = proces
   return platform === 'win32' ? 'websocket' : 'unix';
 }
 
+/** How an app-server's process went: the code it exited with, or the signal that ended it. */
+export interface AppServerExit {
+  readonly code: number | null;
+  readonly signal: NodeJS.Signals | null;
+}
+
 export interface AppServerHandle {
   process: ChildProcess;
+  /** Settles when the process is gone, whoever ended it. Never rejects. */
+  readonly exited: Promise<AppServerExit>;
   /** Available after `ready()`; consumers never need platform-specific addressing. */
   endpoint(): AppServerEndpoint;
   /** Resolves once the UDS accepts a connection or the ephemeral loopback address is reported. */
@@ -103,8 +111,8 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
   });
   void readyPromise.catch(() => undefined);
   let processSettled = false;
-  let resolveProcessExit!: () => void;
-  const processExit = new Promise<void>((resolve) => {
+  let resolveProcessExit!: (exit: AppServerExit) => void;
+  const processExit = new Promise<AppServerExit>((resolve) => {
     resolveProcessExit = resolve;
   });
   let disposal: Promise<void> | undefined;
@@ -126,10 +134,10 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
     if (readyPoll) clearTimeout(readyPoll);
     rejectReady(error);
   };
-  const settleProcess = (): void => {
+  const settleProcess = (exit: AppServerExit): void => {
     if (processSettled) return;
     processSettled = true;
-    resolveProcessExit();
+    resolveProcessExit(exit);
   };
   // The socket file exists from the server's bind(), before its listen(), and a
   // connect made in between is refused (ECONNREFUSED), so the file alone does not
@@ -164,11 +172,11 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
   });
   child.once('error', (error) => {
     failReady(readinessError(`failed to start Codex app-server: ${error.message}`));
-    settleProcess();
+    settleProcess({ code: null, signal: null });
   });
   child.once('exit', (code, signal) => {
     failReady(readinessError(`Codex app-server exited before ready (code ${code}, signal ${signal ?? 'none'})`));
-    settleProcess();
+    settleProcess({ code, signal });
   });
   if (socketPath) {
     const poll = (): void => {
@@ -199,6 +207,7 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
 
   return {
     process: child,
+    exited: processExit,
     endpoint() {
       if (!resolvedEndpoint) throw new Error('Codex app-server endpoint requested before ready');
       return resolvedEndpoint;

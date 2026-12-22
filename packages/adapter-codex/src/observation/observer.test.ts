@@ -2143,6 +2143,126 @@ describe('the turn stop of an observed thread', () => {
   });
 });
 
+describe('an app-server that is gone', () => {
+  const REASON = "Codex's app-server exited (SIGKILL)";
+  const say = (method: string, params: Record<string, unknown>) => ({
+    jsonrpc: '2.0',
+    method,
+    params: { threadId: 'th-owned', ...params },
+  });
+  const started = say('turn/started', { turn: { id: 't1', items: [], status: 'inProgress' } });
+  const completed = say('turn/completed', { turn: { id: 't1', items: [], status: 'completed', error: null } });
+  const item = (method: 'item/started' | 'item/completed', value: Record<string, unknown>) =>
+    say(method, { turnId: 't1', item: value });
+  const prompt = item('item/completed', { type: 'userMessage', id: 'u1', content: [{ type: 'text', text: 'go' }] });
+  /** Every end the run told, and of a call its error. */
+  const ends = (projection: ReturnType<typeof projectAgentEvents>): unknown[] =>
+    projection.envelopes.flatMap(({ event, source }): unknown[] =>
+      event.type === 'turn:failed' || event.type === 'turn:completed'
+        ? [{ ...event, source }]
+        : event.type === 'tool:failed'
+          ? [{ type: event.type, toolCallId: event.toolCallId, error: event.error, source }]
+          : [],
+    );
+  async function run() {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+    return { t, obs };
+  }
+
+  it.each([
+    [
+      'its exit is heard first',
+      (one: Awaited<ReturnType<typeof run>>) => [() => one.obs.serverGone(REASON), one.t.fireClose],
+    ],
+    [
+      'its connection closes first',
+      (one: Awaited<ReturnType<typeof run>>) => [one.t.fireClose, () => one.obs.serverGone(REASON)],
+    ],
+  ])('ends the running turn as failed, and all that ran in it (%s)', async (_order, steps) => {
+    const one = await run();
+    const projection = projectAgentEvents(one.obs);
+    for (const message of [
+      started,
+      prompt,
+      item('item/started', { type: 'commandExecution', id: 'cmd', command: 'sleep 60', status: 'inProgress' }),
+      item('item/started', { type: 'mcpToolCall', id: 'call', tool: 'hold', arguments: {} }),
+      item('item/started', { type: 'subAgentActivity', id: 'sub', kind: 'started', agentThreadId: 'th-child' }),
+    ])
+      one.t.deliver(message);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('working');
+    for (const step of steps(one)) step();
+    expect(ends(projection)).toEqual([
+      { type: 'tool:failed', toolCallId: 'call', error: REASON, source: 'runtime' },
+      { type: 'turn:failed', turnId: 't1', error: REASON, source: 'runtime' },
+    ]);
+    const row = monitorFromEvents(projection.envelopes);
+    expect(row).toMatchObject({ status: 'blocked', blockers: [{ kind: 'failure', detail: REASON }] });
+    expect(row.activity).toBeUndefined();
+    // Said again, it ends nothing twice.
+    one.obs.serverGone(REASON);
+    expect(ends(projection)).toHaveLength(2);
+    projection.dispose();
+    await one.obs.dispose();
+  });
+
+  it('says the start too of a turn no message began', async () => {
+    const one = await run();
+    const projection = projectAgentEvents(one.obs);
+    one.t.deliver(started);
+    one.obs.serverGone(REASON);
+    one.t.fireClose();
+    expect(projection.envelopes.map(({ event }) => event).filter(({ type }) => type.startsWith('turn:'))).toEqual([
+      { type: 'turn:started', turnId: 't1' },
+      { type: 'turn:failed', turnId: 't1', error: REASON },
+    ]);
+    projection.dispose();
+    await one.obs.dispose();
+  });
+
+  it("leaves a turn its own end when Codex said it before it went, and an idle thread's row idle", async () => {
+    const one = await run();
+    const projection = projectAgentEvents(one.obs);
+    one.t.deliver(started);
+    one.t.deliver(prompt);
+    one.obs.serverGone(REASON);
+    one.t.deliver(completed);
+    one.t.fireClose();
+    expect(ends(projection)).toEqual([{ type: 'turn:completed', turnId: 't1', source: 'native-hook' }]);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('idle');
+    projection.dispose();
+    await one.obs.dispose();
+  });
+
+  it('is no failure when only this connection closed, nor once the session is disposed', async () => {
+    const closed = await run();
+    const projection = projectAgentEvents(closed.obs);
+    closed.t.deliver(started);
+    closed.t.deliver(prompt);
+    closed.t.fireClose();
+    expect(ends(projection)).toEqual([]);
+    await closed.obs.dispose();
+    closed.obs.serverGone(REASON);
+    expect(ends(projection)).toEqual([]);
+    projection.dispose();
+  });
+
+  it('is told behind the replay, like everything else', async () => {
+    const one = await run();
+    one.t.deliver(started);
+    one.t.deliver(prompt);
+    one.t.fireClose();
+    one.obs.serverGone(REASON);
+    const projection = projectAgentEvents(one.obs);
+    expect(projection.envelopes.map(({ event }) => event).filter(({ type }) => type.startsWith('turn:'))).toEqual([
+      { type: 'turn:started', turnId: 't1', prompt: 'go' },
+      { type: 'turn:failed', turnId: 't1', error: REASON },
+    ]);
+    projection.dispose();
+    await one.obs.dispose();
+  });
+});
+
 describe('the words handed to an observed thread', () => {
   const openai = { thread: { id: 'th-1', cwd: '/repo', status: { type: 'idle' }, turns: [] } };
 

@@ -15,6 +15,9 @@ const fakes = vi.hoisted(() => {
     observerDispose: vi.fn(),
     observerOnThread: vi.fn((_listener: (info: { threadId: string }) => void) => () => true),
     observerSettingsUpdated: vi.fn(),
+    observerServerGone: vi.fn(),
+    /** Ends the app-server's process, as `AppServerHandle.exited` says it. */
+    serverExits: undefined as unknown as (exit: { code: number | null; signal: string | null }) => void,
     serverDispose: vi.fn(),
     serverReady: vi.fn(),
     spawnServer: vi.fn(),
@@ -88,7 +91,9 @@ describe('Codex TUI preparation', () => {
     fakes.tapReady.mockResolvedValue(undefined);
     fakes.tapDispose.mockResolvedValue(undefined);
     fakes.observerDispose.mockResolvedValue(undefined);
+    const exited = new Promise((resolve) => (fakes.serverExits = resolve));
     fakes.spawnServer.mockReturnValue({
+      exited,
       process: { pid: 4242 },
       endpoint: () => ({ kind: 'unix', path: '/tmp/codex.sock' }),
       ready: fakes.serverReady,
@@ -102,6 +107,7 @@ describe('Codex TUI preparation', () => {
       attachThread: vi.fn(),
       onThread: fakes.observerOnThread,
       settingsUpdated: fakes.observerSettingsUpdated,
+      serverGone: fakes.observerServerGone,
       dispose: fakes.observerDispose,
     });
   });
@@ -434,6 +440,46 @@ describe('Codex TUI preparation', () => {
       const { session, typed } = await adopted(undefined);
       await session.services.prompt.submit({ text: 'Are you there?', confirmationTimeoutMs: 5 });
       expect(typed).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('an app-server that exits by itself', () => {
+    const settled = () => new Promise((resolve) => setImmediate(resolve));
+
+    it.each([
+      [{ code: null, signal: 'SIGKILL' }, "Codex's app-server exited (SIGKILL). Resume this session to go on."],
+      [{ code: 101, signal: null }, "Codex's app-server exited (code 101). Resume this session to go on."],
+    ])('is told to the observer, and refuses words that nothing would read (%j)', async (exit, reason) => {
+      const terminal = host();
+      const session = await createCodexTuiSession({ cwd: '/work', host: terminal });
+      fakes.serverExits(exit);
+      await settled();
+      expect(fakes.observerServerGone.mock.calls).toEqual([[reason]]);
+      for (const text of ['go on', '/compact']) {
+        await expect(session.services.prompt.submit({ text })).resolves.toEqual({ status: 'rejected', reason });
+      }
+      expect(terminal.automateTerminal).not.toHaveBeenCalled();
+      // A draft is the person's, and the TUI may still stand there with it.
+      await expect(session.services.prompt.submit({ text: 'a draft', mode: 'paste-only' })).resolves.toEqual({
+        status: 'confirmed',
+      });
+      await session.dispose();
+    });
+
+    it('is not what a dispose ends, nor a move to another thread', async () => {
+      fakes.serverDispose.mockImplementation(async () => fakes.serverExits({ code: null, signal: 'SIGTERM' }));
+      const followThread = vi.fn(async () => undefined);
+      fakes.createObserver.mockResolvedValue({ ...(await fakes.createObserver()), followThread });
+      const session = await createCodexTuiSession({ cwd: '/work', host: host() });
+      fakes.tapClientMessage!({ id: 7, method: 'thread/resume', params: { threadId: 'thread-2' } });
+      fakes.tapServerReader!.message({ id: 7, result: { thread: { id: 'thread-2' } } });
+      await settled();
+      expect(followThread).toHaveBeenCalledOnce();
+      expect(fakes.observerServerGone).not.toHaveBeenCalled();
+      await session.dispose();
+      await settled();
+      expect(fakes.serverDispose).toHaveBeenCalledOnce();
+      expect(fakes.observerServerGone).not.toHaveBeenCalled();
     });
   });
 

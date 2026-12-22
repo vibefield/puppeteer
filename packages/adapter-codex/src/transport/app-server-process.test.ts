@@ -199,6 +199,25 @@ describe('spawnAppServer process contract', () => {
     expect(child.kill).not.toHaveBeenCalled();
   });
 
+  it('says how the process went, by itself or because it was stopped', async () => {
+    const start = async () => {
+      const child = new FakeChildProcess();
+      mocks.spawn.mockReturnValue(child.asChildProcess());
+      const server = spawnAppServer({ executable: 'codex-test', transport: 'websocket' });
+      child.stderr.write('listening on: ws://127.0.0.1:4500\n');
+      await server.ready();
+      return { child, server };
+    };
+    const crashed = await start();
+    crashed.child.exitCode = 101;
+    crashed.child.emit('exit', 101, null);
+    await expect(crashed.server.exited).resolves.toEqual({ code: 101, signal: null });
+
+    const stopped = await start();
+    await stopped.server.dispose();
+    await expect(stopped.server.exited).resolves.toEqual({ code: null, signal: 'SIGTERM' });
+  });
+
   it('ends the whole process tree on Windows, where kill() would leave the app-server helpers running', async () => {
     runAs('win32');
     const child = new FakeChildProcess();
