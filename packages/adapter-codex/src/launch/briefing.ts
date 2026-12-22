@@ -54,6 +54,16 @@ export function codexBriefingParams(
   };
 }
 
+/**
+ * Whether each thread of a run holds tool servers the run brought. Codex ends a thread, and its servers with it, a
+ * minute after the last connection left it (0.179.0). The run's own connections would stay on a thread the TUI has
+ * left, and each `/new` would add a server that lives until the run ends, so in such a run they leave it too
+ * (2026-12-22).
+ */
+export function bringsToolServers(briefing: AgentRunBriefing | undefined): boolean {
+  return Object.keys(briefing?.mcpServers ?? {}).length > 0;
+}
+
 /** Refuse unknown/older protocol versions and inherited-name collisions before loading the thread. */
 export async function preflightCodexBriefing(
   options: AgentRunBriefing,

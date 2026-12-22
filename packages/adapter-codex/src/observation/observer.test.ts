@@ -4,6 +4,7 @@ import {
   safeParseAgentEvent,
   type AdapterEventCandidate,
   type AgentEventEnvelope,
+  type AgentRunBriefing,
   type PromptReceipt,
 } from '@vibefield/puppeteer-core';
 import {
@@ -1675,6 +1676,57 @@ describe('createCodexObserver follows the thread its TUI moves to', () => {
     expect(safeParseAgentEvent('session:started', starts(projection)[1]!.event).success).toBe(true);
     projection.dispose();
     await obs.dispose();
+  });
+
+  describe('a thread the TUI left', () => {
+    const unsubscribed = (t: ReturnType<typeof controllable>) =>
+      t
+        .calls()
+        .filter((call) => call.method === 'thread/unsubscribe')
+        .map((call) => (call.params as { threadId?: string }).threadId);
+    const observe = (t: ReturnType<typeof controllable>, briefing: AgentRunBriefing) =>
+      createCodexObserver({
+        transport: t.transport,
+        threadId: 'th-1',
+        resumeOverrides: { cwd: '/x', ...briefing },
+      });
+    const OWN_SERVER = { mcpServers: { field: { command: 'door' } } };
+
+    it('is left here too in a run with its own tool servers, so that Codex ends the ones it holds', async () => {
+      const t = controllable(0);
+      const obs = await observe(t, OWN_SERVER);
+      await obs.followThread({ id: 'th-2' }, 'new');
+      // the TUI may stay where it came from, as after a /fork, and says when it does not
+      expect(unsubscribed(t)).toEqual([]);
+      obs.leaveThread('th-1');
+      expect(unsubscribed(t)).toEqual(['th-1']);
+      await obs.dispose();
+    });
+
+    it('is left only once the run is elsewhere, for a TUI that leaves before it goes (0.144.0)', async () => {
+      const t = controllable(0);
+      const obs = await observe(t, OWN_SERVER);
+      obs.leaveThread('th-1');
+      expect(unsubscribed(t)).toEqual([]);
+      await obs.followThread({ id: 'th-2' }, 'new');
+      expect(unsubscribed(t)).toEqual(['th-1']);
+      await obs.followThread({ id: 'th-3' }, 'resume');
+      expect(unsubscribed(t)).toEqual(['th-1']);
+      await obs.dispose();
+    });
+
+    it.each([
+      ['no briefing', {}],
+      ['instructions alone', { instructions: 'role' }],
+    ])('stays as it was in a run with %s', async (_, briefing) => {
+      const t = controllable(0);
+      const obs = await observe(t, briefing);
+      obs.leaveThread('th-1');
+      await obs.followThread({ id: 'th-2' }, 'new');
+      obs.leaveThread('th-1');
+      expect(unsubscribed(t)).toEqual([]);
+      await obs.dispose();
+    });
   });
 
   function deliverTurn(t: ReturnType<typeof controllable>, threadId: string, turnId: string) {

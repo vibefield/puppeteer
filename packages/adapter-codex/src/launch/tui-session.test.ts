@@ -799,6 +799,7 @@ describe('Codex TUI preparation', () => {
         observed = threadId;
       });
       const followThread = vi.fn(async (_thread: { id: string }, _move: string) => undefined);
+      const leaveThread = vi.fn((_threadId: string) => undefined);
       fakes.createObserver.mockResolvedValue({
         get sessionId() {
           return observed;
@@ -809,11 +810,12 @@ describe('Codex TUI preparation', () => {
         events: { onCandidate: fakes.observerOnCandidate },
         attachThread,
         followThread,
+        leaveThread,
         onThread: fakes.observerOnThread,
         settingsUpdated: fakes.observerSettingsUpdated,
         dispose: fakes.observerDispose,
       });
-      return { attachThread, followThread, observe: (threadId: string) => (observed = threadId) };
+      return { attachThread, followThread, leaveThread, observe: (threadId: string) => (observed = threadId) };
     }
 
     it('joins every TUI through the tap, and hands the observer the thread each start, resume or fork names', async () => {
@@ -867,6 +869,15 @@ describe('Codex TUI preparation', () => {
       reader.message({ id: 7, result: { thread: { id: 'thread-new' } } });
       expect(followThread).toHaveBeenCalledExactlyOnceWith({ id: 'thread-new' }, 'new');
       expect(reader.waiting()).toBe(false);
+      await prepared.dispose();
+    });
+
+    it('tells the observer which threads the TUI left', async () => {
+      const { leaveThread } = movingObserver('thread-1');
+      const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });
+      fakes.tapClientMessage!({ id: 3, method: 'thread/unsubscribe', params: { threadId: 'thread-1' } });
+      fakes.tapClientMessage!({ id: 4, method: 'thread/unsubscribe', params: {} });
+      expect(leaveThread.mock.calls).toEqual([['thread-1']]);
       await prepared.dispose();
     });
 
@@ -1148,13 +1159,21 @@ describe('Codex TUI preparation', () => {
       }
     });
 
-    it('listens to the thread the TUI moved to, on the connection it already has', async () => {
+    it.each([
+      ['listens to the thread the TUI moved to, on the connection it already has', {}, []],
+      [
+        'and leaves the one before, where each thread holds a tool server of the run',
+        { mcpServers: { field: { command: 'door' } } },
+        [['thread/unsubscribe', 'thread-1']],
+      ],
+    ])('%s', async (_, briefing, left) => {
       const connection = settingsConnection();
       let observed = 'thread-1';
       fakes.createObserver.mockResolvedValue({
         get sessionId() {
           return observed;
         },
+        briefing,
         observationLevel: () => 'structured',
         threadPath: () => undefined,
         events: { onCandidate: fakes.observerOnCandidate },
@@ -1175,6 +1194,7 @@ describe('Codex TUI preparation', () => {
           ['initialize', undefined],
           ['initialized', undefined],
           ['thread/resume', 'thread-1'],
+          ...left,
           ['thread/resume', 'thread-2'],
         ]);
         await prepared.dispose();

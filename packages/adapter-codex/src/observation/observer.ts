@@ -36,7 +36,12 @@ import {
   type AgentBriefingWithheld,
   type AgentRunBriefing,
 } from '@vibefield/puppeteer-core';
-import { CODEX_BRIEFING_CAPABILITIES, codexBriefingParams, preflightCodexBriefing } from '../launch/briefing.js';
+import {
+  bringsToolServers,
+  CODEX_BRIEFING_CAPABILITIES,
+  codexBriefingParams,
+  preflightCodexBriefing,
+} from '../launch/briefing.js';
 import type { CodexResumeOverrides } from './thread-history.js';
 import {
   PUPPETEER_VERSION,
@@ -183,6 +188,12 @@ export interface CodexObserver {
    */
   followThread(thread: CodexFollowedThread, move: CodexThreadMove): Promise<void>;
   /**
+   * The TUI left a thread (`thread/unsubscribe`). In a run whose threads hold tool servers it brought, this connection
+   * leaves it too (`bringsToolServers`): at once, or with the move away from it when it is the observed one. In every
+   * other run it stays subscribed, as it always did.
+   */
+  leaveThread(threadId: string): void;
+  /**
    * Take the app-server's own `thread/settings/updated` as another connection of this session heard it. Codex sends
    * that notification only to a connection that opted into its experimental API, which this one does not
    * (`services/model-switch.ts`), so without it a changed model or effort is never observed here. It is read as a
@@ -311,6 +322,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   /** What waits for the replay to end, in its order. */
   const behindReplay: Array<() => void> = [];
   let goneReason: string | undefined;
+  /** The observed thread once the TUI has left it. 0.144.0 leaves before it asks for the next thread, 0.179.0 after. */
+  let leftByTui: string | undefined;
 
   /**
    * What the TUI asks for with every turn a person types and the thread itself does not keep: a reasoning summary, when
@@ -626,8 +639,9 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     if (str(thread.parentThreadId) !== undefined || (source !== undefined && 'subAgent' in source)) return;
     // A picker that has chosen nothing yet: this is its binding, not a move.
     if (sessionId === undefined) return attachThreadOrPublish(threadId, thread);
-    // The old thread is left, not unsubscribed: filtering by id is enough, and an unsubscribe could unload a thread
-    // whose turn still runs.
+    // Filtering by id is enough here: this connection leaves the old thread only as `leaveThread` says.
+    if (leftByTui === sessionId) unsubscribe(sessionId);
+    leftByTui = undefined;
     emitMonitorBatch(monitorEvidence.leaveThreadBatch(new Date().toISOString()));
     attached = false;
     attaching = false;
@@ -640,6 +654,17 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     threadPath = undefined;
     // `fresh` stays false: a `/new` thread is resumable only from its first prompt, which is then replayed.
     await attachThreadOrPublish(threadId, thread, move);
+  }
+
+  function unsubscribe(threadId: string): void {
+    client.request('thread/unsubscribe', { threadId }).catch(() => undefined);
+  }
+
+  /** A thread the TUI left, as {@link CodexObserver.leaveThread} says. */
+  function leaveThread(threadId: string): void {
+    if (disposed || !bringsToolServers(briefing)) return;
+    if (threadId === sessionId) leftByTui = threadId;
+    else unsubscribe(threadId);
   }
 
   /** Attach with no caller left to hear a provider refusal: it is published, and the attach goes no further. */
@@ -887,6 +912,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
         throw error;
       }),
     followThread,
+    leaveThread,
     get turnStop() {
       return stopsByTurnId && attached && !railClosed ? turnStop : undefined;
     },

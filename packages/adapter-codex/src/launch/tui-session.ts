@@ -35,7 +35,7 @@ import {
   type AgentBriefingWithheld,
   type AgentRunBriefing,
 } from '@vibefield/puppeteer-core';
-import { CODEX_BRIEFING_CAPABILITIES, codexBriefingParams } from './briefing.js';
+import { bringsToolServers, CODEX_BRIEFING_CAPABILITIES, codexBriefingParams } from './briefing.js';
 import { CodexPromptEchoes } from './prompt-echo.js';
 import { randomUUID } from 'node:crypto';
 import type {
@@ -168,13 +168,14 @@ function requestKey(id: unknown): string | undefined {
  * (`followThread`). An error answer drops the request. A picker's first `thread/resume` is its binding, attached from
  * the request itself as before; its answer then names the thread already observed and moves nothing. `opened` is told
  * at each such answer, the one for the thread the TUI was launched with included: from then on the TUI hears the thread.
+ * A thread the TUI leaves is named to the observer too (`leaveThread`).
  *
  * An answer is not always taken. The TUI compares a fork's permissions with its parent's, and one that differs it
  * archives unopened and stays where it was (0.179.0, at the permissions `permissionDefaults: 'adapter'` starts a
  * thread with). The run goes back with it, or a prompt would be handed to a thread nobody holds (2026-12-22).
  */
 export function codexThreadMoves(
-  observer: () => Pick<CodexObserver, 'sessionId' | 'attachThread' | 'followThread'>,
+  observer: () => Pick<CodexObserver, 'sessionId' | 'attachThread' | 'followThread' | 'leaveThread'>,
   opened: () => void = () => undefined,
 ): {
   clientMessage(message: unknown): void;
@@ -188,6 +189,9 @@ export function codexThreadMoves(
       const request = record(message);
       const method = typeof request?.method === 'string' ? request.method : undefined;
       const params = record(request?.params);
+      if (method === 'thread/unsubscribe' && typeof params?.threadId === 'string') {
+        observer().leaveThread(params.threadId);
+      }
       if (arrival && params?.threadId === arrival.at && method !== 'thread/unsubscribe') {
         const { from } = arrival;
         arrival = undefined;
@@ -455,6 +459,7 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     threadId: () => observer.sessionId,
     isDisposed: () => disposed,
     onSettings: (params) => observer.settingsUpdated(params),
+    leavesThreads: bringsToolServers(observer.briefing),
   });
   // Listening from the start is what lets a change made in the TUI's own picker be observed. It is not awaited and
   // a failure is not kept: the session is whole without it, and a switch asked for later opens the connection again.

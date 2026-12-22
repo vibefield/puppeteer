@@ -188,6 +188,30 @@ describe('createCodexModelSwitch', () => {
     await service.dispose();
   });
 
+  it('leaves the thread it came from at each move when it is told to, one a later move overtook too', async () => {
+    const link = connection();
+    let observed = 'thread-1';
+    const service = createCodexModelSwitch({
+      connect: () => link.transport,
+      threadId: () => observed,
+      isDisposed: () => false,
+      onSettings: () => undefined,
+      leavesThreads: true,
+      requestTimeoutMs: 40,
+    });
+    await service.listen();
+    for (const next of ['thread-2', 'thread-3']) service.follow((observed = next));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(link.requests().map(({ method, params }) => [method, params?.threadId])).toEqual([
+      ['initialize', undefined],
+      ['thread/resume', 'thread-1'],
+      ['thread/unsubscribe', 'thread-1'],
+      ['thread/unsubscribe', 'thread-2'],
+      ['thread/resume', 'thread-3'],
+    ]);
+    await service.dispose();
+  });
+
   it("answers none of the thread's requests: an approval is the person's, in the TUI", async () => {
     const { service, connections } = codex();
     await service.listen();
