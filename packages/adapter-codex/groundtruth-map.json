@@ -55,6 +55,7 @@
     "serverRequest/resolved",
     "skills/config/write",
     "skills/list",
+    "thread/archive",
     "thread/fork",
     "thread/inject_items",
     "thread/read",
@@ -62,17 +63,18 @@
     "thread/settings/update",
     "thread/start",
     "thread/turns/list",
+    "thread/unsubscribe",
     "turn/interrupt",
     "turn/start"
   ],
   "unmapped": {
-    "count": 236,
-    "sha256": "f1ae59fa5511354e8ac85fcc26b97ce7c2d2dbc67ea9ccd79cd02fd4db3efad6",
+    "count": 234,
+    "sha256": "bd8430c0a0fe05b84596ec256247735c2bfa55cfcf279e91612783b2d4e41484",
     "policy": "Not consumed by this adapter version. They remain provider-native ground truth and require explicit review when this lock changes."
   },
   "totals": {
     "groundTruth": 293,
     "semantic": 27,
-    "observedOrControlled": 30
+    "observedOrControlled": 32
   }
 }
