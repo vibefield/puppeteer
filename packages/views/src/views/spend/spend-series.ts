@@ -14,7 +14,8 @@ import type { AgentView } from '@vibefield/puppeteer-view-sdk';
 // its row prints. The chart draws what each spent IN THE WINDOW (James,
 // 2026-10-03; the totals lay nearly flat on one scale): the meter less what it
 // read where the window begins for it — the window's start, or its birth — so
-// every line starts at $0 and the busy ones climb. Another desktop's row has no
+// every line starts at $0 and the busy ones climb. A row with no series spent
+// nothing in the window: its line lies at $0. Another desktop's row has no
 // window spend (SV-D2): no line, no dot; its row keeps its total. Nothing is
 // kept between models and nothing is persisted. An agent whose provider
 // reports no cost is never a line (SV-D5): it is named apart.
@@ -52,7 +53,7 @@ export interface SpendMeter {
   readonly bornMs: number;
   /** The meter at each bucket's start since its birth, oldest first and never falling, up to the total. */
   readonly points: readonly SpendPoint[];
-  /** Drawn from Core's buckets. False for another desktop's row, or a row with a total alone. */
+  /** Its window's spend is known. False for another desktop's row, a total alone. */
   readonly recorded: boolean;
   /** Some of it went unpriced: the figure is a floor (`+`). */
   readonly partial: boolean;
@@ -103,11 +104,15 @@ export function meterOf(agent: AgentView): SpendMeter | undefined {
   const meter = spendOf(agent);
   if (!meter) return undefined;
   const bornMs = agent.createdAt;
-  // Another desktop's row is a total alone (SV-D2): a peer has no line, whatever its cut carries.
-  const series = agent.device.self ? agent.cost?.series : undefined;
-  const steps = series !== undefined && series.stepMs > 0 ? series.steps : [];
   const base = { id: agent.id, agent, bornMs, partial: meter.partial, total: meter.usd };
-  if (series === undefined || steps.length === 0) return { ...base, points: [], recorded: false };
+  // Another desktop's row is a total alone (SV-D2): a peer has no line, whatever its cut carries.
+  if (!agent.device.self) return { ...base, points: [], recorded: false };
+  const series = agent.cost?.series;
+  const steps = series !== undefined && series.stepMs > 0 ? series.steps : [];
+  // No series: nothing was spent in the window, so the meter has stood at its total all through it.
+  if (series === undefined || steps.length === 0) {
+    return { ...base, points: [{ t: bornMs, v: meter.usd }], recorded: true };
+  }
   const first = series.lastStepAt - (steps.length - 1) * series.stepMs;
   // Back from the head, the total: the meter at a bucket's start is what it read at the next one, less the bucket.
   const points: SpendPoint[] = [{ t: Number.POSITIVE_INFINITY, v: meter.usd }];

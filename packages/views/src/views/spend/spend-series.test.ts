@@ -37,6 +37,8 @@ function row(
     partial?: boolean;
     unavailable?: boolean;
     peer?: boolean;
+    /** Nothing spent in the window: the backend sends no series. */
+    quiet?: boolean;
     lastStepAt?: number;
     now?: number;
   },
@@ -44,7 +46,7 @@ function row(
   const now = spec.now ?? NOW;
   const steps = spec.steps ?? [];
   const series =
-    spec.peer && spec.steps === undefined
+    spec.quiet || (spec.peer && spec.steps === undefined)
       ? undefined
       : {
           stepMs: STEP,
@@ -169,6 +171,23 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
       expect(spentPoints(line, TA, NOW)).toEqual([]);
       expect(windowPoints(line, TA, NOW)).toEqual([]);
     }
+  });
+
+  it('lays a row with no series flat at $0: nothing was spent in the window, which is not the same as nobody knowing', () => {
+    const idle = lineOf(row('idle', { born: NOW - 60 * MIN, usd: 6.4, quiet: true }), NOW)!;
+    expect(idle.recorded).toBe(true);
+    expect(spentPoints(idle, TA, NOW)).toEqual([
+      { t: TA, v: 0 },
+      { t: NOW, v: 0 },
+    ]);
+    // Its meter has stood at its total all through: at a moment in the window its row still says so.
+    expect(valueAt(idle, NOW - 5 * MIN)).toBe(6.4);
+    expect(rateAt(idle, NOW)).toBe(0);
+    // Born in the window: its line begins there.
+    const born = NOW - 3 * MIN;
+    const young = lineOf(row('young', { born, usd: 2, quiet: true }), NOW)!;
+    expect(spentPoints(young, TA, NOW)[0]).toEqual({ t: born, v: 0 });
+    expect(spentAt(young, TA, born - 1)).toBeUndefined();
   });
 
   it('never draws a meter falling: a correction reads flat, and the head stays the total', () => {
