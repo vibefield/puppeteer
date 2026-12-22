@@ -473,7 +473,8 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       state,
       value: spentAt(other, ta, tView),
       partial: other.partial,
-      status: stateWords(state, tView, rate, listClock),
+      // Its last step may not be over: it may well still run, in a terminal of its own.
+      status: stateWords(state, tView, rate, (t) => (t < nowMs ? listClock(t) : 'now')),
       burn: printedBurn(state, rate),
       unrecorded: false,
     };

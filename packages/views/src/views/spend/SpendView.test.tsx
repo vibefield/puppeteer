@@ -750,6 +750,11 @@ describe('the spend view over a window its host lends', () => {
       expect(one.querySelector('.vf-monitor-spend-name')?.textContent).toBe('billing-api · Split the invoice writer');
     });
 
+    it('says “until now” of a session still spending in the last step: it may run in a terminal of its own', async () => {
+      const view = await mountWeek([session('claude:outside', { steps: [{ at: hour(NOW), usd: 2 }] })]);
+      expect(stateText(rowOf(view.root, 'claude:outside'))).toBe('until now');
+    });
+
     it('reads a moment in every row: not begun, spending, and done', async () => {
       const view = await mountWeek();
       const at = async (t: number) => {
