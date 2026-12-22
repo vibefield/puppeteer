@@ -401,7 +401,7 @@ describe('cost', () => {
     expect(rows[0]?.tokens).toEqual({ total: 500 });
   });
 
-  it('steps the series on the 30 s boundary and re-emits only the priced rows', async () => {
+  it('steps the series on the 30 s boundary and re-emits only the rows whose window holds spend', async () => {
     const t = testBackend({
       facts: facts({
         runs: [
@@ -426,6 +426,19 @@ describe('cost', () => {
       lastStepAt: T0 + 30_000,
     });
     expect(t.changes.at(-1)?.upserts.map((row) => row.id)).toEqual(['paid']);
+  });
+
+  it('sends a priced row no more once its last spend has left the window', async () => {
+    const t = testBackend({ facts: facts({ runs: [hostRun()] }), states: [priced()] });
+    await t.backend.ready;
+    t.rows();
+    t.clock.advance(20 * 30_000);
+    const [quiet] = t.rows();
+    expect(quiet?.cost).toEqual({ usd: 1.25, coverage: 'complete', burnPerHour: 6 });
+    const { revision } = t.backend.getSnapshot();
+    t.clock.advance(5 * 60_000);
+    expect(t.rows()[0]).toBe(quiet);
+    expect(t.backend.getSnapshot().revision).toBe(revision);
   });
 
   it('accumulates a resumed epoch of the same conversation and resets for a different one', async () => {
@@ -476,13 +489,9 @@ describe('cost', () => {
       states: [monitorState()],
     });
     await t.backend.ready;
-    expect(t.rows()[0]?.cost).toEqual({
-      usd: 4.5,
-      coverage: 'complete',
-      series: { stepMs: 30_000, steps: new Array<number>(20).fill(0), lastStepAt: T0 },
-    });
+    expect(t.rows()[0]?.cost).toEqual({ usd: 4.5, coverage: 'complete' });
     expect(t.rows()[0]?.tokens).toEqual({ total: 900 });
-    // a run that has reported no state yet has the carried figures and no series
+    // and a run that has reported no state yet the same
     const unobserved = testBackend({ facts: facts({ runs: [hostRun({ carried: { usd: 4.5, tokens: 900 } })] }) });
     await unobserved.backend.ready;
     expect(unobserved.rows()[0]?.cost).toEqual({ usd: 4.5, coverage: 'complete' });
@@ -527,6 +536,51 @@ describe('cost', () => {
     });
     await bare.backend.ready;
     expect(bare.rows()[0]?.cost).toBeUndefined();
+  });
+
+  describe("the session's record (`recorded`)", () => {
+    const series = { stepMs: 30_000, steps: [...new Array<number>(19).fill(0), 0.4], lastStepAt: T0 };
+    const recorded = { usd: 7.5, coverage: 'partial', tokens: 900_000, burnPerHour: 4.8, series } as const;
+    const used = priced({ usage: { ...priced().usage, cumulativeTokens: 500, burnRatePerMin: 40 } });
+
+    it("is the row's cost and tokens, whole: neither what was carried nor the run's own count is added", async () => {
+      const carried = { usd: 10, tokens: 2_000_000 };
+      const t = testBackend({ facts: facts({ runs: [hostRun({ carried, recorded })] }), states: [used] });
+      await t.backend.ready;
+      expect(t.rows()[0]?.cost).toEqual({ ...recorded, tokens: undefined, recorded: true });
+      expect(t.rows()[0]?.tokens).toEqual({ total: 900_000 });
+      // a host with no figure for it any more: the run's own on what was carried, as ever
+      t.host.update({ runs: [hostRun({ carried })] });
+      expect(t.rows()[0]?.cost).toMatchObject({ usd: 11.25, burnPerHour: 6 });
+      expect(t.rows()[0]?.cost?.recorded).toBeUndefined();
+      expect(t.rows()[0]?.tokens).toEqual({ total: 2_000_500, perMinute: 40 });
+    });
+
+    it('says no cost where the record has no price, and its tokens all the same', async () => {
+      const t = testBackend({
+        facts: facts({ runs: [hostRun({ recorded: { coverage: 'unavailable', tokens: 1_200 } })] }),
+        states: [used],
+      });
+      await t.backend.ready;
+      expect(t.rows()[0]?.cost).toBeUndefined();
+      expect(t.rows()[0]?.tokens).toEqual({ total: 1_200 });
+    });
+
+    it("moves with the record alone: the same figures again, or the run's own count moving, send nothing", async () => {
+      const t = testBackend({ facts: facts({ runs: [hostRun({ recorded })] }), states: [used] });
+      await t.backend.ready;
+      const [row] = t.rows();
+      const { revision } = t.backend.getSnapshot();
+      t.host.update({
+        runs: [hostRun({ recorded: { ...recorded, series: { ...series, steps: [...series.steps] } } })],
+      });
+      t.source.push(priced({ revision: 2, usage: { ...used.usage, costUsd: 9, cumulativeTokens: 9_000 } }));
+      t.clock.advance(30_000);
+      expect(t.rows()[0]).toBe(row);
+      expect(t.backend.getSnapshot().revision).toBe(revision);
+      t.host.update({ runs: [hostRun({ recorded: { ...recorded, usd: 7.6 } })] });
+      expect(t.rows()[0]?.cost?.usd).toBe(7.6);
+    });
   });
 
   it('forgets the ledger with the run', async () => {
@@ -894,6 +948,62 @@ describe('identity (L4)', () => {
     t.identity.deal('/repo');
     await t.backend.ready;
     expect(t.rows()[0]?.project.seq).toBe(1);
+  });
+});
+
+describe('spend over a window (capability `spend`)', () => {
+  const window = { since: T0 - 3_600_000, until: T0, stepMs: 60_000 };
+  const session = {
+    provider: 'Claude Code',
+    usd: 1.5,
+    coverage: 'complete',
+    steps: [{ at: T0 - 120_000, usd: 1.5 }],
+  } as const;
+
+  it('joins each session with the row that holds it now, and its project with the colour it was dealt', async () => {
+    const asked: unknown[] = [];
+    const t = testBackend({
+      // a run promoted from a shell keeps the shell's id
+      facts: facts({ runs: [hostRun({ projectKey: '/work/site', terminalIdentity: 'shell-9' })] }),
+      states: [monitorState()],
+      spend: {
+        read: (...ask) => {
+          asked.push(ask);
+          return Promise.resolve({
+            ...window,
+            truncated: true,
+            sessions: [
+              { ...session, key: 'held', runtimeRunId: 'run-1', project: '/work/site' },
+              { ...session, key: 'over', runtimeRunId: 'run-0', title: 'Fix the importer', project: '/work/site' },
+              { ...session, key: 'elsewhere', project: '/never/dealt' },
+            ],
+          });
+        },
+      },
+    });
+    await t.backend.ready;
+    t.rows();
+    const { signal } = new AbortController();
+    const spend = await t.backend.readSpend(window, signal);
+    expect(asked).toEqual([[window, { signal }]]);
+    expect(spend).toEqual({
+      ...window,
+      truncated: true,
+      sessions: [
+        { ...session, key: 'held', id: 'shell-9', project: { name: 'site', seq: 0 } },
+        { ...session, key: 'over', title: 'Fix the importer', project: { name: 'site', seq: 0 } },
+        { ...session, key: 'elsewhere', project: { name: 'dealt' } },
+      ],
+    });
+    // only read: a session this runtime never ran deals no colour
+    expect(t.identity.seq('/never/dealt')).toBeUndefined();
+    expect(Object.isFrozen(spend?.sessions[0])).toBe(true);
+  });
+
+  it('answers nothing with no record to read, and passes a refusal on to whoever asked', async () => {
+    await expect(testBackend().backend.readSpend(window)).resolves.toBeUndefined();
+    const starting = testBackend({ spend: { read: () => Promise.reject(new Error('The record is starting')) } });
+    await expect(starting.backend.readSpend(window)).rejects.toThrow('The record is starting');
   });
 });
 

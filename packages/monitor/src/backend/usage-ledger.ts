@@ -1,6 +1,6 @@
 import type { MonitorCostBucket, MonitorUsageState } from '@vibefield/puppeteer-core';
-import type { CostCoverage } from '@vibefield/puppeteer-view-sdk/model';
-import { deepEqual } from './equal.js';
+import type { CostCoverage, MonitorSeries } from '@vibefield/puppeteer-view-sdk/model';
+import { deepEqual, freezeTree } from './equal.js';
 
 // The usage ledger, ported from the window's former `views/monitor/usage-ledger.ts`
 // (`reconcileUsage` + `historyOf`; deleted at MV-8b, so this is the one ledger, L11)
@@ -23,11 +23,11 @@ export interface UsageHistory {
   /** Estimated API-equivalent USD for work observed across these runs. */
   readonly total?: number | undefined;
   readonly coverage: CostCoverage;
-  /** Corrected USD in fixed time buckets, oldest first; the last is the current bucket. */
-  readonly steps: readonly number[];
-  readonly stepMs: number;
-  /** When the current bucket began. */
-  readonly lastStepAt: number;
+  /**
+   * Corrected USD in fixed time buckets, the last the current one. Absent: the window holds no spend. A series moves
+   * at every step, so a row that kept one of zeros would be sent again every 30 s for nothing.
+   */
+  readonly series?: MonitorSeries | undefined;
 }
 
 export interface UsageReading {
@@ -76,9 +76,9 @@ function historyOf(entry: UsageEntry, nowMs: number): UsageHistory {
   return {
     ...(total === undefined ? {} : { total }),
     coverage: total === undefined ? 'unavailable' : partial ? 'partial' : 'complete',
-    steps,
-    stepMs: USAGE_STEP_MS,
-    lastStepAt: boundary * USAGE_STEP_MS,
+    ...(steps.some((step) => step !== 0)
+      ? { series: { stepMs: USAGE_STEP_MS, steps, lastStepAt: boundary * USAGE_STEP_MS } }
+      : {}),
   };
 }
 
@@ -135,7 +135,7 @@ export class UsageLedger {
   private settle(id: string, history: UsageHistory): boolean {
     const previous = this.histories.get(id);
     if (previous && deepEqual(previous, history)) return false;
-    this.histories.set(id, Object.freeze({ ...history, steps: Object.freeze(history.steps) }));
+    this.histories.set(id, freezeTree(history));
     return true;
   }
 }

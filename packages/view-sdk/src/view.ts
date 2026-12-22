@@ -22,6 +22,9 @@ import type {
   MonitorPastSnapshot,
   MonitorSpawnMenu,
   MonitorSpawnTarget,
+  MonitorSpendLine,
+  MonitorSpendSnapshot,
+  MonitorSpendSpan,
 } from './model.js';
 
 /** The contract's major. A host refuses a view built for a newer one; minors only add optional fields (MV-D10). */
@@ -150,6 +153,18 @@ export interface MonitorHistory extends Omit<MonitorPastSnapshot, 'ended'> {
   readonly ended: readonly EndedLaneView[];
 }
 
+/** One session's spend as a view sees it: the backend's line, its project's colour joined by the host as `AgentView`'s is. */
+export interface SpendLineView extends MonitorSpendLine {
+  readonly colour: string;
+}
+
+/** Spend over the window a view chose (capability `spend`). The host reads it again as spend moves. */
+export interface MonitorSpend extends Omit<MonitorSpendSnapshot, 'sessions'> {
+  /** The window this answers. The view's latest choice may be ahead of it, so a view captions what it draws. */
+  readonly span: MonitorSpendSpan;
+  readonly sessions: readonly SpendLineView[];
+}
+
 /** What the backend lends a view beyond the model (MV-D4). */
 export interface MonitorCapabilities {
   /** The desktops and profiles a new terminal can be born under. Absent: a create opens one here at once. */
@@ -160,9 +175,15 @@ export interface MonitorCapabilities {
    * the phone), or the first answer has not come; a view draws runtime state alone, exactly as before.
    */
   readonly history?: MonitorHistory | undefined;
+  /**
+   * Spend over a window of the view's choosing (`ViewReport.spendSpan`), read by the host while a mounted view
+   * declares `capabilities.optional: ['spend']` in its manifest. Absent: this host has no record of spend (puppeteer's
+   * own Godview), or the first answer has not come; a view draws its rows' own short window, exactly as before.
+   */
+  readonly spend?: MonitorSpend | undefined;
 }
 
-export type MonitorCapabilityName = 'spawn' | 'history';
+export type MonitorCapabilityName = 'spawn' | 'history' | 'spend';
 
 /** A view's tunable numbers. The host owns defaults, clamping and persistence. */
 export interface MonitorParameterDefinition {
@@ -203,6 +224,8 @@ export interface ViewReport {
   readonly physics?: 'worker' | 'inline' | undefined;
   /** The view holds key events (an open bloom): the host's own keys stand aside. */
   readonly keysHeld?: boolean | undefined;
+  /** The window the view wants its spend over (capability `spend`). Absent: the last ten minutes. */
+  readonly spendSpan?: MonitorSpendSpan | undefined;
 }
 
 /** The host's answer to a create (SB §2.6): a refusal is an answer, not an error, so the promise never rejects. */

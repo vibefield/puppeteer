@@ -1,4 +1,4 @@
-import type { AgentView } from '@vibefield/puppeteer-view-sdk';
+import type { AgentView, MonitorSpend, MonitorSpendSpan, SpendLineView } from '@vibefield/puppeteer-view-sdk';
 import {
   detailLine,
   formatClock,
@@ -129,8 +129,9 @@ export function spendNames(agents: readonly AgentView[]): Map<string, SpendName>
   return out;
 }
 
-/** What the hero's figure is: an estimate at API prices, never a bill. */
-const HERO_WHAT = 'since each agent started, at API prices';
+/** What the hero's figure is, over the window drawn: an estimate at API prices, never a bill. */
+const heroWhat = (span: MonitorSpendSpan): string =>
+  `${span === '10m' ? 'since each agent started' : SPAN_WORDS[span].when}, at API prices`;
 
 /** The room a narrow hero leaves its caption beside the total and the burn, and how the caption's words measure. */
 export interface HeroRoom {
@@ -155,19 +156,61 @@ export const NARROW_HERO = Object.freeze({
 });
 
 /**
- * The chart's caption (item 291 · 3b): its window in words, long and short, and the face spend.css sets it in (the
- * sheet is the authority; test/spend-sheet.test.ts holds the two together), which the view measures the long words
- * in. Where they would overrun the plot, as on a phone, the short words stand in their place.
+ * The face spend.css sets the chart's caption in (item 291 · 3b; the sheet is the authority, test/spend-sheet.test.ts
+ * holds the two together), which the view measures its long words in. Where they would overrun the plot, as on a
+ * phone, the short words stand in their place.
  */
-export const COLCAP = Object.freeze({
-  long: 'Spent in the last 10 minutes',
-  short: 'Last 10 minutes',
-  face: '600 10px',
-  trackingEm: 0.07,
-});
+export const COLCAP = Object.freeze({ face: '600 10px', trackingEm: 0.07 });
+
+/** The tag's face and the padding at each of its ends, which the view measures its words in; the sheet's too. */
+export const TAG = Object.freeze({ face: '650 12px', padPx: 8 });
+
+/** Each window in words: on the choice, after "spent", and alone. */
+export const SPAN_WORDS: Readonly<
+  Record<MonitorSpendSpan, { readonly choice: string; readonly when: string; readonly short: string }>
+> = {
+  '10m': { choice: '10m', when: 'in the last 10 minutes', short: 'Last 10 minutes' },
+  '1h': { choice: '1h', when: 'in the last hour', short: 'Last hour' },
+  today: { choice: 'Today', when: 'today', short: 'Today' },
+  '7d': { choice: '7d', when: 'in the last 7 days', short: 'Last 7 days' },
+};
+
+/** The caption's words for the window drawn; an answer cut short says how many sessions are in it. */
+export function captionWords(span: MonitorSpendSpan, lent: MonitorSpend | undefined): { long: string; short: string } {
+  const { when, short } = SPAN_WORDS[span];
+  const long = `Spent ${when}`;
+  if (!lent?.truncated) return { long, short };
+  const top = `top ${lent.sessions.length}`;
+  return { long: `${long} · ${top} sessions`, short: `${short} · ${top}` };
+}
+
+/** A session no row holds, by the rows' own rule: its title, else where it works, else its agent. */
+export const otherName = (session: SpendLineView): string => session.title || session.project?.name || session.provider;
+
+/** The same session as the list names it: where it worked, then what it was about. */
+export function otherRowName({ title = '', project, provider }: SpendLineView): SpendName {
+  const name = project?.name || provider;
+  const model = project?.name ? provider : '';
+  return { name, one: title ? `${name} · ${title}` : name, spoken: name, place: '', task: title, model, run: provider };
+}
+
+/** The weekdays as the person's language shortens them, Sunday first. Made once: a week's list says hundreds. */
+const WEEKDAYS = Array.from({ length: 7 }, (_, day) =>
+  new Date(2023, 0, 1 + day).toLocaleDateString(undefined, { weekday: 'short' }),
+);
+
+/** A week's moment: its day alone where a small stage has no room for more, and its day and the clock. */
+export const formatWeekday = (ms: number): string => WEEKDAYS[new Date(ms).getDay()]!;
+export const formatDayClock = (ms: number): string => `${formatWeekday(ms)} ${formatClock(ms)}`;
+
+/** A midnight on a week's axis, as the timeline prints one. */
+export const formatDay = (ms: number): string =>
+  new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }).toUpperCase();
 
 /** What the hero's caption is made of. */
 export interface HeroCaptionFacts {
+  /** The window drawn: the last ten minutes unless said, whose figure is each run's total. */
+  readonly span?: MonitorSpendSpan | undefined;
   /** The agents no price reaches that had started by the moment: one not yet running is not missing. */
   readonly missing: readonly { readonly id: string }[];
   readonly names: ReadonlyMap<string, SpendName>;
@@ -184,10 +227,10 @@ export interface HeroCaptionFacts {
  * "no price", the count never cut. While anyone is left out it is never empty, even where the count and its ellipsis
  * do not fit; with nobody left out a narrow stage says nothing.
  */
-export function heroCaption({ missing, names, narrow }: HeroCaptionFacts): string | undefined {
-  if (missing.length === 0) return narrow ? undefined : HERO_WHAT;
+export function heroCaption({ span = '10m', missing, names, narrow }: HeroCaptionFacts): string | undefined {
+  if (missing.length === 0) return narrow ? undefined : heroWhat(span);
   const name = missing.length === 1 ? names.get(missing[0]!.id)!.one : undefined;
-  if (!narrow) return `${HERO_WHAT} · not counting ${name ?? `${missing.length} agents with no price`}`;
+  if (!narrow) return `${heroWhat(span)} · not counting ${name ?? `${missing.length} agents with no price`}`;
   if (name) {
     const named = fitWords(`not counting ${name}`, narrow.width, narrow.measure);
     // A word of the name fits: a cut at "not counting…" would say nobody.
@@ -209,12 +252,12 @@ export function fitWords(text: string, max: number, measure: (text: string) => n
   return out ? `${out}…` : '';
 }
 
-export type SpendStateKey = 'before' | 'working' | 'blocked' | 'unseen' | 'idle' | 'unknown';
+export type SpendStateKey = 'before' | 'working' | 'blocked' | 'unseen' | 'idle' | 'unknown' | 'ended';
 export type SpendGlyph = 'question' | 'failure' | 'permission' | 'reply';
 
 export interface SpendState {
   readonly key: SpendStateKey;
-  /** When this state began (for `before`, when it will). */
+  /** When this state began (for `before`, when it will; for `ended`, when its spend did). */
   readonly sinceMs: number;
   readonly glyph?: SpendGlyph | undefined;
   /** What it waits on, for the tooltip. */
@@ -264,17 +307,23 @@ export function printedBurn(state: SpendState, perMinute: number | undefined): n
   return perMinute !== undefined && perMinute > BURN_FLOOR_PER_MIN ? perMinute : undefined;
 }
 
-/** A state's words for line 2 (or the money slot, for `before` in the one-line form), and their tone (§2.5). */
+/**
+ * A state's words for line 2 (or the money slot, for `before` in the one-line form), and their tone (§2.5). `clock`
+ * prints when a row not yet begun starts, and when one no row holds last spent.
+ */
 export function stateWords(
   state: SpendState,
   t: number,
   perMinute: number | undefined,
+  clock: (ms: number) => string = formatClock,
 ): { text: string; tone: SpendTone } {
   const since = formatShort(t - state.sinceMs);
   const burn = printedBurn(state, perMinute);
   switch (state.key) {
     case 'before':
-      return { text: `starts ${formatClock(state.sinceMs)}`, tone: 'muted' };
+      return { text: `starts ${clock(state.sinceMs)}`, tone: 'muted' };
+    case 'ended':
+      return { text: `until ${clock(state.sinceMs)}`, tone: 'muted' };
     case 'blocked':
       return { text: `waiting · ${since}`, tone: 'attention' };
     case 'unseen':

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MonitorUsageState } from '@vibefield/puppeteer-core';
-import { USAGE_STEP_MS, UsageLedger } from './usage-ledger.js';
+import { USAGE_STEP_COUNT, USAGE_STEP_MS, UsageLedger } from './usage-ledger.js';
 
 // The window's former `views/monitor/usage-ledger.test.ts` (deleted at MV-8b), less the persistence it no longer has.
 
@@ -29,22 +29,34 @@ describe('USD display history', () => {
     ledger.observe(reading(2), T0);
     ledger.observe(reading(1), T0 + USAGE_STEP_MS);
     expect(ledger.history('a')?.total).toBe(1);
-    expect(ledger.history('a')?.steps.slice(-2)).toEqual([1, 0]);
+    expect(ledger.history('a')?.series?.steps.slice(-2)).toEqual([1, 0]);
     ledger.observe(reading(3), T0 + USAGE_STEP_MS * 2);
-    expect(ledger.history('a')?.steps.slice(-3)).toEqual([3, 0, 0]);
+    expect(ledger.history('a')?.series?.steps.slice(-3)).toEqual([3, 0, 0]);
     ledger.observe(reading(0), T0 + USAGE_STEP_MS * 3);
-    expect(ledger.history('a')?.total).toBe(0);
-    expect(ledger.history('a')?.steps.every((step) => step === 0)).toBe(true);
+    expect(ledger.history('a')).toEqual({ total: 0, coverage: 'complete' });
   });
 
   it('ages event buckets on the step clock without interpolating', () => {
     const ledger = new UsageLedger();
     ledger.observe(reading(2), T0);
-    expect(ledger.history('a')?.steps.at(-1)).toBe(2);
-    expect(ledger.step(T0 + 60 * 60_000)).toEqual(['a']);
-    expect(ledger.history('a')?.total).toBe(2);
-    expect(ledger.history('a')?.steps.every((step) => step === 0)).toBe(true);
-    expect(ledger.history('a')?.lastStepAt).toBe(T0 + 60 * 60_000);
+    expect(ledger.history('a')?.series?.steps.at(-1)).toBe(2);
+    expect(ledger.step(T0 + USAGE_STEP_MS * 3)).toEqual(['a']);
+    expect(ledger.history('a')?.series).toEqual({
+      stepMs: USAGE_STEP_MS,
+      steps: [...new Array<number>(USAGE_STEP_COUNT - 4).fill(0), 2, 0, 0, 0],
+      lastStepAt: T0 + USAGE_STEP_MS * 3,
+    });
+  });
+
+  it('carries no series once the window holds no spend, so a quiet row stands still at every step after', () => {
+    const ledger = new UsageLedger();
+    ledger.observe(reading(2), T0);
+    expect(ledger.step(T0 + USAGE_STEP_MS * USAGE_STEP_COUNT)).toEqual(['a']);
+    const quiet = ledger.history('a');
+    expect(quiet).toEqual({ total: 2, coverage: 'complete' });
+    expect(ledger.step(T0 + USAGE_STEP_MS * (USAGE_STEP_COUNT + 1))).toEqual([]);
+    expect(ledger.step(T0 + 60 * 60_000)).toEqual([]);
+    expect(ledger.history('a')).toBe(quiet);
   });
 
   it('deduplicates the same run and adds a new observed run of the same conversation once', () => {
@@ -55,7 +67,7 @@ describe('USD display history', () => {
     ledger.observe(reading(0.5, 'run-2'), T0);
     ledger.observe(reading(0.5, 'run-2'), T0);
     expect(ledger.history('a')?.total).toBe(2.5);
-    expect(ledger.history('a')?.steps.at(-1)).toBe(2.5);
+    expect(ledger.history('a')?.series?.steps.at(-1)).toBe(2.5);
   });
 
   it('marks missing observations partial', () => {

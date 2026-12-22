@@ -86,15 +86,20 @@ export type CostCoverage = 'complete' | 'partial' | 'unavailable';
 
 export interface MonitorCost {
   /**
-   * Estimated API-equivalent USD for observed work, never an invoice: the run's own, on top of what its host carried
-   * from the session's earlier runs where the host keeps that.
+   * Estimated API-equivalent USD for observed work, never an invoice: what the session's record says (`recorded`), or
+   * the run's own, on top of what its host carried from the session's earlier runs where the host keeps that.
    */
   readonly usd: number;
   readonly coverage: CostCoverage;
   /** USD an hour, at the backend's current burn. */
   readonly burnPerHour?: number | undefined;
-  /** USD per step over the recent window (today 20 × 30 s). */
+  /** USD per step over the recent window (today 20 × 30 s). Absent: nothing was spent in it, or nobody recorded it. */
   readonly series?: MonitorSeries | undefined;
+  /**
+   * The figures are the session's record's, whole: every conversation the row has held, and `burnPerHour` what the
+   * last five minutes spent, times twelve. Absent: the run's own count, with the runtime's one-minute rate.
+   */
+  readonly recorded?: true | undefined;
 }
 
 export interface MonitorTokens {
@@ -478,6 +483,51 @@ export interface MonitorPastSnapshot {
   readonly live: readonly MonitorLivePast[];
   /** In birth order. */
   readonly ended: readonly MonitorEndedRow[];
+}
+
+/* Spend over a window (capability `spend`). Read from the sessions' record by the backend at each ask, joined
+ * with the model there, and held nowhere, as the past is. */
+
+/** The windows a view may ask for: the last ten minutes, the last hour, since local midnight, the last seven days. */
+export type MonitorSpendSpan = '10m' | '1h' | 'today' | '7d';
+
+/** A window spend is asked over, epoch ms. Its steps begin at whole multiples of `stepMs`. */
+export interface MonitorSpendWindow {
+  readonly since: number;
+  readonly until: number;
+  readonly stepMs: number;
+}
+
+export interface MonitorSpendStep {
+  /** When the step began. */
+  readonly at: number;
+  readonly usd: number;
+}
+
+/** What one session spent in the window, its subagents too. */
+export interface MonitorSpendLine {
+  /** Stable for the session. */
+  readonly key: string;
+  /** The model row that holds it now. Absent: none does. */
+  readonly id?: string | undefined;
+  readonly title?: string | undefined;
+  /** The agent's name in words, as a row's `provider.label`. */
+  readonly provider: string;
+  /** A folder name and its colour's sequence, as a live row's. */
+  readonly project?: MonitorProject | undefined;
+  /** Absent: the desktop this model is read on. */
+  readonly device?: MonitorDeviceRef | undefined;
+  /** Spent in the window. Absent: nothing of it has a price. */
+  readonly usd?: number | undefined;
+  readonly coverage: CostCoverage;
+  /** Only the steps that hold spend, oldest first. */
+  readonly steps: readonly MonitorSpendStep[];
+}
+
+export interface MonitorSpendSnapshot extends MonitorSpendWindow {
+  /** The record holds more sessions in the window than it answered. */
+  readonly truncated?: boolean | undefined;
+  readonly sessions: readonly MonitorSpendLine[];
 }
 
 /** Orders rows the way every snapshot does: agents by birth, then terminals, ties by id. */

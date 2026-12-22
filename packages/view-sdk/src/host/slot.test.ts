@@ -197,7 +197,9 @@ describe('createViewSlot', () => {
   it("clears the old view's report when it switches, and tells the host", () => {
     const second = createRecordingView('second');
     const { element, recording, onReport, slot } = setup();
-    recording.commands[0]!.report({ renderer: 'canvas2d', keysHeld: true });
+    recording.commands[0]!.report({ renderer: 'canvas2d', keysHeld: true, spendSpan: '7d' });
+    // the window a view wants its spend over is the host's to read, and leaves with the view
+    expect(onReport).toHaveBeenLastCalledWith(expect.objectContaining({ spendSpan: '7d' }), recording.view);
     slot.switchView(second.view);
     expect(onReport).toHaveBeenLastCalledWith({}, second.view);
     expect(element.hasAttribute(VIEW_SLOT_ATTRIBUTES.renderer)).toBe(false);

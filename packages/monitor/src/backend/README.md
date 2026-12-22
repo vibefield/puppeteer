@@ -17,10 +17,12 @@ computed at its home desktop (MV-D22) and the sync plane carries them (L8); the 
 | `scheduler` | `(fn) → cancel`: one emission per tick; it may run the tick before it returns | default one macrotask (`setTimeout 0`); the host may pass a frame |
 | `sink` | `select(resolved)` · `create(resolved)` | fieldd's doors; the Ghosttea workspace |
 | `history?` | `MonitorHistoryPort`: `read({sinceMs, untilMs}, {silenceMs, signal?})` → `MonitorRecordedActivity` (`fidelity: turns \| bounds`, `partial`, `detail?`, `sessions[]`: provider, native id, first/last activity, project key, title, turns with their silences; `runs[]`: the host's own runs, provider, native id, run id, birth, profile set, project key, title). Asked at each `readPast`, never polled; a throw is the host's words for `unavailable` | fieldd over rosettad (`index.activity`'s reader) and its session records; absent in puppeteer Godview, so its views are lent no past |
+| `spend?` | `MonitorSpendPort`: `read({since, until, stepMs}, {signal?})` → `MonitorRecordedSpend` (`truncated?`, `sessions[]`: key, run id, title, provider's name, project key, `usd?`, coverage, the steps that hold spend). Asked at each `readSpend`, never polled; a throw is passed on | fieldd over rosettad; absent in puppeteer Godview, so its Spend draws its rows' own ten minutes |
 
 `MonitorHostRun`: `runtimeRunId` · `createdAt` · `provider {id,label}` · `title?` (the host's own for the run) ·
 `terminalSessionId?` · `replacedTerminalSessionId?` (AR-4) · `terminalIdentity?` · `projectKey?` (the canonical root the host folds to) · `workspace? {root, sourcePath,
-branch}` · `fallbackBranch?` (M26) · `cwd?` · `profileId?` · `profileSet?` · `account?` · `tier?` · `pending?` · `alive?` · `nativeSessionId?`.
+branch}` · `fallbackBranch?` (M26) · `cwd?` · `profileId?` · `profileSet?` · `account?` · `tier?` · `pending?` · `alive?` · `nativeSessionId?` ·
+`carried?` (what the session used in earlier runs) · `recorded?` (what its record says it has used, whole; below).
 `MonitorHostTerminal`: `sessionId` · `identity?` · `createdAt` (0 = unknown, VibeField's floor rows) · `cwd?` · `title?` ·
 `activity? {kind}` · `profileSet?` · `workloadClass?` · `exited?`.
 
@@ -75,8 +77,8 @@ host that breaks one.
 | `context` | `{ usedPercent }` when `state.context.usedPercent` is a number | — |
 | `wait` | first blocker, parts kept apart (M2): `{ kind, since, count?, tool: permission.tool, code: failure.code, header: questions[0].header, question: questions[0].prompt, detail: blocker.detail }`, text trimmed like the reply; `count` = `blockers.length + omitted.blockers`, absent when one (M10) | — |
 | `reply` | `lastAssistantMessage` → `{ text (trimmed), at, final }`; no bound of the backend's own (M21: core bounds the message; a host may pass `replyMaxLength`, which bounds the reply, the wait's texts and the activity line by code points) | — |
-| `cost` | the usage ledger (below): `{ usd, coverage, burnPerHour: costRatePerMin × 60, series }`; absent when nothing is priced | — |
-| `tokens` | `{ total: usage.cumulativeTokens, perMinute: usage.burnRatePerMin }` | — |
+| `cost` | host `recorded`, whole (`recorded: true`), when it has one; else the usage ledger (below) on host `carried`: `{ usd, coverage, burnPerHour: costRatePerMin × 60, series? }`. A series only while the window holds spend; absent when nothing is priced | — |
+| `tokens` | host `recorded.tokens`, as `{ total }`; else `{ total: usage.cumulativeTokens, perMinute: usage.burnRatePerMin }` on host `carried` | — |
 | `unread` | the unread ledger (L5) | false |
 | `device` | host `device` | host `device` |
 | `tier` | host `tier` | — |
@@ -130,7 +132,14 @@ MV-8b) per run id: runs keyed `${runtimeRunId}:${epoch}` under one entry,
 a session continuity rule (same provider + native session accumulates across epochs; a different conversation resets),
 `total`/`coverage`/20 × 30 s `steps` from core's `costHistory` buckets — which is what refills the ten-minute window after
 a daemon restart (L11; seed/export persistence is NOT ported). Histories are recomputed per run on its state change and
-for every run at the 30 s boundary (the series' `lastStepAt` moves then, so a priced row emits once per step).
+for every run at the 30 s boundary. A row whose window holds spend emits once per step, because its buckets move; a
+window that holds none has no series, so a priced row that sits quiet emits nothing.
+
+**The session's record.** A host that keeps a count of every session (VibeField: Rosetta's) hands each run its figure as
+`recorded`, and that is the row's cost and tokens, whole. It covers every conversation the pane has held, their
+subagents and the past it resumed, so neither `carried` nor the run's own count is added to it. The backend draws it as
+it is given and ages nothing: the host says the row again when its burn or its window's spend has passed. A run with no
+`recorded` keeps the ledger's figure.
 
 **Across a resumed conversation (M15)** the reading is a host option, `cost: { acrossEpochs }`: `accumulate` (puppeteer
 Godview's seam — the run is `${runtimeRunId}:${epoch}`, the conversation the provider + native session, so a resumed
@@ -253,3 +262,10 @@ contract.
   answers `undefined`, and a host lends its views no past at all. `readPast` never rejects. An ended lane's id is never
   a command's: `command` routes only the model's ids. A host that can open a past session answers the view's optional
   `openEnded` itself (TV-8, `MonitorViewCommands`); that never comes here.
+
+## Spend over a window (`readSpend`, capability `spend`)
+
+`readSpend({since, until, stepMs})` reads the `spend` port and joins its answer with the model as it is when the record
+answers: a session's `runtimeRunId` becomes the id of the row that holds it (a session no row holds has none), and its
+project key becomes a name and the colour number it was dealt, only read. Nothing is kept and nothing is counted here.
+A refusal rejects, so whoever asked keeps the last answer it has. No port: `undefined`.

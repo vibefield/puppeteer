@@ -109,8 +109,8 @@ describe('the history capability (a minor: plain data in place of `never`)', () 
     expectTypeOf<EndedLaneView['receded']>().toEqualTypeOf<boolean>();
     expectTypeOf<MonitorPastSpanKind>().toEqualTypeOf<'worked' | 'quiet' | 'unrecorded' | 'bounds'>();
     expectTypeOf<MonitorHistory['state']>().toEqualTypeOf<'complete' | 'partial' | 'unavailable'>();
-    // the ask is the manifest's: a report carries none
-    expectTypeOf<keyof ViewReport>().toEqualTypeOf<'renderer' | 'physics' | 'keysHeld'>();
+    // the ask is the manifest's: a report carries none, only which window of `spend` a view wants
+    expectTypeOf<keyof ViewReport>().toEqualTypeOf<'renderer' | 'physics' | 'keysHeld' | 'spendSpan'>();
     expect(HISTORY_WINDOW_MS).toBe(24 * 60 * 60_000);
   });
 

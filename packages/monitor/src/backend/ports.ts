@@ -1,12 +1,17 @@
 import type {
   AgentRowKind,
   AgentTier,
+  CostCoverage,
   MonitorDeviceRef,
   MonitorModelChange,
   MonitorModelSnapshot,
   MonitorPastSnapshot,
+  MonitorSeries,
   MonitorSpawnDevice,
   MonitorSpawnTarget,
+  MonitorSpendSnapshot,
+  MonitorSpendStep,
+  MonitorSpendWindow,
   MonitorStop,
 } from '@vibefield/puppeteer-view-sdk/model';
 import type { AgentMonitorSource } from '../store.js';
@@ -36,6 +41,22 @@ export interface MonitorCarriedUsage {
   /** How much of that work was priced. Absent: all of it. */
   readonly coverage?: 'complete' | 'partial' | undefined;
   readonly tokens?: number | undefined;
+}
+
+/**
+ * What the session's record says it has used: every conversation the pane has held, their subagents too (VibeField:
+ * Rosetta's count). Estimated API-equivalent USD, never an invoice.
+ */
+export interface MonitorRecordedUsage {
+  /** Absent: nothing of it has a price. */
+  readonly usd?: number | undefined;
+  /** `partial`: at least this much. */
+  readonly coverage: CostCoverage;
+  readonly tokens?: number | undefined;
+  /** USD an hour: what was spent in the last five minutes, times twelve. Absent: nothing was. */
+  readonly burnPerHour?: number | undefined;
+  /** The row's short window (`USAGE_STEP_COUNT` steps of `USAGE_STEP_MS`). Absent: it holds no spend. */
+  readonly series?: MonitorSeries | undefined;
 }
 
 /** What only the host knows about one run it manages. */
@@ -97,6 +118,12 @@ export interface MonitorHostRun {
    * Absent: the totals are the run's own.
    */
   readonly carried?: MonitorCarriedUsage | undefined;
+  /**
+   * What the session's record says. Given: the row's cost and tokens, whole; `carried` and the run's own count are
+   * not added, since one count is never mixed with another. Absent (an agent the record does not read, a session's
+   * first second): those two, as ever.
+   */
+  readonly recorded?: MonitorRecordedUsage | undefined;
 }
 
 /** A terminal on this desktop no agent has claimed, as the host lists it. */
@@ -253,6 +280,47 @@ export interface MonitorHistoryPort {
   ): Promise<MonitorRecordedActivity>;
 }
 
+/** What one session spent in the window asked, its subagents too, as the record answers it. */
+export interface MonitorSpendSession {
+  /** Stable for the session. */
+  readonly key: string;
+  /**
+   * The running row that holds it now. At most one session names a run: every conversation a pane has held is one
+   * session here, as `MonitorHostRun.recorded` is one figure.
+   */
+  readonly runtimeRunId?: string | undefined;
+  readonly title?: string | undefined;
+  /** The agent's name in words, as its rows say it (`MonitorHostRun.provider.label`). */
+  readonly provider: string;
+  /** The key its project's colour is dealt by, as the host folds it (a live run's `projectKey` for the same place). */
+  readonly project?: string | undefined;
+  /** Absent: this desktop. */
+  readonly device?: MonitorDeviceRef | undefined;
+  /** Spent in the window. Absent: nothing of it has a price. */
+  readonly usd?: number | undefined;
+  readonly coverage: CostCoverage;
+  /** Only the steps that hold spend, oldest first. */
+  readonly steps: readonly MonitorSpendStep[];
+}
+
+/** Spend over a window, as the record answers it. */
+export interface MonitorRecordedSpend extends MonitorSpendWindow {
+  /** The record holds more sessions in the window than it answered. */
+  readonly truncated?: boolean | undefined;
+  readonly sessions: readonly MonitorSpendSession[];
+}
+
+/**
+ * Spend over any window, from the host's record (capability `spend`). Asked on demand, never polled by the backend. A
+ * refusal is thrown, and the backend passes it on: whoever asked keeps the last answer it has.
+ */
+export interface MonitorSpendPort {
+  read(
+    window: MonitorSpendWindow,
+    options: { readonly signal?: AbortSignal | undefined },
+  ): Promise<MonitorRecordedSpend>;
+}
+
 export interface MonitorClock {
   /** Epoch ms. */
   now(): number;
@@ -300,6 +368,8 @@ export interface CreateMonitorBackendOptions {
   sink: MonitorCommandSink;
   /** The record (capability `history`). Absent: `readPast` answers nothing, and views draw runtime state alone. */
   history?: MonitorHistoryPort | undefined;
+  /** The record of spend (capability `spend`). Absent: `readSpend` answers nothing, and views draw their rows' own. */
+  spend?: MonitorSpendPort | undefined;
   /**
    * Cost across a resumed conversation (M15): `accumulate` is puppeteer Godview's reading (a new epoch of the same
    * provider + native session adds up; a new conversation resets), `current` is VibeField's (the current epoch alone).
@@ -370,6 +440,12 @@ export interface MonitorBackend {
    * words). `undefined` when the backend has no history port: there is no record here to lend.
    */
   readPast(window: MonitorPastWindow, signal?: AbortSignal): Promise<MonitorPastSnapshot | undefined>;
+  /**
+   * What each session spent in a window, joined with the model as it is now: the row that holds it, and its project's
+   * colour. Read through the spend port at each ask and held nowhere; rejects as the port does. `undefined` when the
+   * backend has no spend port.
+   */
+  readSpend(window: MonitorSpendWindow, signal?: AbortSignal): Promise<MonitorSpendSnapshot | undefined>;
   /** Resolves once the runtime's all-runs listing has been merged. */
   readonly ready: Promise<void>;
   dispose(): void;

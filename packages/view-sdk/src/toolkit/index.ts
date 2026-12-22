@@ -9,6 +9,7 @@ export * from './state-words.js';
 export * from './words.js';
 export * from './lane-words.js';
 export * from './spawn-menu.js';
+export * from './spend-window.js';
 export * from './colour.js';
 export * from './light.js';
 export * from './marks.js';

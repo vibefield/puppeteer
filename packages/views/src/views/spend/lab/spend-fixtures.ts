@@ -3,6 +3,9 @@ import type {
   AgentView,
   MonitorCost,
   MonitorDeviceRef,
+  MonitorSpendLine,
+  MonitorSpendSnapshot,
+  MonitorSpendWindow,
   MonitorWait,
   ProjectTint,
 } from '@vibefield/puppeteer-view-sdk';
@@ -26,7 +29,9 @@ import {
 // ledger at every step boundary would. `crowd` adds ten more agents, for the
 // dock (SV-D19). Ported from the prototype's world (`draft/godview-spend/site/
 // sv-core.js`), as the held view's lab drew it (`feat/sv-live`), in the model's
-// words (MV-7). The held rows named each agent's task; the model carries none,
+// words (MV-7). `spendRecord` is the record a host may keep beside the rows: the
+// same afternoon over any window up to a week, and the sessions that had closed
+// by then. The held rows named each agent's task; the model carries none,
 // so the line under a name is M4's (the wait, else the reply, else the
 // status, M178), and a few rows carry the latest reply the backend would.
 
@@ -43,6 +48,9 @@ const HORIZON_MS = HOUR;
 
 type State = 'working' | 'idle' | 'blocked' | 'unseen';
 
+/** A stretch of a session's work: how many hours before the opening it began, how many it ran, and what it spent. */
+type Stretch = readonly [began: number, ran: number, usd: number];
+
 interface AgentDef {
   id: string;
   project: string;
@@ -57,6 +65,8 @@ interface AgentDef {
   now: { state: State; ago: number; blocker?: { kind: 'permission' | 'question' | 'failure'; detail: string } };
   /** What its meter read eleven minutes before the opening, USD; 0 for one born since. */
   spent: number;
+  /** What of that a pane that has closed had spent, before this one resumed its conversation. */
+  earlier?: readonly Stretch[];
   /** Estimated USD a minute while it works, and seconds between priced responses. */
   rate: number;
   gap: number;
@@ -78,6 +88,10 @@ const AGENTS: readonly AgentDef[] = [
     born: 5 * HOUR + 10 * MIN,
     now: { state: 'working', ago: 12 * MIN + 41 * SEC },
     spent: 48.2,
+    earlier: [
+      [74, 12, 19.6],
+      [49.5, 5, 9.2],
+    ],
     rate: 0.3,
     gap: 24,
     cover: 'complete',
@@ -256,6 +270,46 @@ const CROWD: readonly [string, string, string, number, number, 'working' | 'idle
   ['jabali', 'jabali', 'haiku', 4.8, 0.015, 'idle', 33, 'tilemap import'],
   ['voyager', 'voyager', 'sonnet', 0.7, 0.06, 'blocked', 5, 'chord detection accuracy'],
   ['study', 'study', 'gpt-5', 3.1, 0.03, 'idle', 8, 'shader study notes'],
+];
+
+/**
+ * The week's sessions no row holds: what each was about, its project, its agent's mark, and its stretches of work.
+ * Shaped as a person's own week is: a few cost most of it, about half stop for a night or longer and then go on, and
+ * some run for days. The first was running when the week began; the last still runs, in a terminal of its own.
+ */
+const CLOSED: readonly (readonly [string, string, number, ...Stretch[]])[] = [
+  ['Split the invoice writer', 'billing-api', 1, [173, 12, 21.4], [143, 5, 6.3]],
+  [
+    'Index the older transcripts',
+    'rosetta',
+    0,
+    [165, 11, 5.2],
+    [141, 12, 4.6],
+    [116, 9, 2.4],
+    [94, 12, 3.9],
+    [33, 3, 1.2],
+  ],
+  ['Read the frame budget again', 'ice', 0, [158, 1.2, 3.1]],
+  ['Grants that outlive a restart', 'rosetta', 0, [152, 13, 24.7], [128.5, 8, 9.1]],
+  ['Fold the settings into one page', 'vibe-field', 0, [145, 6, 15.8], [127, 14, 32.6], [104, 4, 5.1]],
+  ['Retry the sidecar on wake', 'truffle', 1, [139, 2.6, 6.4]],
+  ['Why the atlas tears at 2x', 'ghosttea', 0, [128, 5, 10.9], [80, 3.5, 4]],
+  ['Tidy the shell history', 'dotfiles', 0, [115, 0.4, 0.6]],
+  ['Chord names from the melody', 'voyager', 1, [114, 7, 5.2]],
+  ['Undo for a dragged frame', 'ice', 1, [104, 14, 7.7], [80, 5, 3.9]],
+  ['A card for every open file', 'vibe-field', 0, [103, 13, 46.5], [79, 14, 61.8], [56.5, 7, 29.9]],
+  ['Tilemap import, second try', 'jabali', 0, [92, 1.7, 2.4]],
+  ['Follow a pane across a fork', 'puppeteer', 0, [81, 13, 9.2], [56, 2, 2.9], [32, 6, 4.2]],
+  ['Price a turn by its model', 'puppeteer', 0, [78, 8, 12.1]],
+  ['Reader for the May ledgers', 'billing-api', 1, [66, 1.9, 4.8]],
+  ['The phone reads one count', 'vibe-field', 0, [57, 14, 38.3], [33, 11, 22.6], [8.6, 0.6, 1.2]],
+  ['A quieter empty stage', 'vibe-field', 0, [54, 12, 6.1], [32.5, 1.5, 2.8]],
+  ['Notes for the shader talk', 'study', 1, [44, 0.8, 1.3]],
+  ['Search that starts at a word', 'rosetta', 1, [31, 13, 11.2], [8.8, 1.4, 2.5]],
+  ['Names for the new windows', 'puppeteer', 0, [30, 11, 4.4], [8.5, 0.7, 1.2]],
+  ['Release notes for the week', 'changelog', 0, [9, 0.7, 1.9]],
+  ['A theme page for the docs', 'ghosttea', 0, [0.8, 0.5, 2.2]],
+  ['Check the nightly build', 'truffle', 1, [0.4, 2, 3.4]],
 ];
 
 /** A small seeded generator (FNV-1a into mulberry32). */
@@ -498,4 +552,76 @@ export function spendWorld(
   options: { crowd?: boolean; neutral?: string } = {},
 ): AgentView[] {
   return spendRows(spendAfternoon(nowMs, tint, options), nowMs);
+}
+
+/** The rows where the host keeps a record: a priced row's figures are its session's, with the record's one burn rate. */
+export function recordedRows(rows: readonly AgentView[]): AgentView[] {
+  return rows.map((row) => {
+    if (!row.cost || !row.device.self) return row;
+    // The last five minutes, times twelve.
+    const recent = row.cost.series?.steps.slice(-10).reduce((sum, usd) => sum + usd, 0) ?? 0;
+    return { ...row, cost: { ...row.cost, recorded: true, ...(recent > 0 ? { burnPerHour: recent * 12 } : {}) } };
+  });
+}
+
+/** A stretch's spend in priced responses of uneven size and pace, and no two of its hours alike. */
+function spread(seed: string, originMs: number, [began, ran, usd]: Stretch): Responses {
+  const random = seeded(`${seed}:past`);
+  const from = originMs - began * HOUR;
+  const count = Math.max(4, Math.round(ran * 30));
+  const hours = Array.from({ length: Math.ceil(ran) }, () => lognormal(random, 1));
+  const gaps = Array.from({ length: count }, () => lognormal(random, 1.4));
+  const whole = gaps.reduce((sum, gap) => sum + gap, 0);
+  let t = from;
+  const at = gaps.map((gap) => (t += (gap / whole) * ran * HOUR));
+  const sizes = at.map((then) => lognormal(random) * (hours[Math.floor((then - from) / HOUR)] ?? 1));
+  const all = sizes.reduce((sum, size) => sum + size, 0);
+  return { at, usd: sizes.map((size) => (size / all) * usd) };
+}
+
+/**
+ * What a host's record answers over `window`: the sessions of the afternoon's rows on this desktop, and the week's that
+ * no row holds, each with the steps that hold spend. Only sessions that spent something in the window are in it.
+ */
+export function spendRecord({ originMs, entries }: SpendAfternoon, window: MonitorSpendWindow): MonitorSpendSnapshot {
+  const { since, until, stepMs } = window;
+  const sessions: MonitorSpendLine[] = [];
+  const add = (session: Omit<MonitorSpendLine, 'usd' | 'steps'>, ...parts: readonly Responses[]): void => {
+    const steps = new Map<number, number>();
+    for (const { at, usd } of parts) {
+      at.forEach((t, index) => {
+        const step = Math.floor(t / stepMs) * stepMs;
+        if (t >= since && t <= until) steps.set(step, (steps.get(step) ?? 0) + usd[index]!);
+      });
+    }
+    if (steps.size === 0) return;
+    sessions.push({
+      ...session,
+      usd: [...steps.values()].reduce((sum, usd) => sum + usd, 0),
+      steps: [...steps].sort(([a], [b]) => a - b).map(([at, usd]) => ({ at, usd })),
+    });
+  };
+  const past = (seed: string, stretches: readonly Stretch[]): Responses[] =>
+    stretches.map((stretch, index) => spread(`${seed}:${index}`, originMs, stretch));
+  for (const { def, row, responses } of entries) {
+    if (def.cover === 'none' || def.peer) continue;
+    const earlier = def.earlier ?? [];
+    const own = def.spent - earlier.reduce((sum, [, , usd]) => sum + usd, 0);
+    const stretches: Stretch[] = own > 0 ? [...earlier, [def.born / HOUR, (def.born - LEAD_MS) / HOUR, own]] : [];
+    const session = { key: `record:${def.id}`, id: def.id, provider: row.provider!.label, project: row.project };
+    add({ ...session, coverage: def.cover }, ...past(def.id, stretches), responses);
+  }
+  for (const [title, project, mark, ...stretches] of CLOSED) {
+    add(
+      {
+        key: `record:${title}`,
+        title,
+        provider: providerOf(mark).label,
+        project: { name: project, seq: PROJECT_SEQ[project] ?? 9 },
+        coverage: 'complete',
+      },
+      ...past(title, stretches),
+    );
+  }
+  return { ...window, sessions };
 }

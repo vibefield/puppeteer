@@ -1,14 +1,28 @@
 import { createElement, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { AgentView, ModelChanges, MonitorModel, MonitorTheme, StageGeometry } from '@vibefield/puppeteer-view-sdk';
-import { MonitorViewHost, type MonitorReplicaLike, type ViewSlotCommands } from '@vibefield/puppeteer-view-sdk/host';
+import type {
+  AgentView,
+  ModelChanges,
+  MonitorCapabilities,
+  MonitorModel,
+  MonitorSpendSpan,
+  MonitorTheme,
+  StageGeometry,
+} from '@vibefield/puppeteer-view-sdk';
+import {
+  lendSpend,
+  MonitorViewHost,
+  type MonitorReplicaLike,
+  type ViewSlotCommands,
+} from '@vibefield/puppeteer-view-sdk/host';
+import { projectColour, spendSince, spendWindow } from '@vibefield/puppeteer-view-sdk/toolkit';
 import { mountViewLab } from '../../../lab/lab-stage.js';
 import { useMonitorPalette } from '../../../monitor/palette.js';
 import { monitorParameterDefaults } from '../../../monitor/parameters.js';
 import { spendMonitorView } from '../index.js';
-import { SPEND_WINDOW_MS } from '../spend-scale.js';
+import { SPAN_WORDS } from '../spend-words.js';
 import { geometryFor } from '../SpendView.js';
-import { spendAfternoon, spendRows } from './spend-fixtures.js';
+import { recordedRows, spendAfternoon, spendRecord, spendRows } from './spend-fixtures.js';
 
 // The spend lab: the shipping view over a live afternoon's last ten minutes —
 // each line what its agent spent in them, from $0; the list each run's total —
@@ -17,7 +31,9 @@ import { spendAfternoon, spendRows } from './spend-fixtures.js';
 // dock, SV-D19). The rows are folded again every second, as the backend folds
 // them whenever a reading moves and at every step boundary, so the window
 // follows now. What is drawn here is what Godview draws; a design change is
-// reviewed here as pixels.
+// reviewed here as pixels. The last two stages are a host that lends its record
+// (capability `spend`), so the longer windows are offered there: `?span=7d`
+// presses one, as a person would.
 //
 // `?theme=dark` opens dark; `?only=<id>` shows one stage; `?chrome=<px>` insets the view past a usage column;
 // `?weight=<px>&wash=<x>` sets the view's two tunables, as Godview's panel does; `?still=1` hands the view the
@@ -37,6 +53,8 @@ interface Stage {
   crowd?: boolean;
   /** A moment set this long before the lab opened, by a press on empty chart there. */
   momentAgo?: number;
+  /** The host keeps a record and lends it. */
+  record?: boolean;
 }
 
 const STAGES: readonly Stage[] = [
@@ -76,6 +94,23 @@ const STAGES: readonly Stage[] = [
     width: 1180,
     height: 520,
     crowd: true,
+  },
+  {
+    id: 'record',
+    title: 'Any window',
+    note: 'The host lends its record: ten minutes, an hour, today, a week. The faint lines are sessions no row holds; over the longer windows the list names them too.',
+    width: 1180,
+    height: 640,
+    record: true,
+  },
+  {
+    id: 'record-narrow',
+    title: 'Any window, narrow',
+    note: '400 × 260, a moment set: the Now pill stands under the choice of window.',
+    width: 400,
+    height: 260,
+    record: true,
+    momentAgo: 4 * MIN,
   },
 ];
 
@@ -143,7 +178,8 @@ function pressChart(frame: HTMLElement, chrome: number, t: number, nowMs: number
   const g = geometryFor(frame.clientWidth - chrome, frame.clientHeight);
   const box = frame.getBoundingClientRect();
   const left = box.left + frame.clientLeft + chrome;
-  const x = left + g.x0 + ((t - (nowMs - SPEND_WINDOW_MS)) / SPEND_WINDOW_MS) * (g.x1 - g.x0);
+  const since = spendSince('10m', nowMs);
+  const x = left + g.x0 + ((t - since) / (nowMs - since)) * (g.x1 - g.x0);
   const y = box.top + frame.clientTop + g.y0 + 2;
   const target = frame.ownerDocument.elementFromPoint(x, y);
   if (!target) return;
@@ -165,7 +201,8 @@ function StageView({
   scheme: 'light' | 'dark';
   still: boolean;
 }): ReactElement {
-  const chrome = Number(new URLSearchParams(location.search).get('chrome') ?? 0) || 0;
+  const params = new URLSearchParams(location.search);
+  const chrome = Number(params.get('chrome') ?? 0) || 0;
   const parameters = useMemo(tunables, []);
   const rootRef = useRef<HTMLDivElement>(null);
   const palette = useMonitorPalette(rootRef);
@@ -176,8 +213,31 @@ function StageView({
   const replica = useMemo(() => afternoonReplica(), [afternoon]);
   // Folded again every second: the rows a host hands over then.
   useEffect(() => {
-    replica.publish(spendRows(afternoon, nowMs));
-  }, [replica, afternoon, nowMs]);
+    const rows = spendRows(afternoon, nowMs);
+    replica.publish(stage.record ? recordedRows(rows) : rows);
+  }, [replica, afternoon, nowMs, stage.record]);
+  // The record, read over the window the view asks for and again every ten seconds.
+  const [span, setSpan] = useState<MonitorSpendSpan>('10m');
+  const readAt = Math.floor(nowMs / 10_000) * 10_000;
+  const capabilities = useMemo<MonitorCapabilities>(() => {
+    if (!stage.record) return {};
+    const colourFor = (seq: number | undefined): string =>
+      seq === undefined ? palette.neutral : projectColour(seq, palette.tint);
+    return {
+      spend: lendSpend(spendRecord(afternoon, spendWindow(span, Math.max(originMs, readAt))), { span, colourFor }),
+    };
+  }, [stage.record, afternoon, span, originMs, readAt, palette]);
+  useEffect(() => {
+    const words = SPAN_WORDS[params.get('span') as MonitorSpendSpan]?.choice;
+    if (words === undefined) return;
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const buttons = rootRef.current!.querySelectorAll<HTMLButtonElement>('[aria-label="How far back"] button');
+        [...buttons].find((button) => button.textContent === words)?.click();
+      }),
+    );
+    return () => cancelAnimationFrame(id);
+  }, []);
   const [selected, setSelected] = useState<string>();
   const commands = useMemo<ViewSlotCommands>(() => ({ select: setSelected, create: () => undefined }), []);
   const [reduced, setReduced] = useState(() => matchMedia(REDUCED_MOTION).matches);
@@ -225,7 +285,9 @@ function StageView({
         stage: geometry,
         theme,
         parameters,
+        capabilities,
         commands,
+        onReport: (report) => setSpan(report.spendSpan ?? '10m'),
       }),
     ),
     createElement(

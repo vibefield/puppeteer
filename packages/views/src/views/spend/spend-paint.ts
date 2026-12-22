@@ -73,6 +73,21 @@ export interface SceneLine {
   readonly colour: Rgba;
   /** What it spent across the window, from $0, in canvas px. */
   readonly points: readonly (readonly [number, number])[];
+  /** No row holds it: fainter, and a square cap where its spend ends. */
+  readonly ended?: boolean | undefined;
+}
+
+/** How far a point is from a line as it is drawn, px: a steep climb is as near from its side as a flat one from above. */
+export function distanceTo({ points }: SceneLine, x: number, y: number): number {
+  let nearest = Infinity;
+  for (let index = 1; index < points.length; index += 1) {
+    const [ax, ay] = points[index - 1]!;
+    const [dx, dy] = [points[index]![0] - ax, points[index]![1] - ay];
+    const along = ((x - ax) * dx + (y - ay) * dy) / Math.max(1e-9, dx * dx + dy * dy);
+    const at = Math.min(1, Math.max(0, along));
+    nearest = Math.min(nearest, Math.hypot(ax + at * dx - x, ay + at * dy - y));
+  }
+  return nearest;
 }
 
 export interface SceneHead {
@@ -163,7 +178,7 @@ export function paintSpend(ctx: CanvasRenderingContext2D, scene: SpendScene, ink
   for (const line of lines) {
     const dim = hot !== null && line.id !== hot;
     const lit = line.id === hot;
-    const alpha = dim ? 0.18 : 1;
+    const alpha = dim ? 0.18 : line.ended && !lit ? 0.6 : 1;
     const width = hot === null ? scene.weight : scene.weight + (lit ? 0.75 : 0.25);
     const future = alpha * (lit && !scene.start ? 0.5 : 0.22);
     if (line.points.length < 2) continue;
@@ -202,6 +217,11 @@ export function paintSpend(ctx: CanvasRenderingContext2D, scene: SpendScene, ink
       stroke(x0 - 4, fadeX, alpha);
       stroke(fadeX, x1 + 8, future);
     } else stroke(x0 - 4, x1 + 8, alpha);
+    if (line.ended) {
+      const [x, y] = line.points[line.points.length - 1]!;
+      ctx.fillStyle = css(line.colour, fadeX !== null && x > fadeX ? future : alpha);
+      ctx.fillRect(x - 1, y - 4, 2, 8);
+    }
   }
 
   paintHeads(ctx, scene, inks);

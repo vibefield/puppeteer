@@ -16,7 +16,7 @@ import type {
   MonitorWait,
 } from '@vibefield/puppeteer-view-sdk/model';
 import { classifyTerminalStatus } from '../terminal-status.js';
-import type { MonitorHostProfileSet, MonitorHostRun, MonitorHostTerminal } from './ports.js';
+import type { MonitorHostProfileSet, MonitorHostRun, MonitorHostTerminal, MonitorRecordedUsage } from './ports.js';
 
 // The pure derivations: one host record and one runtime state in, one row's
 // field out. Every rule here is read from the two shipping seams (VibeField's
@@ -230,6 +230,17 @@ export function agentTokens(state: AgentMonitorState | undefined, carried?: numb
   };
 }
 
+/** What the session's record says, as the row's figures. With no price in it the row has no cost, never $0. */
+function recordedFigures({ usd, tokens, ...rest }: MonitorRecordedUsage): {
+  cost?: MonitorCost | undefined;
+  tokens?: MonitorTokens | undefined;
+} {
+  return {
+    ...(usd === undefined ? {} : { cost: { usd, ...rest, recorded: true } }),
+    ...(tokens === undefined ? {} : { tokens: { total: tokens } }),
+  };
+}
+
 /**
  * Evidence recency, presentation metadata only, and only while the run should be talking: a working or blocked row
  * with no root tool call open. An idle row sends nothing because it has nothing to say, and a tool may run silent for
@@ -255,6 +266,7 @@ export interface DeriveAgentRowInput {
   seq: number | undefined;
   profileSet: string;
   stale: boolean;
+  /** The run's own count, for a host with no `recorded` figure. */
   cost: MonitorCost | undefined;
   unread: boolean;
   replyMaxLength: number;
@@ -271,7 +283,11 @@ export function deriveAgentRow(input: DeriveAgentRowInput): MonitorAgentRow {
   const usedPercent = state?.context?.usedPercent;
   const wait = agentWait(state, statusSince, input.replyMaxLength);
   const reply = agentReply(state, input.replyMaxLength);
-  const tokens = agentTokens(state, host.carried?.tokens);
+  // The session's record, whole, or the run's own count: one is never added to the other.
+  const { cost, tokens } =
+    host.recorded === undefined
+      ? { cost: input.cost, tokens: agentTokens(state, host.carried?.tokens) }
+      : recordedFigures(host.recorded);
   const attachable = host.terminalSessionId !== undefined;
   return {
     id: input.id,
@@ -299,7 +315,7 @@ export function deriveAgentRow(input: DeriveAgentRowInput): MonitorAgentRow {
     ...(typeof usedPercent === 'number' && Number.isFinite(usedPercent) ? { context: { usedPercent } } : {}),
     ...(wait === undefined ? {} : { wait }),
     ...(reply === undefined ? {} : { reply }),
-    ...(input.cost === undefined ? {} : { cost: input.cost }),
+    ...(cost === undefined ? {} : { cost }),
     ...(tokens === undefined ? {} : { tokens }),
     ...(host.stop === undefined ? {} : { stop: host.stop }),
     ...(state?.turnsEnded === undefined ? {} : { turnsEnded: state.turnsEnded }),

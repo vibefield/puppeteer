@@ -147,7 +147,7 @@ export const VIEW_ROOT_ATTRIBUTE = 'data-monitor-view-root';
 
 const NO_REPORT: ViewReport = Object.freeze({});
 const NO_CAPABILITIES: MonitorCapabilities = Object.freeze({});
-const REPORT_KEYS = ['renderer', 'physics', 'keysHeld'] as const;
+const REPORT_KEYS = ['renderer', 'physics', 'keysHeld', 'spendSpan'] as const;
 
 interface Mounted {
   readonly view: MonitorView;
