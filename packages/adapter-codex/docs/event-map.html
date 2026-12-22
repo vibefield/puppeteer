@@ -2645,7 +2645,14 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                 <h5>Source section</h5>
                 <p class="muted-p">Official docs § Start a turn</p>
                 <h5>Puppeteer</h5>
-                <p class="hook-usage"><strong>Puppeteer:</strong> Called / handled for agent session lifecycle.</p>
+                <p class="hook-usage">
+                  <strong>Puppeteer:</strong> How a prompt reaches the thread (<code>services/prompt.ts</code>), for the
+                  structured driver and beside a native TUI. It names the thread, the text and a
+                  <code>clientUserMessageId</code> of its own, and is confirmed when a live <code>userMessage</code>
+                  carries that id back. The thread keeps its own settings; beside a TUI it also asks for the reasoning
+                  summary the TUI would (0.174.0). A slash command, a staged draft and a Codex older than 0.144.0 are
+                  still pasted into the TUI. Findings C12 has what becomes of a message a running turn meets.
+                </p>
               </div>
             </article>
             <article class="hook-card use-used" id="cx-m-thread-inject-items">

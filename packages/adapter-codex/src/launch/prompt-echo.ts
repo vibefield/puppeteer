@@ -2,7 +2,8 @@ import type { AdapterEventCandidate, AgentAdapterEventSource, PromptReceipt } fr
 
 /**
  * Confirms a prompt pasted into a managed Codex TUI on the thread's own record of it, as Claude's injector confirms
- * on UserPromptSubmit (adapter-claude `services/prompt.ts`).
+ * on UserPromptSubmit (adapter-claude `services/prompt.ts`). A session pastes only what it cannot hand to the thread
+ * itself (`tui-session.ts`); a slash command records no input of its own, so its receipt ends uncertain.
  *
  * A paste the terminal accepted is not yet a prompt: it can land on a draft the person was typing, behind a picker,
  * or in a composer that never submits it. The observer is on the same thread, and Codex records every submitted

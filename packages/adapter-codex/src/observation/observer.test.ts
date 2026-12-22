@@ -4,6 +4,7 @@ import {
   safeParseAgentEvent,
   type AdapterEventCandidate,
   type AgentEventEnvelope,
+  type PromptReceipt,
 } from '@vibefield/puppeteer-core';
 import {
   createMonitorAccumulatorState,
@@ -30,6 +31,10 @@ type ServerGeneration = 'paginated' | 'gated';
 
 interface ControllableOptions {
   config?: Record<string, unknown>;
+  /** Answer `config/read` with this error instead. */
+  configError?: { code: number; message: string };
+  /** The model provider `thread/resume` names for the thread. */
+  provider?: string;
   /** What `initialize` answers as the server's `userAgent`; null answers none. */
   userAgent?: string | null;
   deferRead?: boolean;
@@ -121,7 +126,10 @@ function controllable(
             resumeFails--;
             refuse(msg.id, -1, 'no rollout found for thread id');
           } else if (storedThread) {
-            reply(msg.id, { thread: { ...storedThread, turns: params.excludeTurns === true ? [] : storedTurns } });
+            reply(msg.id, {
+              thread: { ...storedThread, turns: params.excludeTurns === true ? [] : storedTurns },
+              ...(options.provider === undefined ? {} : { modelProvider: options.provider }),
+            });
           } else {
             reply(msg.id, {});
           }
@@ -152,7 +160,8 @@ function controllable(
           const userAgent = options.userAgent === undefined ? 'puppeteer/0.147.0' : options.userAgent;
           reply(msg.id, userAgent === null ? {} : { userAgent });
         } else if (msg.method === 'config/read') {
-          reply(msg.id, { config: options.config ?? {} });
+          if (options.configError) refuse(msg.id, options.configError.code, options.configError.message);
+          else reply(msg.id, { config: options.config ?? {} });
         } else {
           reply(msg.id, {}); // inject_items, …
         }
@@ -2091,5 +2100,117 @@ describe('the turn stop of an observed thread', () => {
     t.fireClose();
     expect(obs.turnStop).toBeUndefined();
     await obs.dispose();
+  });
+});
+
+describe('the words handed to an observed thread', () => {
+  const openai = { thread: { id: 'th-1', cwd: '/repo', status: { type: 'idle' }, turns: [] } };
+
+  async function observed(historyResult: unknown = openai, options: ControllableOptions = {}) {
+    const t = controllable(0, historyResult, { userAgent: 'puppeteer/0.179.0 (test)', provider: 'openai', ...options });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+    obs.events.onCandidate(() => undefined);
+    const handed = () =>
+      t.calls().flatMap(({ method, params }) => (method === 'turn/start' ? [params as Record<string, unknown>] : []));
+    const records = (clientId: unknown, threadId = 'th-1', turnId = 'turn-1') =>
+      t.deliver({
+        jsonrpc: '2.0',
+        method: 'item/completed',
+        params: { threadId, turnId, item: { type: 'userMessage', id: 'i1', clientId, content: [] } },
+      });
+    return { t, obs, handed, records };
+  }
+
+  it("goes in a turn of the thread's own settings, confirmed when Codex records it", async () => {
+    const { obs, handed, records } = await observed(openai, { config: { model_reasoning_summary: 'concise' } });
+    const receipt = obs.prompt!.submit({ text: 'Are you there?' });
+    await vi.waitFor(() => expect(handed()).toHaveLength(1));
+    expect(handed()[0]).toEqual({
+      threadId: 'th-1',
+      input: [{ type: 'text', text: 'Are you there?' }],
+      clientUserMessageId: expect.any(String),
+    });
+    records(handed()[0]!.clientUserMessageId);
+    await expect(receipt).resolves.toEqual({ status: 'confirmed', turnId: 'turn-1' });
+  });
+
+  it('is confirmed by the thread it went to, though the terminal has moved on, and never by a history', async () => {
+    const { t, obs, handed, records } = await observed();
+    let receipt: PromptReceipt | undefined;
+    void obs.prompt!.submit({ text: 'Are you there?' }).then((settled) => (receipt = settled));
+    await vi.waitFor(() => expect(handed()).toHaveLength(1));
+    const clientId = handed()[0]!.clientUserMessageId;
+    // The fork the terminal goes to carries the message in its past.
+    openai.thread.turns.push({ id: 'old', status: 'completed', items: [{ type: 'userMessage', clientId }] } as never);
+    await obs.followThread({ id: 'th-2' }, 'fork');
+    await vi.waitFor(() => expect(t.calls().filter(({ method }) => method === 'thread/turns/list')).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    openai.thread.turns.length = 0;
+    expect(receipt).toBeUndefined();
+
+    records(clientId, 'th-1', 'turn-9');
+    await vi.waitFor(() => expect(receipt).toEqual({ status: 'confirmed', turnId: 'turn-9' }));
+  });
+
+  it.each([
+    ['nobody chose one', {}, { summary: 'auto' }],
+    ['the person turned it off', { config: { model_reasoning_summary: 'none' } }, {}],
+    ["the provider is not OpenAI's", { provider: 'local' }, {}],
+    ['the terminal is older than that habit', { userAgent: 'puppeteer/0.173.0 (test)' }, {}],
+    ['the configuration cannot be read', { configError: { code: -32603, message: 'broken' } }, {}],
+  ] as const)(
+    'asks for the reasoning summary the terminal would: %s',
+    async (_case, options: ControllableOptions, expected) => {
+      const { t, obs, handed } = await observed(openai, options);
+      void obs.prompt!.submit({ text: 'Are you there?' });
+      await vi.waitFor(() => expect(handed()).toHaveLength(1));
+      const { threadId: _thread, input: _input, clientUserMessageId: _id, ...asked } = handed()[0]!;
+      expect(asked).toEqual(expected);
+      for (const { method, params } of t.calls())
+        if (method === 'config/read') expect(params).toEqual({ includeLayers: false, cwd: '/repo' });
+      await obs.dispose();
+    },
+  );
+
+  it('settles what still waits when the connection closes or the observer is disposed', async () => {
+    for (const [end, words] of [
+      ['close', 'transport closed'],
+      ['dispose', 'session disposed'],
+    ] as const) {
+      const { t, obs, handed } = await observed();
+      const receipt = obs.prompt!.submit({ text: 'Are you there?' });
+      await vi.waitFor(() => expect(handed()).toHaveLength(1));
+      if (end === 'close') t.fireClose();
+      else await obs.dispose();
+      await expect(receipt).resolves.toMatchObject({ status: 'uncertain', reason: expect.stringContaining(words) });
+    }
+  });
+
+  it.each(['puppeteer/0.143.0 (test)', 'puppeteer', null])(
+    'is not offered on a Codex whose terminal would not draw them safely, or that names no version (%s)',
+    async (userAgent) => {
+      const { obs } = await observed(openai, { userAgent });
+      expect(obs.prompt).toBeUndefined();
+    },
+  );
+
+  it('is offered from 0.144.0, once a thread is attached, and until the connection closes', async () => {
+    const t = controllable(0, openai, { userAgent: 'puppeteer/0.144.0 (test)' });
+    const obs = await createCodexObserver({ transport: t.transport });
+    expect(obs.prompt).toBeUndefined();
+    await obs.attachThread('th-1');
+    expect(obs.prompt).toBeDefined();
+    t.fireClose();
+    expect(obs.prompt).toBeUndefined();
+  });
+
+  it('is not offered while the terminal is between two threads', async () => {
+    const t = controllable(0, openai, { userAgent: 'puppeteer/0.179.0 (test)' });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+    expect(obs.prompt).toBeDefined();
+    const moved = obs.followThread({ id: 'th-2' }, 'new');
+    expect(obs.prompt).toBeUndefined();
+    await moved;
+    expect(obs.prompt).toBeDefined();
   });
 });

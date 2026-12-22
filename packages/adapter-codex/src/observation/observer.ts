@@ -44,6 +44,7 @@ import {
   type AgentEvent,
   type AgentEventSource,
   type AgentModelIdentity,
+  type AgentPromptService,
   type AgentTurnStopService,
   type ObservationLevel,
 } from '@vibefield/puppeteer-core';
@@ -52,6 +53,7 @@ import { AppServerClient, type Transport } from '../transport/app-server-client.
 import { CodexModelProviderRefusedError } from '../transport/model-provider-error.js';
 import { codexServerAtLeast } from '../transport/server-version.js';
 import { CodexApprovalService } from '../services/approvals.js';
+import { CODEX_HAND_OVER_SINCE, CodexPromptService } from '../services/prompt.js';
 import { CODEX_TURN_STOP_SINCE, CodexTurnStopService } from '../services/turn-stop.js';
 import type { CodexApprovalDecision, CodexApprovalRequest } from '../driver.js';
 import { CodexNotificationNormalizer } from '../normalization/pipeline.js';
@@ -61,6 +63,9 @@ import { CodexThreadHistory, turnsOf } from './thread-history.js';
 import { CodexMonitorEvidence, type CodexConfiguredIntent } from '../normalization/monitor.js';
 
 const CLIENT_INFO = { name: 'puppeteer-observer', version: PUPPETEER_VERSION } as const;
+
+/** The first 0.x release whose TUI asks for a reasoning summary with the turns it starts. */
+const CODEX_TUI_SUMMARY_SINCE = 174;
 
 /** Empty inject materializes a rollout without a model turn (probe 3). */
 const MATERIALIZE_ITEMS = [{ type: 'text', text: '' }] as const;
@@ -73,12 +78,12 @@ export interface CreateCodexObserverOptions {
   transport: Transport;
   /**
    * Decide approval requests beside the person. Without it, this connection
-   * answers none of the requests a person answers: every turn on the observed
-   * thread is another client's (the TUI's), Codex sends that client the same
-   * request, and its TUI asks the person (see `services/approvals.ts`). The
-   * wait is published as a pending permission until Codex resolves it. With
-   * it, the first answer wins, the host's or the person's in the TUI; a host
-   * decision that loses is dropped and its request's `signal` aborts.
+   * answers none of the requests a person answers: Codex sends a turn's requests
+   * to every client on its thread, whichever of them started the turn, and the
+   * TUI asks the person (see `services/approvals.ts`). The wait is published as
+   * a pending permission until Codex resolves it. With it, the first answer
+   * wins, the host's or the person's in the TUI; a host decision that loses is
+   * dropped and its request's `signal` aborts.
    */
   onApproval?: ((req: CodexApprovalRequest) => CodexApprovalDecision | Promise<CodexApprovalDecision>) | undefined;
   /** Choose which thread to attach to when several appear. Default: the first. */
@@ -188,6 +193,11 @@ export interface CodexObserver {
    * than the check the stop relies on.
    */
   readonly turnStop: AgentTurnStopService | undefined;
+  /**
+   * Hands a prompt to the observed thread itself (`services/prompt.ts`), and never to the TUI's composer. Undefined
+   * while {@link turnStop} is for want of a thread or a connection, and on a Codex older than `CODEX_HAND_OVER_SINCE`.
+   */
+  readonly prompt: AgentPromptService | undefined;
   dispose(): Promise<void>;
 }
 
@@ -269,6 +279,17 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     threadId: () => sessionId,
     isDisposed: () => disposed,
   });
+  let takesPrompts = false;
+  let asksForSummary = false;
+  /** Where the observed thread runs, and on whose models, as its last answer said. */
+  let threadCwd: string | undefined;
+  let threadProvider: string | undefined;
+  const prompts = new CodexPromptService({
+    request: (method, params) => client.request(method, params),
+    runtimeSessionId: () => sessionId ?? '',
+    isDisposed: () => disposed,
+    turnSettings: typedTurnSettings,
+  });
   const events = new CodexEventSource({
     sessionId: () => sessionId ?? '',
     turnId: () => currentTurnId,
@@ -279,6 +300,20 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   let historyReplayed = false;
   let pendingHistoryReplay: (() => void) | undefined;
   let pendingRailClosure: (() => void) | undefined;
+
+  /**
+   * What the TUI asks for with every turn a person types and the thread itself does not keep: a reasoning summary, when
+   * the configuration chooses none, on OpenAI's own models. The models' default is no summary, so a thread that never
+   * had a typed turn would show the person nothing of what Codex thinks.
+   */
+  async function typedTurnSettings(): Promise<Record<string, unknown>> {
+    if (!asksForSummary || threadProvider !== 'openai') return {};
+    const read = await client
+      .request('config/read', { includeLayers: false, ...(threadCwd ? { cwd: threadCwd } : {}) })
+      .catch(() => undefined);
+    const config = rec(rec(read)?.config);
+    return config && (config.model_reasoning_summary ?? null) === null ? { summary: 'auto' } : {};
+  }
 
   function flushHistoryReplay(): void {
     if (!hasEventSubscriber || !pendingHistoryReplay) return;
@@ -302,9 +337,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     events.publish(event, source, nativeEvent, 'authoritative', replay);
   }
 
-  // This connection never starts a turn, so a request it is sent is one Codex
-  // also sent the client that started the turn: in a managed session the TUI,
-  // which asks the person.
+  // Codex sends a turn's requests to every client on its thread, one this
+  // connection started too, so in a managed session the TUI asks the person.
   const approvals = new CodexApprovalService({
     decide: opts.onApproval,
     unhandled: 'defer',
@@ -360,6 +394,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     const currentCwd = str(response?.cwd) ?? str(thread?.cwd) ?? fallbackCwd;
     const modelId = str(response?.model) ?? fallbackModel;
     const provider = str(response?.modelProvider);
+    threadCwd = currentCwd ?? threadCwd;
+    threadProvider = provider ?? threadProvider;
     emitMonitorBatch(
       monitorEvidence.bootstrapResponseBatch(
         { ...response, ...(currentCwd ? { cwd: currentCwd } : {}) },
@@ -618,8 +654,12 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   }
 
   function receive(method: string, params: Record<string, unknown> | undefined): void {
-    // Before anything below holds it back: a stop is for the turn that runs now, wherever the replay has got to.
-    if (params) turnStop.observe(method, params);
+    // Before anything below holds it back: a stop is for the turn that runs now, wherever the replay has got to, and a
+    // prompt is confirmed by the thread it was handed to, wherever the TUI has gone since.
+    if (params) {
+      turnStop.observe(method, params);
+      prompts.observe(method, params);
+    }
     if (!attached) {
       const notificationParams = params ?? {};
       if (attaching) {
@@ -654,6 +694,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
 
   client.onClose(({ code, signal }) => {
     if (disposed) return;
+    prompts.transportClosed();
     // The TUI may still answer, but no resolution can reach this connection any more.
     approvals.settleAll('unknown', { transport: 'closed', code, signal });
     railClosed = true; // let any in-flight attach retry loop exit without ending the host process
@@ -681,6 +722,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     const initialized = await client.request('initialize', { clientInfo: CLIENT_INFO, capabilities: {} });
     client.notify('initialized');
     stopsByTurnId = codexServerAtLeast(initialized, CODEX_TURN_STOP_SINCE);
+    takesPrompts = codexServerAtLeast(initialized, CODEX_HAND_OVER_SINCE);
+    asksForSummary = codexServerAtLeast(initialized, CODEX_TUI_SUMMARY_SINCE);
     const { settled } = await withholdUntilAccepted(
       { briefing: pickAgentBriefing(opts.start ?? opts.resumeOverrides ?? {}), withheld: [] },
       opts.briefingRefusal,
@@ -814,6 +857,9 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     get turnStop() {
       return stopsByTurnId && attached && !railClosed ? turnStop : undefined;
     },
+    get prompt() {
+      return takesPrompts && attached && !railClosed ? prompts : undefined;
+    },
     settingsUpdated(params) {
       if (disposed) return;
       receive('thread/settings/updated', params);
@@ -821,6 +867,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     async dispose() {
       approvals.settleAll('unknown', { lifecycle: 'dispose' });
       disposed = true; // stop the attach retry loop if it is still running
+      prompts.dispose();
       pendingHistoryReplay = undefined;
       pendingRailClosure = undefined;
       queuedLiveNotifications.length = 0;

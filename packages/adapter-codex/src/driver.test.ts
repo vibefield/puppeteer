@@ -481,7 +481,7 @@ describe('createCodexSession', () => {
     const receipt = await session.services.prompt.submit({ text: 'x', confirmationTimeoutMs: 10 });
     expect(receipt).toEqual({
       status: 'uncertain',
-      reason: 'turn/start succeeded but no matching clientUserMessageId arrived within 10ms',
+      reason: expect.stringContaining('has not recorded it within 10ms'),
     });
     await session.dispose();
   });

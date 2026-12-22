@@ -1337,3 +1337,43 @@ A parent whose own turn has ended while a sub-agent works has no turn to interru
 - A `/review` starts under one turn id and ends under another: `turn/started` names the reviewer's turn, and its
   `rootTurnId` is the review's own, which its items and its `turn/completed` carry. The interrupt takes the reviewer's.
 - A sub-agent's end is a `subAgentActivity` item of kind `completed` on the parent's thread (since at least 0.173.0).
+
+# C12 — A message handed to a TUI's thread at 0.179.0, 2026-12-21
+
+What `turn/start` from a second connection does on a thread a native TUI has open, for the adapter's prompts. Measured as
+C11 was, with the installed 0.179.0 program, and again on 0.173.0. "Source" is the tagged public source.
+
+## What becomes of it
+
+The answer names the turn that takes the message, within 25 ms, and does not say whether the message began that turn or
+joined it. The message is the thread's when a `userMessage` item with its `clientId` completes.
+
+| The thread was | Afterwards |
+|---|---|
+| idle | a turn of its own; recorded about 20 ms after it was sent |
+| in a model reply | taken by the running turn, recorded when that reply ends (9 s later in one run) |
+| in a command | taken by the running turn, recorded at once |
+| at an open approval | the question stays open; recorded once the person has answered it |
+| in either, and the turn is stopped first | **dropped**: never recorded, and the model is never told, not in the next turn either |
+| in a `/review` or a compaction | refused with -32603, `ActiveTurnNotSteerable`; nothing is kept |
+
+- The refusal is in the answer since 0.148.0. 0.146.0 answers first and refuses with an `error` notification (source).
+- Text over 1048576 characters is refused with -32602. An empty text starts a turn.
+
+## Beside a typed message
+
+- The TUI draws the message and its answer. A half-written line in the composer stays there and is not sent.
+- The turn's approvals reach every client on the thread, so the TUI asks the person and takes the answer.
+- The request to the model and the rollout's lines are the same but for the message's client id. A typed turn also says
+  `turnTrigger: "user"` and sets the thread's settings once more.
+- The TUI tells the thread at once when a person changes the model, effort, plan mode, approval policy or sandbox
+  (`thread/settings/update`, since 0.133.0 by source), so a turn that names none of them runs as the person chose.
+- Two settings are the TUI's own and reach the thread only with a typed turn:
+  - The reasoning summary. When the configuration chooses none, the TUI asks for `auto` on OpenAI's models (since 0.174.0
+    by source), while the models' own default is none.
+  - The speed. When nobody chose one, the TUI asks for the model's `defaultServiceTier`, which is `priority` for
+    `gpt-6-sol` and `gpt-6-luna`, and the core does not apply it by itself.
+- The text is words alone: `/compact` and `!ls` run nothing. `$skill` loads the skill. The path of a picture stays a path,
+  where the composer attaches a pasted one that stands alone.
+- The record keeps the text exactly, control characters too. The TUI takes those out as it draws since 0.144.0; 0.143.0
+  does not (source).

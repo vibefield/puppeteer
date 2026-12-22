@@ -15,10 +15,12 @@
  * `codex --remote` only creates a thread on the first prompt, which left the
  * panel stuck on preparing until the user typed.
  *
- * Injection is still bracketed-paste into the native TUI. A paste is
- * `confirmed` only on the thread's own record of the pasted text, and
- * `uncertain` without it (`prompt-echo.ts`), as the structured driver
- * confirms only on its echoed client id.
+ * A prompt is handed to the thread by `turn/start`, as the structured driver
+ * does (`services/prompt.ts`): the TUI draws it, and what the person has
+ * written in the composer stays there, unsent. Only what the TUI alone can take
+ * is still pasted into it, and confirmed on the thread's own record of the text
+ * (`prompt-echo.ts`): a slash command, a draft left staged, and any prompt while
+ * no thread is attached or on a Codex too old for the other way.
  *
  * The thread's model and effort are changed on the app-server, never typed: a
  * third connection, opted into the experimental API, asks for the change and
@@ -118,6 +120,9 @@ export interface CreateCodexTuiSessionOptions extends AgentTuiSessionOptions, Ag
    */
   prompt?: string | undefined;
 }
+
+/** A message Codex's TUI reads as one of its commands. The app-server would take `/compact` for words to the model. */
+const SLASH_COMMAND = /^\/[a-z][a-z0-9-]*(\s|$)/u;
 
 /** The TUI's requests that name the thread it goes to, and the move each is. */
 const THREAD_MOVES: ReadonlyMap<string, CodexThreadMove> = new Map<string, CodexThreadMove>([
@@ -417,6 +422,8 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
           prompt: {
             async submit(submission: PromptSubmission): Promise<PromptReceipt> {
               const submitted = submission.mode !== 'paste-only';
+              const thread = submitted && !SLASH_COMMAND.test(submission.text) ? observer.prompt : undefined;
+              if (thread) return thread.submit(submission);
               // Listening first: the thread can record the input before the paste call returns.
               const echo = submitted ? echoes.expect(submission.text) : undefined;
               let result: TerminalAutomationResult;

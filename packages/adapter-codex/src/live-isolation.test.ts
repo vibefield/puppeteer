@@ -253,6 +253,7 @@ describe('the opt-in live tests', () => {
       'model-switch.live.test.ts',
       'native-tui.live.test.ts',
       'observation/observer.live.test.ts',
+      'prompt.live.test.ts',
       'services/account-usage.live.test.ts',
       'session-title.live.test.ts',
       'transport/ws-transport.live.test.ts',

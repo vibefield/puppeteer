@@ -383,6 +383,60 @@ describe('Codex TUI preparation', () => {
     expect(fakes.observerListeners.size).toBe(0);
   });
 
+  describe('words for a thread that takes them itself', () => {
+    const receipt = { status: 'confirmed', turnId: 'turn-1' } as const;
+
+    async function adopted(prompt: { submit: ReturnType<typeof vi.fn> } | undefined) {
+      const observer = (await fakes.createObserver()) as Record<string, unknown>;
+      fakes.createObserver.mockResolvedValue({ ...observer, prompt });
+      const terminalHost = host();
+      const session = await (await prepareCodexTuiSession({ cwd: '/work', host: terminalHost })).adopt('pane');
+      return { session, typed: vi.mocked(terminalHost.automateTerminal) };
+    }
+
+    it.each([
+      'Are you there?',
+      '!rm -rf build',
+      '/Users/me/notes.md is out of date',
+      '/tmp/notes.md',
+      ' /compact',
+      '/Compact',
+      'run /compact next',
+      'two\n/compact',
+    ])('hands %j to the thread and types nothing', async (text) => {
+      const prompt = { submit: vi.fn(async () => receipt) };
+      const { session, typed } = await adopted(prompt);
+      await expect(session.services.prompt.submit({ text, confirmationTimeoutMs: 7 })).resolves.toEqual(receipt);
+      expect(prompt.submit).toHaveBeenCalledExactlyOnceWith({ text, confirmationTimeoutMs: 7 });
+      expect(typed).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { text: '/compact' },
+      { text: '/review the last change' },
+      { text: '/side one\ntwo' },
+      { text: '/plan-mode' },
+      // Staged in the composer for the person to finish, which only the terminal can do.
+      { text: 'half a thought', mode: 'paste-only' as const },
+    ])('types what only the terminal can take (%j)', async (submission) => {
+      const prompt = { submit: vi.fn(async () => receipt) };
+      const { session, typed } = await adopted(prompt);
+      await session.services.prompt.submit({ ...submission, confirmationTimeoutMs: 5 });
+      expect(prompt.submit).not.toHaveBeenCalled();
+      expect(typed).toHaveBeenCalledExactlyOnceWith('pane', {
+        kind: 'paste',
+        text: submission.text,
+        submit: submission.mode === undefined,
+      });
+    });
+
+    it('types while there is no thread that takes them', async () => {
+      const { session, typed } = await adopted(undefined);
+      await session.services.prompt.submit({ text: 'Are you there?', confirmationTimeoutMs: 5 });
+      expect(typed).toHaveBeenCalledOnce();
+    });
+  });
+
   it('settles a prompt still waiting for its record as uncertain when the session is disposed', async () => {
     const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });
     const session = await prepared.adopt('pane');
