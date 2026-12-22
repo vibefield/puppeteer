@@ -773,6 +773,7 @@ describe('createGrokSessionObserver', () => {
         ['P1', 'bootstrap', 'imposter: ok', false],
         ['P2', 'live', 'imposter: ok', false],
       ]);
+      expect(observer.directory()).toBe(dirname(path));
     } finally {
       observer.stop();
     }

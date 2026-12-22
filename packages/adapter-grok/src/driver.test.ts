@@ -90,6 +90,7 @@ function fakeObserver() {
     wake: () => undefined,
     sandboxProfile: () => undefined,
     loggedTokens: () => undefined,
+    directory: () => '/nowhere',
     stop: () => {
       stopped = true;
     },

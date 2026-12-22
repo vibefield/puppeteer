@@ -66,6 +66,8 @@ export interface GrokSessionObserver {
   sandboxProfile(): string | undefined;
   /** What the session's window holds, by the last record of its log that says so. */
   loggedTokens(): number | undefined;
+  /** Where Grok keeps the session's files. */
+  directory(): string;
   stop(): void;
 }
 

@@ -107,7 +107,10 @@ describe('openGrokControl', () => {
       systemPromptTokens: 1_804,
       toolDefinitionsTokens: 10_145,
       messageTokens: 53_788,
+      usageCategories: [{ label: 'AGENTS.md', tokens: 900, detail: '1 file' }],
     };
+    const file = { file_path: '/work/repo/AGENTS.md', source: 'project' };
+    await writeFile(join(directory, 'prompt_context.json'), JSON.stringify({ agents_md_files: [file] }));
     const { opened, binding } = await control(
       { '_x.ai/session/info': { result: { result: { sessionId: 'grok-session', context } } } },
       createGrokSessionObserver(path, { pollIntervalMs: 60_000 }),
@@ -115,9 +118,15 @@ describe('openGrokControl', () => {
 
     await expect(binding.services.context?.read()).resolves.toMatchObject({
       status: 'read',
-      reading: { usedTokens: 74_495, windowTokens: 256_000 },
+      reading: {
+        usedTokens: 74_495,
+        windowTokens: 256_000,
+        parts: expect.arrayContaining([
+          { id: 'instructions', tokens: 900, entries: [{ kind: 'file', name: file.file_path, scope: 'project' }] },
+        ]),
+      },
     });
-    expect((await heardBy(opened.agent!)).heard.at(-1)).toEqual({
+    expect((await heardBy(opened.agent!)).heard).toContainEqual({
       method: '_x.ai/session/info',
       params: { sessionId: 'grok-session' },
     });

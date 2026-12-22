@@ -151,6 +151,7 @@ function stubObserver() {
     wake: () => undefined,
     sandboxProfile: () => undefined,
     loggedTokens: () => undefined,
+    directory: () => '/nowhere',
     stop: () => undefined,
   };
   return { observer, emit: (event: GrokObservedEvent) => listeners.forEach((listener) => listener(event)) };

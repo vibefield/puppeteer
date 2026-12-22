@@ -508,6 +508,7 @@ export function createGrokSessionObserver(
     poll,
     sandboxProfile: () => sandboxProfile,
     loggedTokens: () => loggedTokens,
+    directory: () => currentSessionDirectory,
     wake() {
       if (stopped) return;
       lastActivityAt = Date.now();

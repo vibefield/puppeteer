@@ -9,6 +9,7 @@ import type {
 import { z } from 'zod';
 import type { GrokSessionObserver } from '../normalization/types.js';
 import { askGrok } from '../transport/control-request.js';
+import { readGrokContextNames, type GrokContextNames } from './context-names.js';
 
 /**
  * What a running Grok session's window holds, over the ACP connection its control already holds. `session/info` is what
@@ -65,7 +66,7 @@ function divided(id: AgentContextPartId, sections: Record<string, number>): Agen
  * Grok's division as the five parts. Its list stands inside `messageTokens`, and the definitions of its tools in none
  * of its figures but the total, so both come out before the conversation takes what is left.
  */
-function fold(window: GrokWindow): AgentContextReading {
+function fold(window: GrokWindow, names: GrokContextNames): AgentContextReading {
   const { used, total, toolDefinitionsTokens, systemPromptTokens, autoCompactThresholdPercent: percent } = window;
   const listed = (label: string) => window.usageCategories.find((row) => row.label === label);
   const rows = {
@@ -78,11 +79,17 @@ function fold(window: GrokWindow): AgentContextReading {
   // Estimates that pass the model's own count together are all made to fit it.
   const scale = Math.min(1, used / (toolDefinitionsTokens + systemPromptTokens + listedTokens));
   const fit = (tokens: number) => Math.floor(tokens * scale);
-  const counted = (id: 'mcp' | 'skills' | 'instructions'): AgentContextPart => {
+  const named = (id: keyof GrokContextNames): AgentContextPart => {
     const row = rows[id];
-    if (!row) return { id, entries: [] };
-    const count = /^\d+/.exec(row.detail ?? '');
-    return { id, tokens: fit(row.tokens), ...(count ? { count: Number(count[0]) } : {}), entries: [] };
+    // What Grok does not list is not in the window. A server is named all the same: it says why it lends nothing.
+    const entries = row || id === 'mcp' ? names[id] : [];
+    const count = entries.length ? null : /^\d+/.exec(row?.detail ?? '');
+    return {
+      id,
+      ...(row ? { tokens: fit(row.tokens) } : {}),
+      ...(count ? { count: Number(count[0]) } : {}),
+      entries,
+    };
   };
   const parts = [
     divided('system', {
@@ -90,9 +97,9 @@ function fold(window: GrokWindow): AgentContextReading {
       'system-prompt': fit(systemPromptTokens),
       workflows: fit(rows.workflows?.tokens ?? 0),
     }),
-    counted('mcp'),
-    counted('skills'),
-    counted('instructions'),
+    named('mcp'),
+    named('skills'),
+    named('instructions'),
   ];
   const left = parts.reduce((rest, { tokens }) => rest - (tokens ?? 0), used);
   const messages = Math.min(left, Math.max(0, window.messageTokens - listedTokens));
@@ -107,7 +114,7 @@ function fold(window: GrokWindow): AgentContextReading {
 export function createGrokContext(
   agent: Pick<Required<AcpAgent>, 'extMethod'>,
   sessionId: string,
-  log: Pick<GrokSessionObserver, 'poll' | 'loggedTokens'>,
+  log: Pick<GrokSessionObserver, 'poll' | 'loggedTokens' | 'directory'>,
   answerMs = ANSWER_MS,
 ): AgentContextService {
   return {
@@ -128,7 +135,7 @@ export function createGrokContext(
       if (Math.abs(window.used - logged) > MOST_TOKENS_APART) {
         return unavailable("Grok's figures are not those of the session's own log");
       }
-      return { status: 'read', reading: fold(window) };
+      return { status: 'read', reading: fold(window, await readGrokContextNames(agent, sessionId, log.directory())) };
     },
   };
 }

@@ -1,9 +1,13 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AgentContextReading } from '@vibefield/puppeteer-core';
 import { connectTo, heardBy, standInGrok, type StandInReplies } from '../test-support/stand-in-agent.js';
 import { createGrokContext } from './context.js';
 
 const INFO = '_x.ai/session/info';
+const MCP_LIST = '_x.ai/mcp/list';
 
 const cleanups: (() => unknown)[] = [];
 afterEach(async () => {
@@ -31,11 +35,20 @@ const WINDOW = {
 /** Grok's own methods answer in an envelope (`ExtMethodResult`). */
 const info = (context: object) => ({ result: { result: { sessionId: 'session-1', turns: 4, context } } });
 
-/** The session's log, by the last total it shows. */
-const log = (total: number | undefined) => ({ poll: async () => undefined, loggedTokens: () => total });
+/** The session's log, by the last total it shows, and the folder it is in. */
+const log = (total: number | undefined, folder = '/nowhere') => ({
+  poll: async () => undefined,
+  loggedTokens: () => total,
+  directory: () => folder,
+});
 
-function grok(reply: StandInReplies[string], ownLog = log(WINDOW.used), answerMs?: number) {
-  const standIn = standInGrok({ [INFO]: reply });
+function grok(
+  reply: StandInReplies[string],
+  ownLog = log(WINDOW.used),
+  answerMs?: number,
+  others: StandInReplies = {},
+) {
+  const standIn = standInGrok({ [INFO]: reply, ...others });
   const connection = connectTo(standIn);
   cleanups.push(standIn.remove, () => connection.close());
   return {
@@ -87,7 +100,48 @@ describe('createGrokContext', () => {
         ],
       },
     });
-    expect(await asked()).toEqual([{ method: INFO, params: { sessionId: 'session-1' } }]);
+    expect(await asked()).toEqual([
+      { method: INFO, params: { sessionId: 'session-1' } },
+      { method: MCP_LIST, params: { sessionId: 'session-1' } },
+    ]);
+  });
+
+  it('names what a part holds where Grok says it elsewhere, and gives its number where Grok does not', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'puppeteer-grok-context-'));
+    cleanups.push(() => rmSync(folder, { recursive: true, force: true }));
+    const files = [{ file_path: '/work/repo/AGENTS.md', source: 'project' }];
+    writeFileSync(join(folder, 'prompt_context.json'), JSON.stringify({ agents_md_files: files }));
+    const rows = [
+      { name: 'docs', session: { enabled: true, status: 'ready' } },
+      { name: 'broken', session: { enabled: true, status: 'unavailable' } },
+    ];
+    const others = { [MCP_LIST]: { result: { result: { servers: rows, sessionMcpResolved: true } } } };
+    const partsOf = async (usageCategories: object[]) => {
+      const receipt = await grok(
+        info({ ...WINDOW, usageCategories }),
+        log(WINDOW.used, folder),
+        undefined,
+        others,
+      ).service.read();
+      return receipt.status === 'read' ? receipt.reading.parts.slice(1, 4) : receipt;
+    };
+    const mcp = [
+      { kind: 'server', name: 'docs' },
+      { kind: 'server', name: 'broken', state: 'failed' },
+    ];
+
+    const agentsMd = { label: 'AGENTS.md', tokens: 8_047, detail: '1 file' };
+    await expect(partsOf([...WINDOW.usageCategories, agentsMd])).resolves.toEqual([
+      { id: 'mcp', tokens: 114, entries: mcp },
+      { id: 'skills', tokens: 1_068, count: 3, entries: [] },
+      { id: 'instructions', tokens: 8_047, entries: [{ kind: 'file', name: files[0]!.file_path, scope: 'project' }] },
+    ]);
+    // A window without files names none, whatever is on disk. A server says why it is not in one.
+    await expect(partsOf([])).resolves.toEqual([
+      { id: 'mcp', entries: mcp },
+      { id: 'skills', entries: [] },
+      { id: 'instructions', entries: [] },
+    ]);
   });
 
   it('takes each list out of the messages, and leaves in what it has no part for', async () => {
@@ -146,7 +200,7 @@ describe('createGrokContext', () => {
 
   it('refuses figures far from the last total in the session’s own log, which another copy of it would give', async () => {
     let total = WINDOW.used;
-    const { service } = grok(info(WINDOW), { poll: async () => undefined, loggedTokens: () => total });
+    const { service } = grok(info(WINDOW), { ...log(undefined), loggedTokens: () => total });
     for (const apart of [10_001, -10_001]) {
       total = WINDOW.used + apart;
       await expect(service.read()).resolves.toEqual({
@@ -164,6 +218,7 @@ describe('createGrokContext', () => {
     let total: number | undefined;
     let next: number | undefined;
     const { service } = grok(info(WINDOW), {
+      ...log(undefined),
       poll: async () => {
         total = next;
       },
