@@ -30,6 +30,8 @@ type ServerGeneration = 'paginated' | 'gated';
 
 interface ControllableOptions {
   config?: Record<string, unknown>;
+  /** What `initialize` answers as the server's `userAgent`; null answers none. */
+  userAgent?: string | null;
   deferRead?: boolean;
   deferCatalog?: boolean;
   server?: ServerGeneration;
@@ -147,7 +149,8 @@ function controllable(
             },
           });
         } else if (msg.method === 'initialize') {
-          reply(msg.id, { userAgent: 'puppeteer/0.147.0' });
+          const userAgent = options.userAgent === undefined ? 'puppeteer/0.147.0' : options.userAgent;
+          reply(msg.id, userAgent === null ? {} : { userAgent });
         } else if (msg.method === 'config/read') {
           reply(msg.id, { config: options.config ?? {} });
         } else {
@@ -1967,6 +1970,126 @@ describe('a turn that was already running when its thread was joined', () => {
     const projection = projectAgentEvents(obs);
     expect(turnsOfRun(projection)).toEqual([]);
     projection.dispose();
+    await obs.dispose();
+  });
+});
+
+describe('the turn stop of an observed thread', () => {
+  type Server = ReturnType<typeof controllable>;
+  const boundary = (method: 'turn/started' | 'turn/completed', threadId: string, id: string) => ({
+    jsonrpc: '2.0',
+    method,
+    params: { threadId, turn: { id, items: [], status: method === 'turn/started' ? 'inProgress' : 'completed' } },
+  });
+  /** Every turn Codex was asked to interrupt. */
+  const asked = (t: Server) =>
+    t
+      .calls()
+      .filter((call) => call.method === 'turn/interrupt')
+      .map((call) => call.params);
+  const NONE_RUNS = { accepted: false, reason: 'no turn is running' };
+  /** A thread as Codex answers for it while a turn runs: an earlier one that never ended is listed as running too. */
+  const busy = {
+    thread: {
+      id: 'th-busy',
+      status: { type: 'active', activeFlags: [] },
+      turns: [
+        { id: 't-cut', status: 'inProgress', items: [] },
+        { id: 't-now', status: 'inProgress', items: [] },
+      ],
+    },
+  };
+
+  it('stops the running turn over its own connection, from the moment that turn starts', async () => {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+    expect(obs.turnStop?.stop).toEqual({ kind: 'native' });
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    // Nobody reads the events yet, so the turn waits behind the replay. Its stop does not.
+    t.deliver(boundary('turn/started', 'th-owned', 't1'));
+    await expect(obs.turnStop!.submit()).resolves.toEqual({ accepted: true });
+    expect(asked(t)).toEqual([{ threadId: 'th-owned', turnId: 't1' }]);
+    t.deliver(boundary('turn/completed', 'th-owned', 't1'));
+    t.deliver(boundary('turn/started', 'th-child', 't-child'));
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    expect(asked(t)).toHaveLength(1);
+    await obs.dispose();
+    await expect(Promise.resolve(obs.turnStop?.submit())).resolves.toMatchObject({ accepted: false });
+  });
+
+  it.each(['paginated', 'gated'] as const)(
+    'stops the turn its thread was already running when it was joined (%s)',
+    async (server) => {
+      const t = controllable(0, busy, { server });
+      const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-busy' });
+      await expect(obs.turnStop!.submit()).resolves.toEqual({ accepted: true });
+      expect(asked(t)).toEqual([{ threadId: 'th-busy', turnId: 't-now' }]);
+      await obs.dispose();
+    },
+  );
+
+  it('takes no turn for running that ended while the history was read, or on a thread that is idle', async () => {
+    const t = controllable(0, busy, { deferRead: true });
+    const creating = createCodexObserver({ transport: t.transport, threadId: 'th-busy' });
+    await vi.waitFor(() => expect(t.historyRequested()).toBe(true));
+    t.deliver(boundary('turn/completed', 'th-busy', 't-now'));
+    t.releaseRead();
+    const obs = await creating;
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    await obs.dispose();
+
+    const idle = controllable(0, { thread: { ...busy.thread, status: { type: 'idle' } } });
+    const other = await createCodexObserver({ transport: idle.transport, threadId: 'th-busy' });
+    await expect(other.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    expect([...asked(t), ...asked(idle)]).toEqual([]);
+    await other.dispose();
+  });
+
+  it('takes no turn for running from a history it could not read in full, whose last turn is an old one', async () => {
+    const t = controllable(0, busy, {
+      pageSize: 1,
+      turnsListError: { page: 1, code: -32603, message: 'internal error' },
+      threadReadError: { code: -32603, message: 'internal error' },
+    });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-busy' });
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    expect(asked(t)).toEqual([]);
+    await obs.dispose();
+  });
+
+  it('is the new thread, and never the old one, once the TUI moved', async () => {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+    t.deliver(boundary('turn/started', 'th-1', 't-old'));
+    const moving = obs.followThread({ id: 'th-2' }, 'new');
+    // The new thread is not joined yet: nothing there can be stopped, and the old one is not this session's any more.
+    expect(obs.turnStop).toBeUndefined();
+    await moving;
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    t.deliver(boundary('turn/started', 'th-2', 't-new'));
+    await expect(obs.turnStop!.submit()).resolves.toEqual({ accepted: true });
+    expect(asked(t)).toEqual([{ threadId: 'th-2', turnId: 't-new' }]);
+    await obs.dispose();
+  });
+
+  it.each(['puppeteer/0.125.0 (test)', 'puppeteer', null])(
+    'is not named on a Codex that would stop whatever turn runs, or that gives no version (%s)',
+    async (userAgent) => {
+      const t = controllable(0, {}, { userAgent });
+      const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+      expect(obs.turnStop).toBeUndefined();
+      await obs.dispose();
+    },
+  );
+
+  it('is not named before a thread is attached, nor once the connection closed', async () => {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport });
+    expect(obs.turnStop).toBeUndefined();
+    await obs.attachThread('th-picked');
+    expect(obs.turnStop).toBeDefined();
+    t.fireClose();
+    expect(obs.turnStop).toBeUndefined();
     await obs.dispose();
   });
 });

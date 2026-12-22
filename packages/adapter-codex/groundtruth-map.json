@@ -62,16 +62,17 @@
     "thread/settings/update",
     "thread/start",
     "thread/turns/list",
+    "turn/interrupt",
     "turn/start"
   ],
   "unmapped": {
-    "count": 237,
-    "sha256": "40a43caaf93bd379e047863e9a497d459abb862acf8ffa82e188b292b5964991",
+    "count": 236,
+    "sha256": "f1ae59fa5511354e8ac85fcc26b97ce7c2d2dbc67ea9ccd79cd02fd4db3efad6",
     "policy": "Not consumed by this adapter version. They remain provider-native ground truth and require explicit review when this lock changes."
   },
   "totals": {
     "groundTruth": 293,
     "semantic": 27,
-    "observedOrControlled": 29
+    "observedOrControlled": 30
   }
 }

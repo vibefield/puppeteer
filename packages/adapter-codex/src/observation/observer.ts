@@ -44,12 +44,15 @@ import {
   type AgentEvent,
   type AgentEventSource,
   type AgentModelIdentity,
+  type AgentTurnStopService,
   type ObservationLevel,
 } from '@vibefield/puppeteer-core';
 import type { AdapterMonitorObservationBatch } from '@vibefield/puppeteer-core/monitor-spi';
 import { AppServerClient, type Transport } from '../transport/app-server-client.js';
 import { CodexModelProviderRefusedError } from '../transport/model-provider-error.js';
+import { codexServerAtLeast } from '../transport/server-version.js';
 import { CodexApprovalService } from '../services/approvals.js';
+import { CODEX_TURN_STOP_SINCE, CodexTurnStopService } from '../services/turn-stop.js';
 import type { CodexApprovalDecision, CodexApprovalRequest } from '../driver.js';
 import { CodexNotificationNormalizer } from '../normalization/pipeline.js';
 import { CodexEventSource } from '../services/event-source.js';
@@ -179,6 +182,12 @@ export interface CodexObserver {
    * notification of this connection's own is: after the history, and only for the observed thread.
    */
   settingsUpdated(params: Record<string, unknown>): void;
+  /**
+   * The stop of the observed thread's running turn (`services/turn-stop.ts`). Undefined while no thread is attached
+   * (a picker that has not chosen, a thread the TUI is moving to), once the connection closed, and on a Codex older
+   * than the check the stop relies on.
+   */
+  readonly turnStop: AgentTurnStopService | undefined;
   dispose(): Promise<void>;
 }
 
@@ -254,6 +263,12 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   let railClosed = false;
   let contextWindowObserved = false;
   let observation: ObservationLevel = 'structured';
+  let stopsByTurnId = false;
+  const turnStop = new CodexTurnStopService({
+    request: (method, params) => client.request(method, params),
+    threadId: () => sessionId,
+    isDisposed: () => disposed,
+  });
   const events = new CodexEventSource({
     sessionId: () => sessionId ?? '',
     turnId: () => currentTurnId,
@@ -460,6 +475,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
           threadPath = read.path ?? threadPath;
           // A history that is not whole keeps its oldest turns, so its last one says nothing about now.
           running = incomplete ? undefined : runningTurn(resumed, turns);
+          if (running) turnStop.learn(running.id);
         }
         // A thread this connection just created has no prior turns or usage.
         // Existing and externally discovered threads retain the replay barrier.
@@ -566,6 +582,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     pendingHistoryReplay = undefined;
     queuedLiveNotifications.length = 0;
     currentTurnId = undefined;
+    turnStop.reset();
     contextWindowObserved = false;
     threadPath = undefined;
     // `fresh` stays false: a `/new` thread is resumable only from its first prompt, which is then replayed.
@@ -601,6 +618,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   }
 
   function receive(method: string, params: Record<string, unknown> | undefined): void {
+    // Before anything below holds it back: a stop is for the turn that runs now, wherever the replay has got to.
+    if (params) turnStop.observe(method, params);
     if (!attached) {
       const notificationParams = params ?? {};
       if (attaching) {
@@ -661,6 +680,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   try {
     const initialized = await client.request('initialize', { clientInfo: CLIENT_INFO, capabilities: {} });
     client.notify('initialized');
+    stopsByTurnId = codexServerAtLeast(initialized, CODEX_TURN_STOP_SINCE);
     const { settled } = await withholdUntilAccepted(
       { briefing: pickAgentBriefing(opts.start ?? opts.resumeOverrides ?? {}), withheld: [] },
       opts.briefingRefusal,
@@ -791,6 +811,9 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
         throw error;
       }),
     followThread,
+    get turnStop() {
+      return stopsByTurnId && attached && !railClosed ? turnStop : undefined;
+    },
     settingsUpdated(params) {
       if (disposed) return;
       receive('thread/settings/updated', params);

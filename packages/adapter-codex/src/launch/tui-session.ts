@@ -443,6 +443,9 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
             },
           },
           modelSwitch,
+          get turnStop() {
+            return observer.turnStop;
+          },
         },
         dispose,
       };

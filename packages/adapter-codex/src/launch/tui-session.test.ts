@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdapterEventCandidate, AgentHost } from '@vibefield/puppeteer-core';
+import type { AdapterEventCandidate, AgentHost, AgentTurnStopService } from '@vibefield/puppeteer-core';
 
 const fakes = vi.hoisted(() => {
   const observerListeners = new Set<(candidate: AdapterEventCandidate) => void>();
@@ -265,6 +265,31 @@ describe('Codex TUI preparation', () => {
       prepareCodexTuiSession({ cwd: '/work', host: host(), resumeInvocation: ['resume'], instructions: 'role' }),
     ).rejects.toMatchObject({ code: 'UNSUPPORTED_LAUNCH_FIELD' });
     expect(fakes.spawnServer).not.toHaveBeenCalled();
+  });
+
+  it.each(
+    Object.entries({
+      fresh: {},
+      resumed: { resume: 'thread-old' },
+      typed: { resume: 'thread-old', keepThreadCwd: true, tuiArguments: ['--search'] },
+      picker: { resumeInvocation: ['resume'] },
+    }),
+  )("offers the observer's turn stop while it has one, and types nothing to use it (%s)", async (_path, launch) => {
+    const terminalHost = host();
+    const observer = {
+      ...(await fakes.createObserver()),
+      turnStop: undefined as AgentTurnStopService | undefined,
+    };
+    fakes.createObserver.mockResolvedValue(observer);
+    const prepared = await prepareCodexTuiSession({ cwd: '/work', host: terminalHost, ...launch });
+    const session = await prepared.adopt('existing-pane');
+    // Nothing to stop yet: the picker has not chosen, or this Codex is too old.
+    expect(session.services.turnStop).toBeUndefined();
+    observer.turnStop = { stop: { kind: 'native' }, submit: vi.fn(async () => ({ accepted: true as const })) };
+    expect(session.services.turnStop?.stop).toEqual({ kind: 'native' });
+    await expect(session.services.turnStop!.submit()).resolves.toEqual({ accepted: true });
+    expect(terminalHost.automateTerminal).not.toHaveBeenCalled();
+    await prepared.dispose();
   });
 
   it('owns the thread before launch and adopts one existing terminal idempotently', async () => {

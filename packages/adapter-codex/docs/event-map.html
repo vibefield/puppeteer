@@ -1018,7 +1018,7 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
             ><a class="hook-chip use-used" href="#cx-m-turn-start"><code>turn/start</code></a
             ><a class="hook-chip use-used" href="#cx-m-thread-inject-items"><code>thread/inject_items</code></a
             ><a class="hook-chip use-unused" href="#cx-m-turn-steer"><code>turn/steer</code></a
-            ><a class="hook-chip use-partial" href="#cx-m-turn-interrupt"><code>turn/interrupt</code></a
+            ><a class="hook-chip use-used" href="#cx-m-turn-interrupt"><code>turn/interrupt</code></a
             ><a class="hook-chip use-unused" href="#cx-m-review-start"><code>review/start</code></a
             ><a class="hook-chip use-unused" href="#cx-m-command-exec"><code>command/exec</code></a
             ><a class="hook-chip use-unused" href="#cx-m-command-exec-write"><code>command/exec/write</code></a
@@ -2718,11 +2718,11 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                 <p class="muted-p">Official docs § Steer an active turn</p>
               </div>
             </article>
-            <article class="hook-card use-partial" id="cx-m-turn-interrupt">
+            <article class="hook-card use-used" id="cx-m-turn-interrupt">
               <header class="hook-card-h">
                 <div class="hook-card-title">
                   <a class="hook-anchor" href="#cx-m-turn-interrupt"><code>turn/interrupt</code></a>
-                  <span class="tag t-partial">Partial</span>
+                  <span class="tag t-used">Used</span>
                 </div>
               </header>
               <div class="hook-card-body">
@@ -2738,7 +2738,12 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                 <h5>Source section</h5>
                 <p class="muted-p">Official docs § Interrupt a turn</p>
                 <h5>Puppeteer</h5>
-                <p class="hook-usage"><strong>Puppeteer:</strong> Available on edge paths or partially wired.</p>
+                <p class="hook-usage">
+                  <strong>Puppeteer:</strong> The turn stop (<code>services/turn-stop.ts</code>): sent with the observed
+                  thread and the id of the turn that runs there, once per turn, and never with an id the adapter did not
+                  read. Not offered below 0.126.0, which interrupts whatever turn runs, nor while no thread is attached.
+                  Findings C11 has what the interrupted turn leaves running.
+                </p>
               </div>
             </article>
             <article class="hook-card use-unused" id="cx-m-review-start">

@@ -87,6 +87,8 @@ function scriptedAppServer(opts?: {
   resumeError?: { code: number; message: string; data?: unknown };
   /** Answer `thread/resume` with `excludeTurns` as 0.150.x and 0.147.0 do (experimental gate). */
   gatedHistory?: boolean;
+  /** The version `initialize` answers. */
+  userAgent?: string;
 }): Scripted {
   let onMsg: ((m: unknown) => void) | undefined;
   let onCls: ((info: { code: number | null; signal: string | null }) => void) | undefined;
@@ -102,7 +104,7 @@ function scriptedAppServer(opts?: {
       if (typeof m.method !== 'string' || m.id === undefined) return; // client response/notification
       switch (m.method) {
         case 'initialize':
-          emit({ jsonrpc: '2.0', id: m.id, result: { userAgent: 'puppeteer/0.147.0' } });
+          emit({ jsonrpc: '2.0', id: m.id, result: { userAgent: opts?.userAgent ?? 'puppeteer/0.147.0' } });
           break;
         case 'config/read':
           emit({ jsonrpc: '2.0', id: m.id, result: { config: {} } });
@@ -306,6 +308,31 @@ describe('createCodexSession', () => {
     expect(typeof (ts?.params as Record<string, unknown>).clientUserMessageId).toBe('string');
     projection.dispose();
     await session.dispose();
+  });
+
+  it('stops the turn it runs by its id, and names no stop on a Codex that would stop any', async () => {
+    const running = (emit: (m: unknown) => void) => emit(turnStream()[0]);
+    const s = scriptedAppServer({ onTurnStart: running });
+    const session = await createCodexSession({ cwd: '/x', transport: s.transport });
+    expect(session.services.turnStop?.stop).toEqual({ kind: 'native' });
+    await expect(session.services.turnStop!.submit()).resolves.toEqual({
+      accepted: false,
+      reason: 'no turn is running',
+    });
+    void session.services.prompt.submit({ text: PROMPT });
+    await flush();
+    await expect(session.services.turnStop!.submit()).resolves.toEqual({ accepted: true });
+    expect(s.sent.filter(({ method }) => method === 'turn/interrupt').map(({ params }) => params)).toEqual([
+      { threadId: THREAD, turnId: TURN },
+    ]);
+    s.fireClose();
+    expect(session.services.turnStop).toBeUndefined();
+    await session.dispose();
+
+    const old = scriptedAppServer({ userAgent: 'puppeteer/0.125.0' });
+    const older = await createCodexSession({ cwd: '/x', transport: old.transport });
+    expect(older.services.turnStop).toBeUndefined();
+    await older.dispose();
   });
 
   it('keeps collaboration child notifications off the root reducer while publishing actor evidence', async () => {

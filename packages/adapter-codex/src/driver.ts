@@ -10,6 +10,7 @@
  *     → onNotification → normalizer → normalized event stream
  *     → onServerRequest → structured approvals (observe + answer)
  *     → submitPrompt = turn/start + exact echoed client id confirmation
+ *     → stopTurn = turn/interrupt, by the running turn's id
  *
  * There is NO PTY here: the structured driver observes and drives via the
  * protocol. `observationLevel()` is honestly `'structured'`. Hosting the native
@@ -35,6 +36,8 @@ import { CodexThreadHistory } from './observation/thread-history.js';
 import { CodexApprovalService, type CodexApprovalDecision, type CodexApprovalRequest } from './services/approvals.js';
 import { CodexEventSource } from './services/event-source.js';
 import { CodexPromptService } from './services/prompt.js';
+import { CODEX_TURN_STOP_SINCE, CodexTurnStopService } from './services/turn-stop.js';
+import { codexServerAtLeast } from './transport/server-version.js';
 
 export type { CodexApprovalDecision, CodexApprovalRequest } from './services/approvals.js';
 
@@ -95,6 +98,12 @@ export async function createCodexSession(options: CreateCodexSessionOptions): Pr
     runtimeSessionId: () => runtimeSessionId,
     isDisposed: () => disposed,
   });
+  let stopsByTurnId = false;
+  const turnStop = new CodexTurnStopService({
+    request: (method, params) => client.request(method, params),
+    threadId: () => runtimeSessionId || undefined,
+    isDisposed: () => disposed,
+  });
 
   function emitMonitorBatch(batch: AdapterMonitorObservationBatch | null): void {
     if (!batch) return;
@@ -127,6 +136,7 @@ export async function createCodexSession(options: CreateCodexSessionOptions): Pr
         threadPath ??= str(thread.path);
       }
     }
+    if (params) turnStop.observe(method, params);
     const observedAt = new Date().toISOString();
     emitMonitorBatch(
       monitorEvidence.notificationBatch({ method, params }, observedAt, bootstrapping ? 'bootstrap' : 'live'),
@@ -171,6 +181,7 @@ export async function createCodexSession(options: CreateCodexSessionOptions): Pr
   try {
     const initialized = await client.request('initialize', { clientInfo: CLIENT_INFO, capabilities: {} });
     client.notify('initialized');
+    stopsByTurnId = codexServerAtLeast(initialized, CODEX_TURN_STOP_SINCE);
     await preflightCodexBriefing(options, initialized, options.cwd, (method, params) => client.request(method, params));
     try {
       const catalog = rec(await client.request('model/list', {}));
@@ -271,6 +282,9 @@ export async function createCodexSession(options: CreateCodexSessionOptions): Pr
         submit(submission: PromptSubmission) {
           return prompts.submit(submission);
         },
+      },
+      get turnStop() {
+        return stopsByTurnId && observation === 'structured' ? turnStop : undefined;
       },
     },
     async dispose() {
