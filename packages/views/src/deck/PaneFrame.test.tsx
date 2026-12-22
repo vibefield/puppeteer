@@ -3,7 +3,13 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PaneFrame, PaneFrameChrome, STOPPING_TIMEOUT_MS, type PaneFrameVerbs } from './PaneFrame.js';
+import {
+  PaneFrame,
+  PaneFrameChrome,
+  STOPPING_TIMEOUT_MS,
+  type PaneFrameFacts,
+  type PaneFrameVerbs,
+} from './PaneFrame.js';
 import { paneFrameModel, type PaneFrameAgent, type PaneFrameClock, type PaneFrameSession } from './pane-frame.js';
 
 // The frame's MARKUP, statically: the badge, the readout, the context ring, the
@@ -42,7 +48,7 @@ function agent(overrides: Partial<PaneFrameAgent> = {}): PaneFrameAgent {
 function markup(
   input: { session: PaneFrameSession; agent?: PaneFrameAgent; remote?: string; clock?: PaneFrameClock },
   verbs: PaneFrameVerbs = ALL_VERBS,
-  options: { zoomed?: boolean; stopping?: boolean; pausing?: boolean; color?: string } = {},
+  options: { zoomed?: boolean; stopping?: boolean; pausing?: boolean; color?: string; facts?: PaneFrameFacts } = {},
 ): string {
   const model = paneFrameModel({
     session: input.session,
@@ -60,6 +66,7 @@ function markup(
       stopping={options.stopping ?? false}
       pausing={options.pausing ?? false}
       verbs={verbs}
+      {...(options.facts ? { facts: options.facts } : {})}
       onStop={NOOP}
       onPause={NOOP}
       onResume={NOOP}
@@ -233,6 +240,19 @@ describe('PaneFrameChrome', () => {
     const html = markup({ session: session(), remote: 'studio' });
     expect(html).toContain('class="vf-pane-os"');
     expect(html).toContain('title="rosetta on studio"');
+  });
+
+  it("draws a host's own controls in the facts' place, from the same model, and nothing of its own there", () => {
+    const facts: PaneFrameFacts = (model) => (
+      <button type="button">{`${model.readout?.model} ${model.context?.percent} ${model.clock?.text}`}</button>
+    );
+    const html = markup({ session: session(), agent: agent(), clock: { ms: 65_000 } }, ALL_VERBS, { facts });
+    expect(html).toContain(
+      '<span class="vf-pane-facts is-host"><button type="button">gpt-5.3-codex 88 1m</button></span>',
+    );
+    for (const own of ['vf-pane-readout', 'vf-pane-context', 'vf-pane-clock']) expect(html).not.toContain(own);
+    expect(html).toContain('vf-pane-verb is-stop');
+    expect(html).toContain('vf-pane-badge');
   });
 });
 

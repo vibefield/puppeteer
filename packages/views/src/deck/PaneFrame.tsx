@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { AgentIcon, HostPicture } from '@vibefield/puppeteer-view-sdk/react';
 import {
@@ -27,6 +34,12 @@ export interface PaneFrameVerbs {
   /** The zoom binding's label for the tooltip, e.g. `⌘⇧↵`; absent = no label. */
   zoomShortcut?: string | undefined;
 }
+
+/**
+ * A host's own controls in the place of the readout, the ring and the clock, drawn from the same model. Its elements
+ * take the pointer themselves (`pointer-events: auto`): the band around them stays the terminal's.
+ */
+export type PaneFrameFacts = (model: PaneFrameModel) => ReactNode;
 
 /** How long the square stays hollow after a stop nobody has confirmed. */
 export const STOPPING_TIMEOUT_MS = 8_000;
@@ -89,6 +102,8 @@ export interface PaneFrameChromeProps {
   stopping: boolean;
   pausing?: boolean | undefined;
   verbs: PaneFrameVerbs;
+  /** Absent: the frame draws the readout, the ring and the clock itself. */
+  facts?: PaneFrameFacts | undefined;
   onStop(): void;
   onPause?: (() => void) | undefined;
   onResume(): void;
@@ -115,6 +130,7 @@ export function PaneFrameChrome({
   stopping,
   pausing = false,
   verbs,
+  facts,
   onStop,
   onPause,
   onResume,
@@ -139,7 +155,9 @@ export function PaneFrameChrome({
   return (
     <div className={className} style={style} data-vf-pane-frame={sessionId}>
       <span className="vf-pane-top">
-        {model.readout || model.context || model.clock ? (
+        {facts ? (
+          <span className="vf-pane-facts is-host">{facts(model)}</span>
+        ) : model.readout || model.context || model.clock ? (
           <span className="vf-pane-facts">
             {model.readout ? (
               <span
@@ -277,6 +295,8 @@ export interface PaneFrameProps {
   zoomed: boolean;
   nowMs: number;
   verbs: PaneFrameVerbs;
+  /** The host's own controls at the band's left (see `PaneFrameFacts`); absent: the frame's words and ring. */
+  facts?: PaneFrameFacts | undefined;
 }
 
 /**
@@ -296,6 +316,7 @@ export function PaneFrame({
   zoomed,
   nowMs,
   verbs,
+  facts,
 }: PaneFrameProps) {
   const model = paneFrameModel({
     session,
@@ -420,6 +441,7 @@ export function PaneFrame({
       stopping={shownStopping}
       pausing={pausing}
       verbs={verbs}
+      {...(facts ? { facts } : {})}
       onStop={stop}
       onPause={pause}
       onResume={resume}
