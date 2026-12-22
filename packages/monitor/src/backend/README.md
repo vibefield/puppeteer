@@ -20,7 +20,8 @@ computed at its home desktop (MV-D22) and the sync plane carries them (L8); the 
 
 `MonitorHostRun`: `runtimeRunId` · `createdAt` · `provider {id,label}` · `title?` (the host's own for the run) ·
 `terminalSessionId?` · `replacedTerminalSessionId?` (AR-4) · `terminalIdentity?` · `projectKey?` (the canonical root the host folds to) · `workspace? {root, sourcePath,
-branch}` · `fallbackBranch?` (M26) · `cwd?` · `profileId?` · `profileSet?` · `account?` · `tier?` · `pending?` · `alive?` · `nativeSessionId?`.
+branch}` · `fallbackBranch?` (M26) · `cwd?` · `profileId?` · `profileSet?` · `account?` · `tier?` · `pending?` · `alive?` · `nativeSessionId?` ·
+`carried?` (what the session used in earlier runs) · `recorded?` (what its record says it has used, whole; below).
 `MonitorHostTerminal`: `sessionId` · `identity?` · `createdAt` (0 = unknown, VibeField's floor rows) · `cwd?` · `title?` ·
 `activity? {kind}` · `profileSet?` · `workloadClass?` · `exited?`.
 
@@ -75,8 +76,8 @@ host that breaks one.
 | `context` | `{ usedPercent }` when `state.context.usedPercent` is a number | — |
 | `wait` | first blocker, parts kept apart (M2): `{ kind, since, count?, tool: permission.tool, code: failure.code, header: questions[0].header, question: questions[0].prompt, detail: blocker.detail }`, text trimmed like the reply; `count` = `blockers.length + omitted.blockers`, absent when one (M10) | — |
 | `reply` | `lastAssistantMessage` → `{ text (trimmed), at, final }`; no bound of the backend's own (M21: core bounds the message; a host may pass `replyMaxLength`, which bounds the reply, the wait's texts and the activity line by code points) | — |
-| `cost` | the usage ledger (below): `{ usd, coverage, burnPerHour: costRatePerMin × 60, series? }`, its series only while the window holds spend; absent when nothing is priced | — |
-| `tokens` | `{ total: usage.cumulativeTokens, perMinute: usage.burnRatePerMin }` | — |
+| `cost` | host `recorded`, whole (`recorded: true`), when it has one; else the usage ledger (below) on host `carried`: `{ usd, coverage, burnPerHour: costRatePerMin × 60, series? }`. A series only while the window holds spend; absent when nothing is priced | — |
+| `tokens` | host `recorded.tokens`, as `{ total }`; else `{ total: usage.cumulativeTokens, perMinute: usage.burnRatePerMin }` on host `carried` | — |
 | `unread` | the unread ledger (L5) | false |
 | `device` | host `device` | host `device` |
 | `tier` | host `tier` | — |
@@ -132,6 +133,12 @@ a session continuity rule (same provider + native session accumulates across epo
 a daemon restart (L11; seed/export persistence is NOT ported). Histories are recomputed per run on its state change and
 for every run at the 30 s boundary. A row whose window holds spend emits once per step, because its buckets move; a
 window that holds none has no series, so a priced row that sits quiet emits nothing.
+
+**The session's record.** A host that keeps a count of every session (VibeField: Rosetta's) hands each run its figure as
+`recorded`, and that is the row's cost and tokens, whole. It covers every conversation the pane has held, their
+subagents and the past it resumed, so neither `carried` nor the run's own count is added to it. The backend draws it as
+it is given and ages nothing: the host says the row again when its burn or its window's spend has passed. A run with no
+`recorded` keeps the ledger's figure.
 
 **Across a resumed conversation (M15)** the reading is a host option, `cost: { acrossEpochs }`: `accumulate` (puppeteer
 Godview's seam — the run is `${runtimeRunId}:${epoch}`, the conversation the provider + native session, so a resumed

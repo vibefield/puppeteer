@@ -538,6 +538,51 @@ describe('cost', () => {
     expect(bare.rows()[0]?.cost).toBeUndefined();
   });
 
+  describe("the session's record (`recorded`)", () => {
+    const series = { stepMs: 30_000, steps: [...new Array<number>(19).fill(0), 0.4], lastStepAt: T0 };
+    const recorded = { usd: 7.5, coverage: 'partial', tokens: 900_000, burnPerHour: 4.8, series } as const;
+    const used = priced({ usage: { ...priced().usage, cumulativeTokens: 500, burnRatePerMin: 40 } });
+
+    it("is the row's cost and tokens, whole: neither what was carried nor the run's own count is added", async () => {
+      const carried = { usd: 10, tokens: 2_000_000 };
+      const t = testBackend({ facts: facts({ runs: [hostRun({ carried, recorded })] }), states: [used] });
+      await t.backend.ready;
+      expect(t.rows()[0]?.cost).toEqual({ ...recorded, tokens: undefined, recorded: true });
+      expect(t.rows()[0]?.tokens).toEqual({ total: 900_000 });
+      // a host with no figure for it any more: the run's own on what was carried, as ever
+      t.host.update({ runs: [hostRun({ carried })] });
+      expect(t.rows()[0]?.cost).toMatchObject({ usd: 11.25, burnPerHour: 6 });
+      expect(t.rows()[0]?.cost?.recorded).toBeUndefined();
+      expect(t.rows()[0]?.tokens).toEqual({ total: 2_000_500, perMinute: 40 });
+    });
+
+    it('says no cost where the record has no price, and its tokens all the same', async () => {
+      const t = testBackend({
+        facts: facts({ runs: [hostRun({ recorded: { coverage: 'unavailable', tokens: 1_200 } })] }),
+        states: [used],
+      });
+      await t.backend.ready;
+      expect(t.rows()[0]?.cost).toBeUndefined();
+      expect(t.rows()[0]?.tokens).toEqual({ total: 1_200 });
+    });
+
+    it("moves with the record alone: the same figures again, or the run's own count moving, send nothing", async () => {
+      const t = testBackend({ facts: facts({ runs: [hostRun({ recorded })] }), states: [used] });
+      await t.backend.ready;
+      const [row] = t.rows();
+      const { revision } = t.backend.getSnapshot();
+      t.host.update({
+        runs: [hostRun({ recorded: { ...recorded, series: { ...series, steps: [...series.steps] } } })],
+      });
+      t.source.push(priced({ revision: 2, usage: { ...used.usage, costUsd: 9, cumulativeTokens: 9_000 } }));
+      t.clock.advance(30_000);
+      expect(t.rows()[0]).toBe(row);
+      expect(t.backend.getSnapshot().revision).toBe(revision);
+      t.host.update({ runs: [hostRun({ recorded: { ...recorded, usd: 7.6 } })] });
+      expect(t.rows()[0]?.cost?.usd).toBe(7.6);
+    });
+  });
+
   it('forgets the ledger with the run', async () => {
     const t = testBackend({ facts: facts({ runs: [hostRun()] }), states: [priced()] });
     await t.backend.ready;
