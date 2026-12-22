@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type { AgentContextPartId, AgentContextReading } from '@vibefield/puppeteer-core';
 import { describe, expect, it } from 'vitest';
 import type { SessionModContext } from '../launch/session-mod.js';
@@ -12,6 +13,9 @@ const skillsFolder = async () => (source: string, plugin?: string) =>
     projectSettings: '/work/project/.claude/skills',
     plugin: `/plugins/${plugin}/skills`,
   })[source];
+
+/** The file of a skill, spelled as this system spells a path. */
+const skillFile = (folder: string, name: string) => join(folder, name, 'SKILL.md');
 
 const read = (reply: SessionModReply, window: number | undefined = 400_000) =>
   createClaudeContext({ ask: () => Promise.resolve(reply) }, () => window, skillsFolder).read();
@@ -118,14 +122,16 @@ describe('what a Claude window holds', () => {
                 name: 'user',
                 scope: 'user',
                 tokens: 19,
-                holds: [{ name: 'my-own', tokens: 19, path: '/home/person/.claude/skills/my-own/SKILL.md' }],
+                holds: [{ name: 'my-own', tokens: 19, path: skillFile('/home/person/.claude/skills', 'my-own') }],
               },
               {
                 kind: 'skills',
                 name: 'project',
                 scope: 'project',
                 tokens: 13,
-                holds: [{ name: 'of-project', tokens: 13, path: '/work/project/.claude/skills/of-project/SKILL.md' }],
+                holds: [
+                  { name: 'of-project', tokens: 13, path: skillFile('/work/project/.claude/skills', 'of-project') },
+                ],
               },
               {
                 kind: 'skills',
@@ -133,8 +139,8 @@ describe('what a Claude window holds', () => {
                 scope: 'plugin',
                 tokens: 27,
                 holds: [
-                  { name: 'hammer', tokens: 15, path: '/plugins/toolbox/skills/hammer/SKILL.md' },
-                  { name: 'saw', tokens: 12, path: '/plugins/toolbox/skills/saw/SKILL.md' },
+                  { name: 'hammer', tokens: 15, path: skillFile('/plugins/toolbox/skills', 'hammer') },
+                  { name: 'saw', tokens: 12, path: skillFile('/plugins/toolbox/skills', 'saw') },
                 ],
               },
               { kind: 'skills', name: 'agent', scope: 'agent', tokens: 2_147, holds: expect.any(Array) },
@@ -323,7 +329,8 @@ describe('the names in a Claude window', () => {
       ['mcp', undefined, ['served']],
     ]);
     const paths = skills.entries.flatMap(({ holds }) => holds!.map(({ path }) => path));
-    expect(paths).toEqual([undefined, '/home/person/.claude/skills/mine/SKILL.md', undefined, undefined, undefined]);
+    const mine = skillFile('/home/person/.claude/skills', 'mine');
+    expect(paths).toEqual([undefined, mine, undefined, undefined, undefined]);
     const file = (type: string) => ({ path: `/${type}.md`, type, tokens: 5 });
     const files = await partOf('instructions', { memoryFiles: [file('Managed'), file('AutoMem'), file('Newer')] });
     expect(files.entries.map(({ name, scope }) => [name, scope])).toEqual([
