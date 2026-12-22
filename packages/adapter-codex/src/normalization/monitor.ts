@@ -128,9 +128,11 @@ export class CodexMonitorEvidence {
   private readonly epoch: string;
   private sequence = 0;
   private usageSequence = 0;
-  private readonly usageCounters = new Map<string, { counter: CodexUsageCounter; model: string }>();
+  private readonly usageCounters = new Map<string, { counter: CodexUsageCounter; model: string | undefined }>();
   private readonly usageModels = new Map<string, Pick<UsagePricing, 'providerId' | 'modelId' | 'serviceTier'>>();
   private readonly usageModelRevisions = new Map<string, number>();
+  /** The turn each thread began last, the model it began at, and whether a compaction runs in it. */
+  private readonly usageTurns = new Map<string, { id: string; model: string; compacting: boolean }>();
 
   private rememberUsageModel(
     threadId: string,
@@ -496,20 +498,25 @@ export class CodexMonitorEvidence {
         const previous = this.usageCounters.get(notificationThreadId!);
         const model = this.usageModels.get(notificationThreadId!) ?? { providerId: 'unknown' };
         const modelKey = this.usageModelKey(notificationThreadId!);
+        // The model that did the work this count adds. A count names its turn: what was chosen between two turns is no
+        // mix, and what is chosen inside one leaves the rest of it without a price. A count of an earlier turn than the
+        // last begun, or one told while a compaction runs, says nothing of the model chosen since: Codex may compact on
+        // the model of the turn before, when the new one holds less or compacts in another way (findings C15).
+        const turn = this.usageTurns.get(notificationThreadId!);
+        const turnId = str(params.turnId);
+        const ownTurn = turn !== undefined && turn.id === turnId && !turn.compacting;
+        const usedAt = ownTurn ? turn.model : turn && turnId ? previous?.model : modelKey;
         const duplicate =
           previous &&
           counter &&
           (['total', 'input', 'cached', 'written', 'output'] as const).every(
             (field) => previous.counter[field] === counter[field],
           );
-        if (duplicate && phase === 'live') {
-          this.usageCounters.set(notificationThreadId!, { counter, model: modelKey });
-        }
+        if (counter && phase === 'live') this.usageCounters.set(notificationThreadId!, { counter, model: usedAt });
         const usedTokens = finiteNonNegative(last?.totalTokens);
         const capacityTokens = finiteNonNegative(usage?.modelContextWindow);
         const metricKey = actor ? `actor:${actor.runKey}` : 'root';
         if (counter && phase === 'live' && !duplicate) {
-          this.usageCounters.set(notificationThreadId!, { counter, model: modelKey });
           this.usageSequence += 1;
           const usageKey = `sample:${this.epoch}:${notificationThreadId}:${this.usageSequence}`;
           updates.push(
@@ -523,7 +530,7 @@ export class CodexMonitorEvidence {
                       counter,
                       previous?.counter,
                       model,
-                      previous?.model === modelKey,
+                      usedAt === modelKey && (previous?.model === modelKey || (ownTurn && 'last-request')),
                       codexUsageCounter(last),
                     ),
                   }
@@ -653,7 +660,12 @@ export class CodexMonitorEvidence {
         break;
       }
 
-      case 'turn/started':
+      case 'turn/started': {
+        const turnId = str(rec(params.turn)?.id);
+        if (turnId && phase === 'live') {
+          const model = this.usageModelKey(notificationThreadId!);
+          this.usageTurns.set(notificationThreadId!, { id: turnId, model, compacting: false });
+        }
         if (actor) {
           updates.push(
             upsert('delegation', `actor:${actor.runKey}`, { kind: 'actor', actor, state: 'active' }),
@@ -671,6 +683,7 @@ export class CodexMonitorEvidence {
           updates.push(upsert('status', ROOT_TURN, { ...WORKING }));
         }
         break;
+      }
 
       case 'turn/completed':
         if (actor) {
@@ -699,6 +712,10 @@ export class CodexMonitorEvidence {
         if (itemType === 'commandExecution' && rootItemId) {
           if (started) this.openCommands.add(rootItemId);
           else this.openCommands.delete(rootItemId);
+        }
+        if (itemType === 'contextCompaction' && phase === 'live') {
+          const turn = this.usageTurns.get(notificationThreadId!);
+          if (turn) turn.compacting = started;
         }
         if (itemType === 'contextCompaction' && root) {
           this.openCompaction = started ? rootItemId : undefined;

@@ -53,6 +53,10 @@ describe('Codex native usage pricing', () => {
     expect(codexUsagePricing(current, undefined, model, true, current).gap).toBe('baseline');
     expect(codexUsagePricing(current, { ...current, total: 200 }, model, true, current).gap).toBe('counter-reset');
     expect(codexUsagePricing(current, { total: 0 }, model, false, current).gap).toBe('model-change');
+    const previous = { total: 50, input: 40, cached: 20, output: 10 };
+    expect(codexUsagePricing(current, previous, model, 'last-request', previous).contextTokens).toBe(40);
+    expect(codexUsagePricing(current, previous, model, 'last-request', current).gap).toBe('model-change');
+    expect(codexUsagePricing(current, previous, model, 'last-request', undefined).gap).toBe('model-change');
   });
   it('rejects invalid counters and incomplete or overlapping buckets', () => {
     expect(codexUsageCounter({ totalTokens: -1 })).toBeUndefined();

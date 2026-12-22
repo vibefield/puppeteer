@@ -1465,3 +1465,29 @@ model, on the installed 0.173.0, 0.177.4 and 0.179.0 programs. "Source" is the t
   loaded again, which ends the commands it left in the background. While a client is on it they are ignored, and the
   answer says what the thread keeps.
 - In plan mode `thread/settings/updated` names plan mode's effort as the thread's.
+
+# C15 — Which model a count of tokens belongs to, at 0.179.0, 2026-12-22
+ `thread/tokenUsage/updated` names no model. What a live price can go by instead. Measured as C11 was, with a scripted
+model, on the installed 0.173.0, 0.177.4 and 0.179.0 programs. "Source" is the tagged public source.
+
+- The count names its turn (`turnId`), since at least 0.135.0 (source). Of 2,892 counts in 503 recorded sealed runs,
+  2,863 named the turn that had begun last on their thread, 25 were an old total told at a resume, and 4 came to a
+  client that had joined while the turn ran.
+- The order is `thread/settings/updated`, `turn/started`, a count after each request, `turn/completed`. What a person
+  or a client chose since the last turn is told before the next one begins. The TUI's first typed message is such a
+  choice: it names a service tier where the thread's start named none.
+- **A running turn keeps its model.** A `thread/settings/update` in the middle of one is told at once, and the turn's
+  later requests still asked the model before.
+- **A turn can begin with a compaction on the model of the turn before.** It did for `gpt-6.1-sol` to `gpt-5.5`, whose
+  `comp_hash` differs, and for `gpt-6.1-sol` to `gpt-6-luna` with 300,000 tokens read, more than luna holds.
+- OpenAI's own compaction (`compaction_trigger`) is not in the count: the total stood still over it. With a provider
+  that has none the compaction is a plain request, and its count comes between the start and the end of the
+  `contextCompaction` item.
+- **The same total can be told again**, with the `last` it had: when a plain compaction begins, and after a request
+  that failed or was cut short once its headers were in (source). After a compaction it comes with an estimate as
+  `last`, its other fields 0.
+- A resume that loads a conversation tells its old total right after the answer, for the turn that used it, to the
+  connection that asked. For one already loaded, and for a fork, only a request that asks for the turns too is told it
+  (no `excludeTurns`, source), and the TUI's own is not such a one. A fork's first count then has the parent's use in
+  it.
+- `model/rerouted` is told once a turn, for the first request another model answered (source).
