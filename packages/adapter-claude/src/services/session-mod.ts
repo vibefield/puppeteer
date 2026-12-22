@@ -45,8 +45,8 @@ export interface ClaudeSessionMod {
   /** Whether the mod is heard, so whether there is anything to ask. */
   heard(): boolean;
   /**
-   * The window Claude Code measures by, as the mod said it last: with each request it makes, so once a minute. None until
-   * Claude has answered in this process.
+   * The window Claude Code measures by, as the mod said it last: with each request it makes, so at least once a minute.
+   * None until Claude has answered in this process.
    */
   window(): number | undefined;
   /** Ask the mod for one thing. It does one at a time, so an ask waits for the reply to the one before it. */

@@ -441,16 +441,20 @@ describe.runIf(live)('what the window of a real Claude session holds (live)', ()
       expect(lane.transcripts()).toEqual(transcripts);
       return receipt;
     };
-    /** A reading of what the model counted at the last answer of this conversation, by the status line's own percent. */
+    /** A reading of what the model counted at the last answer of this conversation. The ring said the same before it. */
     const counted = async (request: MessagesRequest) => {
+      const ring = rings(envelopes).at(-1);
       const receipt = await read();
       if (receipt.status !== 'read') throw new Error(receipt.reason);
       const { usedTokens, windowTokens, parts } = receipt.reading;
       expect(usedTokens).toBe(claudeLiveInputTokens(request));
       expect(parts.reduce((total, { tokens }) => total + tokens!, 0)).toBe(usedTokens);
-      const ring = rings(envelopes).at(-1)!;
-      expect(ring).toMatchObject({ usedTokens, usedPercentage: Math.round((100 * usedTokens) / windowTokens) });
-      return { parts, windowTokens, ringAgrees: ring.capacityTokens === windowTokens };
+      expect(ring).toMatchObject({
+        usedTokens,
+        capacityTokens: windowTokens,
+        usedPercentage: Math.round((100 * usedTokens) / windowTokens),
+      });
+      return { parts, windowTokens };
     };
     const uncounted = { status: 'unavailable', reason: 'Claude has not counted this conversation yet' };
     const say = async (words: string) => {
@@ -467,18 +471,27 @@ describe.runIf(live)('what the window of a real Claude session holds (live)', ()
       await expect(read()).resolves.toEqual(uncounted);
 
       const answered = await say(first);
+      // A model picked by hand is measured by a window of its own, before anything is said on it.
+      for (const picked of [CLAUDE_LIVE_MODEL, 'opus']) {
+        const { windowTokens } = await counted(answered);
+        await lane.press(`/model ${picked}`);
+        await lane.press('\r');
+        // It asks first when the conversation is cached for the model it leaves.
+        await delay(1_000);
+        await lane.press('\r');
+        await waitFor(() => rings(envelopes).at(-1)!.capacityTokens !== windowTokens, `the window of ${picked}`);
+      }
       await lane.type('half-written-while-idle');
       const { parts } = await counted(answered);
       expect(parts.map(({ id }) => id)).toEqual(['system', 'mcp', 'skills', 'instructions', 'conversation']);
       const more = await say('half-written-while-idle');
 
-      // In a turn it is what the model counted before it. The mod has made a request since the first message, and said
-      // with it which window Claude Code has settled on: so the ring is of that one too, from here on.
+      // In a turn it is what the model counted before it.
       const release = provider.holdTurns();
       await lane.type('a-turn-that-takes-long');
       await send(lane, 'a-turn-that-takes-long');
       await lane.type('half-written-in-a-turn');
-      expect(await counted(more)).toMatchObject({ ringAgrees: true });
+      await counted(more);
       release();
       await waitFor(() => turns() === 3, 'the third turn');
       await say('half-written-in-a-turn');
@@ -493,7 +506,7 @@ describe.runIf(live)('what the window of a real Claude session holds (live)', ()
         const words = `half-written-after-${command.slice(1)}-${CLAUDE_LIVE_RESPONSE_MARKER}`;
         await lane.type(words);
         await expect(read()).resolves.toEqual(uncounted);
-        expect(await counted(await say(words))).toMatchObject({ ringAgrees: true });
+        await counted(await say(words));
         expect(lane.transcripts().length).toBe(command === '/clear' ? written + 1 : written);
       }
 
@@ -504,13 +517,13 @@ describe.runIf(live)('what the window of a real Claude session holds (live)', ()
       resumed = session = await lane.resume();
       ({ envelopes } = projectAgentEvents(resumed));
       await waitFor(() => session.services.context !== undefined && rings(envelopes).length > 0, 'the ring');
-      expect(await counted(last)).toMatchObject({ windowTokens, ringAgrees: true });
+      expect(await counted(last)).toMatchObject({ windowTokens });
       const words = `half-written-after-the-resume-${CLAUDE_LIVE_RESPONSE_MARKER}`;
       await lane.type(words);
       await send(lane, words);
       await waitFor(() => envelopes.some(({ event }) => event.type === 'turn:completed'), 'the turn of the Resume');
       await delay(1_000);
-      expect(await counted(lane.conversation().at(-1)!)).toMatchObject({ windowTokens, ringAgrees: true });
+      expect(await counted(lane.conversation().at(-1)!)).toMatchObject({ windowTokens });
     } catch (cause) {
       throw told(lane, cause);
     } finally {

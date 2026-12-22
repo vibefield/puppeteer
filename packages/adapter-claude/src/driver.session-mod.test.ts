@@ -284,6 +284,7 @@ describe('the ring of a session', () => {
     const projection = projectAgentEvents(launched.session);
     return {
       ...launched,
+      projection,
       statusLine: post(launched.prepared, launched.bound, 'statusline'),
       rings: () =>
         [
@@ -338,6 +339,49 @@ describe('the ring of a session', () => {
     },
   });
   const answered = { prompt_cache: { warm: true } };
+
+  it('is of another window as soon as there is one: with the first answer, and on a model picked by hand', async () => {
+    const { session, prepared, projection, statusLine, rings } = await ringed();
+    const { context } = recorded.usage;
+    const claude = await run(prepared, { usage: { context } });
+    await offered(session);
+    await statusLine(says(53));
+    await session.services.context!.read();
+    const requests = vi.spyOn(claude.$.http, 'fetch');
+
+    claude.usage = recorded.usage;
+    await statusLine({ ...says(53), ...answered });
+    await vi.waitFor(() => {
+      expect(rings()).toEqual([
+        [53, 400_000],
+        [53, 400_000],
+      ]);
+    });
+
+    claude.usage = {
+      ...recorded.usage,
+      context: { ...context, breakdown: { ...context.breakdown, rawMaxTokens: 800_000 } },
+    };
+    await statusLine({ ...says(26, 'claude-sonnet-5-6'), ...answered });
+    await vi.waitFor(() => {
+      expect(rings()).toEqual([
+        [26, 800_000],
+        [26, 800_000],
+      ]);
+    });
+
+    // The mod is asked at those two moments, and not with every status line.
+    await statusLine({ ...says(27, 'claude-sonnet-5-6'), ...answered });
+    await session.services.context!.read();
+    expect(requests).toHaveBeenCalledTimes(3);
+
+    // It has no figures now, so nothing is told again.
+    claude.usage = { context: {} };
+    const told = projection.monitorBatches.length;
+    await statusLine({ ...says(27, 'claude-haiku-5-5'), ...answered });
+    await session.services.context!.read();
+    expect(projection.monitorBatches).toHaveLength(told + 1);
+  });
 
   it('stands as it was after a Stop and a Resume, where Claude Code itself says less until it has answered', async () => {
     const before = await ringed();
@@ -432,6 +476,14 @@ describe('a message to a session with something half written in its prompt', () 
     expect(automations).toEqual([{ kind: 'paste', text: 'from the host', submit: true }]);
     expect(claude.sent).toEqual(['from the host']);
     await vi.waitFor(() => expect(claude.prompt).toEqual(DRAFT));
+  });
+
+  it('goes out at once also right after a model switch, when the mod is asked for its window', async () => {
+    const { session, prepared, bound, claude } = await drafting();
+    await session.services.modelSwitch!.submit({ kind: 'model', modelId: 'sonnet' });
+    await post(prepared, bound, 'statusline')({ model: { id: 'claude-sonnet-5-6' }, prompt_cache: { warm: true } });
+    void session.services.prompt.submit({ text: 'from the host' });
+    await vi.waitFor(() => expect(claude.sent).toEqual(['from the host']), { timeout: 500 });
   });
 
   it('is refused, and nothing typed, while a draft stands there that could not be put back', async () => {
