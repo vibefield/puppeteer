@@ -1,3 +1,6 @@
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { isAgentLaunchRefusedError, type AdapterEventCandidate, type AgentEvent } from '@vibefield/puppeteer-core';
 import { projectAgentEvents } from '@vibefield/puppeteer-testing';
@@ -87,6 +90,8 @@ function scriptedAppServer(opts?: {
   resumeError?: { code: number; message: string; data?: unknown };
   /** Answer `thread/resume` with `excludeTurns` as 0.150.x and 0.147.0 do (experimental gate). */
   gatedHistory?: boolean;
+  /** The rollout the thread is at. */
+  rollout?: string;
   /** The version `initialize` answers. */
   userAgent?: string;
 }): Scripted {
@@ -95,7 +100,7 @@ function scriptedAppServer(opts?: {
   const sent: Array<Record<string, unknown>> = [];
   let isClosed = false;
   const emit = (m: unknown): void => void queueMicrotask(() => onMsg?.(m));
-  const thread = { id: THREAD, sessionId: THREAD, path: ROLLOUT, cwd: '/x', status: { type: 'idle' } };
+  const thread = { id: THREAD, sessionId: THREAD, path: opts?.rollout ?? ROLLOUT, cwd: '/x', status: { type: 'idle' } };
 
   const transport: Transport = {
     send: (raw) => {
@@ -584,4 +589,26 @@ describe('structured Codex run briefing', () => {
       }
     },
   );
+
+  it.each([
+    ['another brief', 'the second brief', 1],
+    ['the same brief', 'the first brief', 0],
+    ['no brief', undefined, 0],
+  ])('tells a resumed thread that heard one %s only when it changed', async (_, instructions, tellings) => {
+    const rollout = join(await mkdtemp(join(tmpdir(), 'codex-heard-')), 'rollout.jsonl');
+    const content = [{ type: 'input_text', text: 'the first brief' }];
+    const context = { type: 'response_item', payload: { type: 'message', role: 'developer', content } };
+    await writeFile(rollout, `${JSON.stringify(context)}\n{"type":"turn_context","payload":{}}\n`);
+    const server = scriptedAppServer({ rollout });
+    const session = await createCodexSession({
+      cwd: '/x',
+      transport: server.transport,
+      resume: THREAD,
+      ...(instructions === undefined ? {} : { instructions }),
+    });
+    const told = server.sent.filter((message) => message.method === 'thread/inject_items');
+    expect(told).toHaveLength(tellings);
+    for (const { params } of told) expect(params).toMatchObject({ threadId: THREAD, items: [{ role: 'developer' }] });
+    await session.dispose();
+  });
 });

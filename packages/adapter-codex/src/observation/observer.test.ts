@@ -1,3 +1,6 @@
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import {
   isAgentLaunchRefusedError,
@@ -51,6 +54,8 @@ interface ControllableOptions {
   threadReadError?: { code: number; message: string };
   /** Answer every `thread/resume` with this error instead. */
   resumeError?: { code: number; message: string; data?: unknown };
+  /** Answer every `thread/inject_items` with this error instead. */
+  injectError?: { code: number; message: string };
   /** Answer every `thread/turns/list` page with the same turns and the same cursor. */
   repeatCursor?: boolean;
   /** Serve this many `thread/turns/list` pages of one new turn each, every one with a new cursor. */
@@ -163,6 +168,8 @@ function controllable(
         } else if (msg.method === 'config/read') {
           if (options.configError) refuse(msg.id, options.configError.code, options.configError.message);
           else reply(msg.id, { config: options.config ?? {} });
+        } else if (msg.method === 'thread/inject_items' && options.injectError) {
+          refuse(msg.id, options.injectError.code, options.injectError.message);
         } else {
           reply(msg.id, {}); // inject_items, …
         }
@@ -1618,6 +1625,74 @@ describe('observer run briefing', () => {
     } finally {
       await observer.dispose();
     }
+  });
+});
+
+describe('a brief that changed since the thread heard one', () => {
+  /** The rollout of a thread that was told `brief` with its context. */
+  async function heard(brief: string): Promise<string> {
+    const path = join(await mkdtemp(join(tmpdir(), 'codex-heard-')), 'rollout.jsonl');
+    const content = [{ type: 'input_text', text: brief }];
+    const records = [
+      { type: 'response_item', payload: { type: 'message', role: 'developer', content } },
+      { type: 'turn_context', payload: { cwd: '/x' } },
+    ];
+    await writeFile(path, records.map((record) => `${JSON.stringify(record)}\n`).join(''));
+    return path;
+  }
+  const told = (t: ReturnType<typeof controllable>) =>
+    t
+      .calls()
+      .filter((call) => call.method === 'thread/inject_items')
+      .map((call) => {
+        const { threadId, items } = call.params as { threadId: string; items: { content: { text: string }[] }[] };
+        return [threadId, items[0]!.content[0]!.text.split('\n').at(-1)];
+      });
+  const resume = async (instructions: string | undefined, options: ControllableOptions = {}) => {
+    const t = controllable(0, { thread: { id: 'th-1', path: await heard('the first brief'), turns: [] } }, options);
+    const obs = await createCodexObserver({
+      transport: t.transport,
+      threadId: 'th-1',
+      resumeOverrides: { cwd: '/x', ...(instructions === undefined ? {} : { instructions }) },
+    });
+    return { t, obs };
+  };
+
+  it('is told at the resume, before the run takes a prompt', async () => {
+    const { t, obs } = await resume('the second brief');
+    expect(told(t)).toEqual([['th-1', 'the second brief']]);
+    await obs.dispose();
+  });
+
+  it.each([
+    ['the same brief', 'the first brief'],
+    ['no brief', undefined],
+  ])('is not told to a run with %s', async (_, instructions) => {
+    const { t, obs } = await resume(instructions);
+    expect(told(t)).toEqual([]);
+    await obs.dispose();
+  });
+
+  it('is told to a thread the person resumes in the pane, and not to one begun or forked there', async () => {
+    const { t, obs } = await resume('the second brief');
+    await obs.followThread({ id: 'th-new' }, 'new');
+    await obs.followThread({ id: 'th-forked' }, 'fork');
+    expect(told(t)).toHaveLength(1);
+    await obs.followThread({ id: 'th-older' }, 'resume');
+    expect(told(t).slice(1)).toEqual([['th-older', 'the second brief']]);
+    await obs.dispose();
+  });
+
+  it('is said to be untold when Codex refuses it, and the thread is joined all the same', async () => {
+    const { obs } = await resume('the second brief', { injectError: { code: -32600, message: 'not here' } });
+    const projection = projectAgentEvents(obs);
+    expect(
+      projection.envelopes.flatMap(({ event }) =>
+        event.type === 'session:started' ? [event.type] : 'diagnostic' in event ? [event.diagnostic?.code] : [],
+      ),
+    ).toEqual(['session:started', 'codex-brief-untold']);
+    projection.dispose();
+    await obs.dispose();
   });
 });
 

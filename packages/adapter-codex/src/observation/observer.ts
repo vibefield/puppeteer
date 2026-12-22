@@ -64,6 +64,7 @@ import type { CodexApprovalDecision, CodexApprovalRequest } from '../driver.js';
 import { CodexNotificationNormalizer } from '../normalization/pipeline.js';
 import { CodexEventSource } from '../services/event-source.js';
 import { readLastCodexContextWindow } from './rollout-context.js';
+import { tellChangedBrief } from './thread-brief.js';
 import { CodexThreadHistory, turnsOf } from './thread-history.js';
 import { CodexMonitorEvidence, type CodexConfiguredIntent } from '../normalization/monitor.js';
 
@@ -547,6 +548,12 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
         // Existing and externally discovered threads retain the replay barrier.
         const contextWindow = !fresh && threadPath ? await readLastCodexContextWindow(threadPath) : undefined;
         if (!current()) return;
+        // Before the run takes a prompt. A thread begun or forked in this run has heard its brief.
+        const untold =
+          fresh || move === 'new' || move === 'fork'
+            ? undefined
+            : await tellChangedBrief(client, threadId, threadPath, briefing.instructions);
+        if (!current()) return;
         // The thread's name is its title (`normalization/session.ts`). A thread that is resumed already has the name
         // Codex or a person gave it, and nothing says it again: `thread/started` is for a thread that begins, and
         // `thread/name/updated` for a rename. So the resume's own answer is where a resumed session's title is read,
@@ -562,6 +569,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
           },
           'native-hook',
         );
+        if (untold) apply(untold, 'runtime', { threadId });
         // A resumed history can exceed the event source's 256-event startup
         // buffer and evict session:started (leaving the monitor "Starting").
         // Replay only once the runtime has subscribed, so history streams

@@ -32,6 +32,7 @@ import type { AdapterMonitorObservationBatch } from '@vibefield/puppeteer-core/m
 import { AppServerClient, spawnAppServerTransport, type Transport } from './transport/app-server-client.js';
 import { CodexNotificationNormalizer } from './normalization/pipeline.js';
 import { CodexMonitorEvidence } from './normalization/monitor.js';
+import { tellChangedBrief } from './observation/thread-brief.js';
 import { CodexThreadHistory } from './observation/thread-history.js';
 import { CodexApprovalService, type CodexApprovalDecision, type CodexApprovalRequest } from './services/approvals.js';
 import { CodexEventSource } from './services/event-source.js';
@@ -255,6 +256,10 @@ export async function createCodexSession(options: CreateCodexSessionOptions): Pr
         'native-protocol',
         bootstrapEvidence,
       );
+    }
+    if (options.resume) {
+      const untold = await tellChangedBrief(client, runtimeSessionId, threadPath, options.instructions);
+      if (untold) apply(untold, 'runtime', { threadId: runtimeSessionId });
     }
     bootstrapping = false;
   } catch (error) {
