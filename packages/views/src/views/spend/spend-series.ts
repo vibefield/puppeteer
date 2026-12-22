@@ -1,4 +1,4 @@
-import type { AgentView } from '@vibefield/puppeteer-view-sdk';
+import type { AgentView, MonitorSeries, MonitorSpendStep } from '@vibefield/puppeteer-view-sdk';
 
 // The spend view's lines ("Where the Money Went", SV; design B, Watchlist,
 // `draft/godview-spend/` §B′). Runtime only (James, 2026-10-03): a line is
@@ -11,7 +11,8 @@ import type { AgentView } from '@vibefield/puppeteer-view-sdk';
 //
 // The meter at a bucket's start is the total less every bucket that began at
 // or after it: that is the agent's actual meter, whose head is the live total
-// its row prints. The chart draws what each spent IN THE WINDOW (James,
+// its row prints. It climbs across a bucket that holds spend and stands still
+// between two. The chart draws what each spent IN THE WINDOW (James,
 // 2026-10-03; the totals lay nearly flat on one scale): the meter less what it
 // read where the window begins for it — the window's start, or its birth — so
 // every line starts at $0 and the busy ones climb. A row with no series spent
@@ -45,13 +46,16 @@ export interface SpendPoint {
   readonly v: number;
 }
 
-/** What one priced row's meter read at each of its buckets' starts: the row's own facts, with no clock in them. */
+/** What one priced row's meter read where it turned: the row's own facts, with no clock in them. */
 export interface SpendMeter {
   readonly id: string;
   readonly agent: AgentView;
-  /** When the run was born (`createdAt`). */
+  /** When the run was born (`createdAt`); for a resumed conversation, where its earlier run's spend begins. */
   readonly bornMs: number;
-  /** The meter at each bucket's start since its birth, oldest first and never falling, up to the total. */
+  /**
+   * The meter at its birth and at both ends of each bucket that holds spend, oldest first and never falling, up to
+   * the total. The end of the bucket now is in is later than now: `lineAt` stops there.
+   */
   readonly points: readonly SpendPoint[];
   /** Its window's spend is known. False for another desktop's row, a total alone. */
   readonly recorded: boolean;
@@ -87,9 +91,9 @@ export interface SpendSet {
 /** Under a billionth of a dollar is the buckets' sum rounding, not money. */
 const EPSILON_USD = 1e-9;
 
-/** Readings that never fall and end at the head: a correction that lowered the meter reads flat, and the head stays the total. */
-function settled(points: SpendPoint[]): SpendPoint[] {
-  let low = Infinity;
+/** Readings that never fall and end at the total: a correction that lowered the meter reads flat under it. */
+function settled(points: SpendPoint[], total: number): SpendPoint[] {
+  let low = total;
   for (let index = points.length - 1; index >= 0; index -= 1) {
     const point = points[index]!;
     low = Math.min(low, point.v);
@@ -99,37 +103,50 @@ function settled(points: SpendPoint[]): SpendPoint[] {
   return points;
 }
 
+/** A series' buckets that hold spend, each with the moment it began. */
+function bucketsOf({ steps, stepMs, lastStepAt }: MonitorSeries): MonitorSpendStep[] {
+  const first = lastStepAt - (steps.length - 1) * stepMs;
+  return steps.flatMap((usd, index) =>
+    Number.isFinite(usd) && usd !== 0 ? [{ at: first + index * stepMs, usd }] : [],
+  );
+}
+
+/** The meter laid back from its total through the steps that hold spend; with none it has stood there since its birth. */
+function meterBack(
+  total: number,
+  steps: readonly MonitorSpendStep[],
+  stepMs: number,
+  createdAt: number,
+): Pick<SpendMeter, 'bornMs' | 'points'> {
+  // A step that ended before the run was born is an earlier run's of the same conversation: the line begins there.
+  const first = steps[0];
+  const bornMs = first !== undefined && first.at + stepMs <= createdAt ? first.at : createdAt;
+  const points: SpendPoint[] = [];
+  let v = total;
+  let from = Number.POSITIVE_INFINITY;
+  for (let index = steps.length - 1; index >= 0 && from > bornMs; index -= 1) {
+    const { at, usd } = steps[index]!;
+    if (at + stepMs < from) points.push({ t: at + stepMs, v });
+    v -= usd;
+    // In the step it was born in, the line begins at its birth.
+    from = Math.max(at, bornMs);
+    points.push({ t: from, v });
+  }
+  if (from > bornMs) points.push({ t: bornMs, v });
+  return { bornMs, points: settled(points.reverse(), total) };
+}
+
 /** A row's meter back through its buckets, or undefined when it has no price at all. */
 export function meterOf(agent: AgentView): SpendMeter | undefined {
   const meter = spendOf(agent);
   if (!meter) return undefined;
-  const bornMs = agent.createdAt;
-  const base = { id: agent.id, agent, bornMs, partial: meter.partial, total: meter.usd };
+  const base = { id: agent.id, agent, partial: meter.partial, total: meter.usd };
   // Another desktop's row is a total alone (SV-D2): a peer has no line, whatever its cut carries.
-  if (!agent.device.self) return { ...base, points: [], recorded: false };
-  const series = agent.cost?.series;
-  const steps = series !== undefined && series.stepMs > 0 ? series.steps : [];
+  if (!agent.device.self) return { ...base, bornMs: agent.createdAt, points: [], recorded: false };
   // No series: nothing was spent in the window, so the meter has stood at its total all through it.
-  if (series === undefined || steps.length === 0) {
-    return { ...base, points: [{ t: bornMs, v: meter.usd }], recorded: true };
-  }
-  const first = series.lastStepAt - (steps.length - 1) * series.stepMs;
-  // Back from the head, the total: the meter at a bucket's start is what it read at the next one, less the bucket.
-  const points: SpendPoint[] = [{ t: Number.POSITIVE_INFINITY, v: meter.usd }];
-  let v = meter.usd;
-  for (let index = steps.length - 1; index >= 0; index -= 1) {
-    const t = first + index * series.stepMs;
-    const cost = steps[index]!;
-    v -= Number.isFinite(cost) ? cost : 0;
-    if (t <= bornMs) {
-      // The bucket it was born in: the line begins at its birth, at what the meter read then ($0 for a new run).
-      points.push({ t: bornMs, v });
-      break;
-    }
-    points.push({ t, v });
-  }
-  // The head at the end, so the readings settle under the total; it is dropped, and put back at now (`lineAt`).
-  return { ...base, points: settled(points.reverse()).slice(0, -1), recorded: true };
+  const series = agent.cost?.series;
+  const steps = series === undefined ? [] : bucketsOf(series);
+  return { ...base, ...meterBack(meter.usd, steps, series?.stepMs ?? 0, agent.createdAt), recorded: true };
 }
 
 /** One row's meter, kept while the row object is: the model keeps an unchanged row's object (MV-D21). */
@@ -159,14 +176,9 @@ export function spendMeters(agents: readonly AgentView[]): SpendMeters {
 
 /** A meter as the chart reads it at `nowMs`: its points up to now, and its head there, at the total. */
 export function lineAt(meter: SpendMeter, nowMs: number): SpendLine {
-  const head: SpendPoint = { t: nowMs, v: meter.total };
-  const bornMs = Math.min(meter.bornMs, nowMs);
+  const points = [...meter.points.filter((point) => point.t < nowMs), { t: nowMs, v: meter.total }];
   // A birth the clock has not reached yet (another clock's) begins at now, as nothing can be older than it.
-  const points =
-    meter.bornMs > nowMs
-      ? meter.points.map((point) => (point.t > nowMs ? { t: nowMs, v: point.v } : point))
-      : meter.points;
-  return { ...meter, bornMs, points: [...points, head] };
+  return { ...meter, bornMs: Math.min(meter.bornMs, nowMs), points };
 }
 
 /** One live agent's line at `nowMs`, or undefined when it has no price at all. */

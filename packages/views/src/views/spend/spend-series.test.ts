@@ -87,8 +87,9 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
     expect(line.total).toBe(30);
     expect(line.points.at(-1)).toEqual({ t: NOW, v: 30 });
     expect(valueAt(line, NOW)).toBe(line.total);
-    // The oldest bucket's start: the total less every bucket since.
-    expect(line.points[0]).toEqual({ t: NOW - 19 * STEP, v: 20.5 });
+    // The oldest bucket's start: the total less every bucket since. The meter stood there from the run's birth.
+    expect(valueAt(line, NOW - 19 * STEP)).toBe(20.5);
+    expect(line.points[0]).toEqual({ t: NOW - 60 * MIN, v: 20.5 });
     expect(valueAt(line, NOW - 5 * MIN)).toBeCloseTo(25);
     expect(valueAt(line, NOW - 5 * MIN - 15_000)).toBeCloseTo(24.75);
     // $5 over the last five minutes: a dollar a minute.
@@ -109,9 +110,13 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
     // A series the backend has not stepped yet reads its own buckets, a bucket behind now's (the model's fact, MV-7).
     const behind = NOW - STEP;
     const line = lineOf(row('a', { born: NOW - 60 * MIN, usd: 10, steps: [1, 1], lastStepAt: behind }), NOW + 5_000)!;
-    expect(line.points.at(-2)).toEqual({ t: behind, v: 9 });
-    expect(line.points.at(-3)).toEqual({ t: behind - STEP, v: 8 });
-    expect(line.points.at(-1)).toEqual({ t: NOW + 5_000, v: 10 });
+    expect(line.points.slice(-4)).toEqual([
+      { t: behind - STEP, v: 8 },
+      { t: behind, v: 9 },
+      // Its last bucket ended at now's step, and nothing is known to have been spent since: the meter stands.
+      { t: NOW, v: 10 },
+      { t: NOW + 5_000, v: 10 },
+    ]);
   });
 
   it("draws what a run spent in the window: $0 at the window's left edge, its head the total less the meter there (SV-D2)", () => {
@@ -152,6 +157,17 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
     expect(spentAt(line, TA, born)).toBe(0);
     expect(spentPoints(line, TA, NOW)[0]).toEqual({ t: born, v: 0 });
     expect(spentAt(line, TA, NOW)).toBeCloseTo(0.3);
+  });
+
+  it("begins a resumed conversation's line at its earlier run's spend, which its record's figure holds", () => {
+    // Resumed two minutes ago; the run before it spent $0.40 between six and seven minutes ago.
+    const born = NOW - 2 * MIN;
+    const steps = [0.2, 0.2, ...new Array<number>(8).fill(0), 0.1, 0.1, 0.1, 0];
+    const line = lineOf(row('resumed', { born, usd: 3, steps }), NOW)!;
+    expect(line.bornMs).toBe(NOW - 13 * STEP);
+    expect(line.points[0]).toEqual({ t: NOW - 13 * STEP, v: expect.closeTo(2.3) });
+    expect(spentAt(line, TA, born)).toBeCloseTo(0.4);
+    expect(spentAt(line, TA, NOW)).toBeCloseTo(0.7);
   });
 
   it("draws nothing for another desktop's row: a total and no window spend, no line and no dot (SV-D2)", () => {
@@ -248,7 +264,7 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
   });
 
   it('begins a birth the clock has not reached yet at now: nothing is older than it', () => {
-    const meter = meterOf(row('ahead', { born: NOW + 4_000, usd: 0.3, steps: [0.1, 0] }))!;
+    const meter = meterOf(row('ahead', { born: NOW + 4_000, usd: 0.3, steps: [0.1] }))!;
     const line = lineAt(meter, NOW);
     expect(line.bornMs).toBe(NOW);
     expect(line.points.every((point) => point.t <= NOW)).toBe(true);
