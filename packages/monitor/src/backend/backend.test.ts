@@ -401,7 +401,7 @@ describe('cost', () => {
     expect(rows[0]?.tokens).toEqual({ total: 500 });
   });
 
-  it('steps the series on the 30 s boundary and re-emits only the priced rows', async () => {
+  it('steps the series on the 30 s boundary and re-emits only the rows whose window holds spend', async () => {
     const t = testBackend({
       facts: facts({
         runs: [
@@ -426,6 +426,19 @@ describe('cost', () => {
       lastStepAt: T0 + 30_000,
     });
     expect(t.changes.at(-1)?.upserts.map((row) => row.id)).toEqual(['paid']);
+  });
+
+  it('sends a priced row no more once its last spend has left the window', async () => {
+    const t = testBackend({ facts: facts({ runs: [hostRun()] }), states: [priced()] });
+    await t.backend.ready;
+    t.rows();
+    t.clock.advance(20 * 30_000);
+    const [quiet] = t.rows();
+    expect(quiet?.cost).toEqual({ usd: 1.25, coverage: 'complete', burnPerHour: 6 });
+    const { revision } = t.backend.getSnapshot();
+    t.clock.advance(5 * 60_000);
+    expect(t.rows()[0]).toBe(quiet);
+    expect(t.backend.getSnapshot().revision).toBe(revision);
   });
 
   it('accumulates a resumed epoch of the same conversation and resets for a different one', async () => {
@@ -476,13 +489,9 @@ describe('cost', () => {
       states: [monitorState()],
     });
     await t.backend.ready;
-    expect(t.rows()[0]?.cost).toEqual({
-      usd: 4.5,
-      coverage: 'complete',
-      series: { stepMs: 30_000, steps: new Array<number>(20).fill(0), lastStepAt: T0 },
-    });
+    expect(t.rows()[0]?.cost).toEqual({ usd: 4.5, coverage: 'complete' });
     expect(t.rows()[0]?.tokens).toEqual({ total: 900 });
-    // a run that has reported no state yet has the carried figures and no series
+    // and a run that has reported no state yet the same
     const unobserved = testBackend({ facts: facts({ runs: [hostRun({ carried: { usd: 4.5, tokens: 900 } })] }) });
     await unobserved.backend.ready;
     expect(unobserved.rows()[0]?.cost).toEqual({ usd: 4.5, coverage: 'complete' });

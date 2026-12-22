@@ -75,7 +75,7 @@ host that breaks one.
 | `context` | `{ usedPercent }` when `state.context.usedPercent` is a number | — |
 | `wait` | first blocker, parts kept apart (M2): `{ kind, since, count?, tool: permission.tool, code: failure.code, header: questions[0].header, question: questions[0].prompt, detail: blocker.detail }`, text trimmed like the reply; `count` = `blockers.length + omitted.blockers`, absent when one (M10) | — |
 | `reply` | `lastAssistantMessage` → `{ text (trimmed), at, final }`; no bound of the backend's own (M21: core bounds the message; a host may pass `replyMaxLength`, which bounds the reply, the wait's texts and the activity line by code points) | — |
-| `cost` | the usage ledger (below): `{ usd, coverage, burnPerHour: costRatePerMin × 60, series }`; absent when nothing is priced | — |
+| `cost` | the usage ledger (below): `{ usd, coverage, burnPerHour: costRatePerMin × 60, series? }`, its series only while the window holds spend; absent when nothing is priced | — |
 | `tokens` | `{ total: usage.cumulativeTokens, perMinute: usage.burnRatePerMin }` | — |
 | `unread` | the unread ledger (L5) | false |
 | `device` | host `device` | host `device` |
@@ -130,7 +130,8 @@ MV-8b) per run id: runs keyed `${runtimeRunId}:${epoch}` under one entry,
 a session continuity rule (same provider + native session accumulates across epochs; a different conversation resets),
 `total`/`coverage`/20 × 30 s `steps` from core's `costHistory` buckets — which is what refills the ten-minute window after
 a daemon restart (L11; seed/export persistence is NOT ported). Histories are recomputed per run on its state change and
-for every run at the 30 s boundary (the series' `lastStepAt` moves then, so a priced row emits once per step).
+for every run at the 30 s boundary. A row whose window holds spend emits once per step, because its buckets move; a
+window that holds none has no series, so a priced row that sits quiet emits nothing.
 
 **Across a resumed conversation (M15)** the reading is a host option, `cost: { acrossEpochs }`: `accumulate` (puppeteer
 Godview's seam — the run is `${runtimeRunId}:${epoch}`, the conversation the provider + native session, so a resumed

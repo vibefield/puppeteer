@@ -198,8 +198,8 @@ export function createMonitorBackend(options: CreateMonitorBackendOptions): Moni
   /**
    * The row's cost from the ledger's history and core's live rate, on top of what the host carried from the session's
    * earlier runs (`MonitorHostRun.carried`); the same object while none of them moved. The carried total is priced
-   * work: with it the row has a cost before the run has priced anything of its own (its series then reads nothing
-   * spent in the window), and work the run could not price (`unpriced`) makes the whole a floor.
+   * work: with it the row has a cost before the run has priced anything of its own, and work the run could not price
+   * (`unpriced`) makes the whole a floor.
    */
   const costOf = (
     runtimeRunId: string,
@@ -233,9 +233,7 @@ export function createMonitorBackend(options: CreateMonitorBackendOptions): Moni
                   ? 'partial'
                   : 'complete',
             ...(ratePerMin === undefined ? {} : { burnPerHour: ratePerMin * 60 }),
-            ...(history === undefined
-              ? {}
-              : { series: { stepMs: history.stepMs, steps: history.steps, lastStepAt: history.lastStepAt } }),
+            ...(history?.series === undefined ? {} : { series: history.series }),
           });
     costCache.set(runtimeRunId, { history, ratePerMin, carriedUsd, carriedCoverage, unpriced, cost });
     return cost;
@@ -567,7 +565,8 @@ export function createMonitorBackend(options: CreateMonitorBackendOptions): Moni
   };
   armRecency();
 
-  // The 30 s step, aligned to the boundaries so every row's bars shift together; a priced row re-emits once per step.
+  // The 30 s step, aligned to the boundaries so every row's bars shift together; a row whose window holds spend
+  // re-emits once per step.
   const armStep = (): void => {
     cancelStep = clock.schedule(USAGE_STEP_MS - (clock.now() % USAGE_STEP_MS), () => {
       cancelStep = undefined;
