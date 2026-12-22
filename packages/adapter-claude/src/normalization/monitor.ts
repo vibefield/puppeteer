@@ -215,12 +215,17 @@ export class ClaudeMonitorEvidence {
     return this.rootBatch([replace('context', [])], observedAt, hookEvidence(evidenceId), this.currentNativeSessionId);
   }
 
-  rootStatusBatch(payload: unknown, observedAt: string, evidenceId: string): AdapterMonitorObservationBatch | null {
+  rootStatusBatch(
+    payload: unknown,
+    observedAt: string,
+    evidenceId: string,
+    window?: number,
+  ): AdapterMonitorObservationBatch | null {
     const environmentEvents = claudeEnvironmentEvents(payload);
     const environment = environmentEvents.find((event) => event.type === 'environment:updated');
     const model = environmentEvents.find((event) => event.type === 'model:updated');
     const effort = environmentEvents.find((event) => event.type === 'effort:updated');
-    const context = claudeContextWindowEvent(payload);
+    const context = claudeContextWindowEvent(payload, window);
     if (environmentEvents.length === 0 && !context) return null;
     const metadata = claudeStatusChannelMetadata(payload);
     if (metadata.nativeSessionId) this.observeNativeSession(metadata.nativeSessionId);

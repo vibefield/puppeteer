@@ -1333,6 +1333,7 @@ function createClaudeObservation(
       statusEnvelope.body,
       statusEnvelope.receivedAt,
       statusEnvelope.requestId,
+      sessionMod.window(),
     );
     if (monitorBatch) emitMonitorBatch(monitorBatch);
 
@@ -1359,7 +1360,7 @@ function createClaudeObservation(
       }
     }
 
-    const contextEvent = claudeContextWindowEvent(statusEnvelope.body);
+    const contextEvent = claudeContextWindowEvent(statusEnvelope.body, sessionMod.window());
     if (!contextEvent) return;
     if (contextEvent.type === 'context-window:invalidated') {
       if (!observedStatusContextKey) return;

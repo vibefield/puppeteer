@@ -424,9 +424,9 @@ describe.runIf(live)('what the window of a real Claude session holds (live)', ()
       const { usedTokens, windowTokens, parts } = receipt.reading;
       expect(usedTokens).toBe(claudeLiveInputTokens(request));
       expect(parts.reduce((total, { tokens }) => total + tokens!, 0)).toBe(usedTokens);
-      const shown = envelopes.flatMap(({ event }) => (event.type === 'context-window:updated' ? [event] : [])).at(-1);
-      expect(shown).toMatchObject({ usedTokens, usedPercentage: Math.round((100 * usedTokens) / windowTokens) });
-      return receipt.reading;
+      const ring = envelopes.flatMap(({ event }) => (event.type === 'context-window:updated' ? [event] : [])).at(-1)!;
+      expect(ring).toMatchObject({ usedTokens, usedPercentage: Math.round((100 * usedTokens) / windowTokens) });
+      return { parts, ringAgrees: ring.capacityTokens === windowTokens };
     };
     const uncounted = { status: 'unavailable', reason: 'Claude has not counted this conversation yet' };
     const say = async (words: string) => {
@@ -448,12 +448,13 @@ describe.runIf(live)('what the window of a real Claude session holds (live)', ()
       expect(parts.map(({ id }) => id)).toEqual(['system', 'mcp', 'skills', 'instructions', 'conversation']);
       const more = await say('half-written-while-idle');
 
-      // In a turn it is what the model counted before it.
+      // In a turn it is what the model counted before it. The mod has made a request since the first message, and said
+      // with it which window Claude Code has settled on: so the ring is of that one too, from here on.
       const release = provider.holdTurns();
       await lane.type('a-turn-that-takes-long');
       await send(lane, 'a-turn-that-takes-long');
       await lane.type('half-written-in-a-turn');
-      await counted(more);
+      expect(await counted(more)).toMatchObject({ ringAgrees: true });
       release();
       await waitFor(() => turns() === 3, 'the third turn');
       await say('half-written-in-a-turn');
@@ -468,7 +469,7 @@ describe.runIf(live)('what the window of a real Claude session holds (live)', ()
         const words = `half-written-after-${command.slice(1)}-${CLAUDE_LIVE_RESPONSE_MARKER}`;
         await lane.type(words);
         await expect(read()).resolves.toEqual(uncounted);
-        await counted(await say(words));
+        expect(await counted(await say(words))).toMatchObject({ ringAgrees: true });
         expect(lane.transcripts().length).toBe(command === '/clear' ? written + 1 : written);
       }
     } catch (cause) {

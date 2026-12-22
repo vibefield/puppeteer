@@ -86,6 +86,11 @@ export interface SessionModOutcome {
 export interface SessionModPoll {
   session_id: string;
   nonce: string;
+  /**
+   * The window Claude Code measures by, `rawMaxTokens`. With the first message of a session it can settle on a smaller
+   * one than its model's, and it says the model's until then.
+   */
+  window?: number | undefined;
   outcome?: SessionModOutcome | undefined;
 }
 
@@ -345,6 +350,12 @@ async function promptEmptied($: ClaudeMod, prompt: Prompt): Promise<void> {
   if (prompt.held.heard) await putBack($, prompt, prompt.held);
 }
 
+/** The window Claude Code measures by now. The status line gives the percent of it, and beside it the model's own. */
+async function measuredWindow($: ClaudeMod): Promise<number | undefined> {
+  const usage = await $.session.usage({ breakdown: 'summary' }).catch(() => undefined);
+  return usage?.context.breakdown?.rawMaxTokens;
+}
+
 /** What the window holds, by Claude Code's own figures: each list cut to the fields the host reads. */
 async function readWindow($: ClaudeMod): Promise<Result> {
   const [{ context }, servers] = await Promise.all([
@@ -417,7 +428,13 @@ async function listen($: ClaudeMod, endpoint: string, prompt: Prompt): Promise<v
   /** One request, and what its answer asked; resolves to how long to wait before the next. */
   const exchange = async (): Promise<number> => {
     const nonce = crypto.randomUUID();
-    const poll: SessionModPoll = { session_id: await $.session.id(), nonce, ...(outcome ? { outcome } : {}) };
+    const poll: SessionModPoll = {
+      session_id: await $.session.id(),
+      nonce,
+      // A draft set aside waits for nothing else: a key that comes meanwhile is one more in the way of the words.
+      window: outcome?.aside ? undefined : await measuredWindow($),
+      ...(outcome ? { outcome } : {}),
+    };
     const asked = performance.now();
     const response = await $.http.fetch(endpoint, {
       method: 'POST',

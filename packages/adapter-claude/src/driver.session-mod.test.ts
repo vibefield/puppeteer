@@ -266,6 +266,29 @@ describe('what the window of a session holds', () => {
   });
 });
 
+describe('the ring of a session', () => {
+  it('is of the window Claude Code compacts in once the mod has said it, and of the status line until then', async () => {
+    const { session, prepared, bound } = await launch();
+    const projection = projectAgentEvents(session);
+    const statusLine = post(prepared, bound, 'statusline');
+    const capacities = () => [
+      projection.state.contextWindow?.capacityTokens,
+      projection.monitorBatches
+        .flatMap(({ updates }) => updates)
+        .flatMap((update) => (update.family === 'context' && 'values' in update ? update.values : []))
+        .at(-1)?.value.capacityTokens,
+    ];
+    const unanswered = { context_window_size: 1_000_000, total_input_tokens: 0, current_usage: null };
+    await statusLine({ context_window: unanswered });
+    expect(capacities()).toEqual([1_000_000, 1_000_000]);
+
+    await run(prepared);
+    await offered(session);
+    await statusLine({ context_window: unanswered });
+    expect(capacities()).toEqual([400_000, 400_000]);
+  });
+});
+
 describe('a message to a session with something half written in its prompt', () => {
   const DRAFT = { text: 'half a draft', cursor: 6 };
 

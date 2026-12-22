@@ -148,15 +148,20 @@ export function claudeEnvironmentEvents(payload: unknown): ClaudeStatusEnvironme
   return events;
 }
 
-/** Convert Claude's provider-defined input-only usage into the shared used/size event. */
+/**
+ * Convert Claude's provider-defined input-only usage into the shared used/size event. `window` is the one its percentage
+ * is of, where the session's mod has said it: up to where Claude Code compacts, while `context_window_size` is the
+ * model's whole one.
+ */
 export function claudeContextWindowEvent(
   payload: unknown,
+  window?: number,
 ): ContextWindowUpdatedEvent | ContextWindowInvalidatedEvent | null {
   if (!payload || typeof payload !== 'object') return null;
   const body = payload as ClaudeStatusLinePayload;
   const context = body.context_window;
   if (!context) return null;
-  const capacityTokens = nonNegativeNumber(context.context_window_size);
+  const capacityTokens = window ?? nonNegativeNumber(context.context_window_size);
   if (context.current_usage === null) {
     // Before the first API response Claude reports a known empty window:
     // total_input_tokens=0, a concrete capacity, and null usage/percentages.

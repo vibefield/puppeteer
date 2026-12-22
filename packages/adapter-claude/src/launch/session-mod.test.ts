@@ -79,7 +79,7 @@ describe('the session mod', () => {
 
     const first = await request();
     expect(first).toMatchObject({ url: ENDPOINT, authorization: 'Bearer bearer' });
-    expect(first.poll).toEqual({ session_id: claude.sessionId, nonce: expect.any(String) });
+    expect(first.poll).toEqual({ session_id: claude.sessionId, nonce: expect.any(String), window: 400_000 });
 
     // `/clear` starts another session in the same process.
     claude.sessionId = '00000000-0000-4000-8000-0000000000c1';
@@ -186,6 +186,31 @@ describe('the session mod', () => {
     expect(outcome!.context!.mcpTools).toContainEqual({ name: 'mcp__probe__probe_read' });
     expect(claude.fills).toEqual([]);
     expect(claude.did).toEqual([]);
+  });
+
+  it('says with each request which window Claude Code measures by, and asks on where that is not to be had', async () => {
+    const { claude, request } = session();
+    const { tokens, breakdown } = claude.usage.context;
+    claude.usage = { context: { tokens, breakdown: { ...breakdown!, rawMaxTokens: 1_000_000 } } };
+    await claude.start(register);
+    const first = await request();
+    expect(first.poll.window).toBe(1_000_000);
+    // It settles on a smaller one with the first message.
+    claude.usage = { context: { tokens, breakdown } };
+    first.answer({});
+    const second = await request();
+    expect(second.poll.window).toBe(400_000);
+    claude.usage = { context: {} };
+    second.answer({ ask: { model: 'opus' } });
+    const third = await request();
+    expect(third.poll).toEqual({
+      session_id: claude.sessionId,
+      nonce: expect.any(String),
+      outcome: { nonce: second.poll.nonce, took: true },
+    });
+    vi.spyOn(claude.$.session, 'usage').mockRejectedValue(new Error('no session is bound'));
+    third.answer({});
+    expect((await request()).poll).toEqual({ session_id: claude.sessionId, nonce: expect.any(String) });
   });
 
   it('leaves out what Claude Code does not say of the window, and says so where it says nothing', async () => {
@@ -327,6 +352,16 @@ describe('what a person has half written', () => {
       },
     };
   }
+
+  it('waits for nothing else before the host hears that it is aside', async () => {
+    const { claude, requests, ask } = await drafting();
+    const usage = vi.spyOn(claude.$.session, 'usage');
+    expect(await ask('aside')).toMatchObject({ aside: true });
+    expect(usage).not.toHaveBeenCalled();
+    expect(requests.at(-1)!.poll.window).toBeUndefined();
+    await ask('back');
+    expect(requests.at(-1)!.poll.window).toBe(400_000);
+  });
 
   it('is left alone where there is none: the prompt is looked at, and the host told there is nothing to wait for', async () => {
     const { claude, ask } = await drafting('', 0);

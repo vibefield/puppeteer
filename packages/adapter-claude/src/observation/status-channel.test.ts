@@ -129,6 +129,25 @@ describe('claudeContextWindowEvent', () => {
     });
   });
 
+  it('is of the window Claude Code compacts in, where it has said that beside the status line', () => {
+    const of = (context_window: object) =>
+      claudeContextWindowEvent({ context_window: { context_window_size: 1_000_000, ...context_window } }, 400_000);
+    const counted = { input_tokens: 9, cache_creation_input_tokens: 300, cache_read_input_tokens: 20_000 };
+    expect(of({ current_usage: counted, used_percentage: 5 })).toMatchObject({
+      usedTokens: 20_309,
+      capacityTokens: 400_000,
+      usedPercentage: 5,
+    });
+    expect(of({ current_usage: null, total_input_tokens: 0 })).toMatchObject({
+      usedTokens: 0,
+      capacityTokens: 400_000,
+    });
+    expect(of({ current_usage: {}, used_percentage: 13 })).toMatchObject({
+      usedTokens: 52_000,
+      capacityTokens: 400_000,
+    });
+  });
+
   it("preserves Claude's provider percentage even when its exact counts imply a different ratio", () => {
     expect(
       claudeContextWindowEvent({
