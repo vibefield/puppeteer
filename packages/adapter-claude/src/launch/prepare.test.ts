@@ -11,7 +11,7 @@ import {
 import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isAgentLaunchRefusedError } from '@vibefield/puppeteer-core';
 import {
@@ -876,10 +876,11 @@ describe('the session mod of a launch', () => {
     const run = vi.fn(
       async (_executable: string, _args: string[], _env: Readonly<Record<string, string>>) => undefined,
     );
+    const configDir = resolve('/work/account');
     const p = await prepare({
       executable: '/opt/claude',
       env: { ANTHROPIC_BASE_URL: 'http://gateway' },
-      configDir: '/work/account',
+      configDir,
       otelLogsEndpoint: 'http://127.0.0.1:4100/v1/logs',
       statusLineEndpoint: 'http://127.0.0.1:4100/statusline',
       sessionMod: { endpoint, run },
@@ -895,7 +896,7 @@ describe('the session mod of a launch', () => {
       [
         '/opt/claude',
         ['--plugin-dir', folder, 'plugin', 'validate', folder],
-        { ANTHROPIC_BASE_URL: 'http://gateway', CLAUDE_CONFIG_DIR: '/work/account' },
+        { ANTHROPIC_BASE_URL: 'http://gateway', CLAUDE_CONFIG_DIR: configDir },
       ],
     ]);
     expect(p.env).toMatchObject({ PUPPETEER_HOOK_TOKEN: BASE.token, OTEL_LOGS_EXPORTER: 'otlp' });
