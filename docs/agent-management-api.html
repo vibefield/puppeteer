@@ -2175,9 +2175,10 @@ if (result.status === 'available') {
               An available catalog includes <code>provider</code>, optional <code>profileId</code>, <code>cwd</code>,
               <code>observedAt</code>, source kind and native version, freshness, completeness, and model choices. IDs
               are opaque: preserve the exact value, including provider-qualified and combined model/effort choices. Each
-              model owns its own <code>controls</code>, whose roles are <code>effort</code>, <code>thinking</code>, or
-              <code>variant</code>. A native reasoning hint alone does not establish a list of supported values. Catalog
-              membership describes the native picker; it does not promise paid inference access.
+              model owns its own <code>controls</code>, whose roles are <code>effort</code>, <code>thinking</code>,
+              <code>variant</code>, or <code>mode</code> (a setting beside the level, like Claude Code’s Ultracode). A
+              native reasoning hint alone does not establish a list of supported values. Catalog membership describes the
+              native picker; it does not promise paid inference access.
             </p>
             <div class="table-wrap">
               <table>

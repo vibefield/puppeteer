@@ -187,6 +187,8 @@ export interface CreateClaudeSessionOptions extends AgentRunBriefing {
   providerVersion?: string | undefined;
   /** Open-ended effort intent passed through to Claude Code. */
   effort?: string | undefined;
+  /** Whether the session starts with Claude's Ultracode; absent, as the person's own settings say. */
+  ultracode?: boolean | undefined;
   /** Native settings layers loaded by Claude and considered for status-line delegation. */
   settingSources?: readonly import('./observation/status-channel.js').ClaudeSettingSource[] | undefined;
   /** Claude user configuration root when the launching environment relocates it. */
@@ -446,6 +448,7 @@ export async function prepareClaudeTuiSession(
       permissionMode: options.permissionMode,
       model: options.model,
       effort: options.effort,
+      ultracode: options.ultracode,
       settingSources: options.settingSources,
       configDir: options.configDir,
       fileChangeMatcher: options.fileChangeMatcher,
@@ -1609,6 +1612,7 @@ export async function createClaudeSession(options: CreateClaudeSessionOptions): 
     permissionMode: options.permissionMode,
     model: options.model,
     effort: options.effort,
+    ultracode: options.ultracode,
     settingSources: options.settingSources,
     configDir: options.configDir,
     providerVersion: options.providerVersion,

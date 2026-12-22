@@ -1,4 +1,9 @@
-import { defineModelService, type AgentModelChoice, type AgentModelService } from '@vibefield/puppeteer-core';
+import {
+  defineModelService,
+  type AgentModelChoice,
+  type AgentModelControl,
+  type AgentModelService,
+} from '@vibefield/puppeteer-core';
 import {
   createNativeRpc,
   nativeArray,
@@ -10,10 +15,27 @@ import {
   type NativeModelProbeOptions,
 } from '@vibefield/puppeteer-native-observation';
 import { resolveClaudeExecutable } from '../detection.js';
+import { supportsClaudeSessionMod } from '../launch/session-mod-staging.js';
 import { createClaudeProfileService, CLAUDE_PROFILE_ROOT_VARIABLE } from './profiles.js';
 
+/**
+ * Claude Code's Ultracode: dynamic workflows on every task. It is no level but a mode beside it, and Claude Code's list
+ * does not name it: every model that has the level `xhigh` has it, and no other (2.1.354).
+ */
+const ULTRACODE: AgentModelControl = {
+  id: 'ultracode',
+  label: 'Ultracode',
+  role: 'mode',
+  values: [
+    { id: 'on', label: 'On' },
+    { id: 'off', label: 'Off' },
+  ],
+};
+
 /** Native initialization model choices, including aliases and their model-specific effort domains. */
-export function decodeClaudeModels(value: unknown): AgentModelChoice[] {
+export function decodeClaudeModels(value: unknown, version?: string): AgentModelChoice[] {
+  // The versions whose running sessions can be asked for it. An older one may start without it and say nothing.
+  const hasUltracode = supportsClaudeSessionMod(version);
   return nativeArray(value).map((item) => {
     const row = nativeRecord(item);
     const efforts =
@@ -25,9 +47,19 @@ export function decodeClaudeModels(value: unknown): AgentModelChoice[] {
       label: row?.displayName as string,
       ...(typeof row?.resolvedModel === 'string' && row.resolvedModel ? { resolvedModelId: row.resolvedModel } : {}),
       ...(typeof row?.description === 'string' && row.description ? { description: row.description } : {}),
-      controls: efforts.length
-        ? [{ id: 'effort', label: 'Effort', role: 'effort', values: efforts.map((id) => ({ id, label: id })) }]
-        : [],
+      controls: [
+        ...(efforts.length
+          ? [
+              {
+                id: 'effort',
+                label: 'Effort',
+                role: 'effort' as const,
+                values: efforts.map((id) => ({ id, label: id })),
+              },
+            ]
+          : []),
+        ...(hasUltracode && efforts.includes('xhigh') ? [ULTRACODE] : []),
+      ],
     };
   });
 }
@@ -94,16 +126,17 @@ export function createClaudeModelService(options: NativeModelProbeOptions = {}):
             source: { kind: 'native-protocol', freshness: 'unknown', ...(version ? { nativeVersion: version } : {}) },
             completeness: 'complete',
             customModels: true,
-            models: decodeClaudeModels(initialized?.models),
+            models: decodeClaudeModels(initialized?.models, version),
           },
         };
       } finally {
         await client.close();
       }
     },
-    toAgentOptions: (selection) => ({
-      model: selection.modelId,
-      ...(selection.controls?.effort ? { effort: selection.controls.effort } : {}),
+    toAgentOptions: ({ modelId, controls = {} }) => ({
+      model: modelId,
+      ...(controls.effort ? { effort: controls.effort } : {}),
+      ...(controls.ultracode ? { ultracode: controls.ultracode === 'on' } : {}),
     }),
   });
 }

@@ -787,6 +787,7 @@ describe('createBuiltinProviders launch options', () => {
       agentOptions: {
         model: 'claude-fable-5',
         effort: 'high',
+        ultracode: true,
         settingSources: ['project', 'local'],
         permissionMode: 'plan',
         fileChangeMatcher: '.env|.envrc',
@@ -814,6 +815,7 @@ describe('createBuiltinProviders launch options', () => {
         providerVersion: '2.1.226',
         model: 'claude-fable-5',
         effort: 'high',
+        ultracode: true,
         settingSources: ['project', 'local'],
         permissionMode: 'plan',
         fileChangeMatcher: '.env|.envrc',
@@ -1515,6 +1517,7 @@ describe('createBuiltinProviders launch options', () => {
       ingress: { port: 4242, token: 'prepared-ingress' },
       agentOptions: {
         model: 'sonnet',
+        ultracode: false,
         permissionMode: 'plan',
         configDir: '/work/claude-config',
         fileChangeMatcher: '.env',
@@ -1527,6 +1530,7 @@ describe('createBuiltinProviders launch options', () => {
         executable: '/opt/claude',
         providerVersion: '2.1.226',
         model: 'sonnet',
+        ultracode: false,
         permissionMode: 'plan',
         configDir: '/work/claude-config',
         fileChangeMatcher: '.env',

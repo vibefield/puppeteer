@@ -1,8 +1,9 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { AgentModelCatalog } from '@vibefield/puppeteer-core';
 import { expect, it } from 'vitest';
-import { createClaudeModelService } from './models.js';
+import { createClaudeModelService, decodeClaudeModels } from './models.js';
 
 it('initializes only metadata under the requested account, without prompts or credential leakage', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'claude-models-'));
@@ -60,4 +61,49 @@ it('initializes only metadata under the requested account, without prompts or cr
   } finally {
     await rm(cwd, { recursive: true, force: true });
   }
+});
+
+it('lists Ultracode beside the levels of a model that has the level xhigh, from the first version it was measured in', () => {
+  const rows = [
+    { value: 'opus', displayName: 'Opus', supportsEffort: true, supportedEffortLevels: ['low', 'xhigh', 'max'] },
+    { value: 'claude-opus-4-6', displayName: 'Opus 4.6', supportsEffort: true, supportedEffortLevels: ['low', 'max'] },
+    { value: 'claude-haiku-4-5', displayName: 'Haiku 4.5' },
+  ];
+  const listed = (version?: string) =>
+    decodeClaudeModels(rows, version).map(({ id, controls }) => [id, ...controls.map((control) => control.id)]);
+  const older = [['opus', 'effort'], ['claude-opus-4-6', 'effort'], ['claude-haiku-4-5']];
+  expect(listed('2.1.346')).toEqual([['opus', 'effort', 'ultracode'], ...older.slice(1)]);
+  expect(listed('2.1.345')).toEqual(older);
+  expect(listed()).toEqual(older);
+  expect(decodeClaudeModels(rows, '2.1.354')[0]!.controls[1]).toEqual({
+    id: 'ultracode',
+    label: 'Ultracode',
+    role: 'mode',
+    values: [
+      { id: 'on', label: 'On' },
+      { id: 'off', label: 'Off' },
+    ],
+  });
+});
+
+it('hands a launch each control that was chosen, and none that was not', () => {
+  const service = createClaudeModelService({ env: {} });
+  const catalog: AgentModelCatalog = {
+    provider: 'claude',
+    cwd: '/workspace',
+    observedAt: '2026-12-22T12:00:00.000Z',
+    source: { kind: 'native-protocol', freshness: 'unknown' },
+    completeness: 'complete',
+    customModels: true,
+    models: decodeClaudeModels(
+      [{ value: 'opus', displayName: 'Opus', supportsEffort: true, supportedEffortLevels: ['low', 'xhigh'] }],
+      '2.1.354',
+    ),
+  };
+  const options = (controls?: Record<string, string>) =>
+    service.toAgentOptions({ modelId: 'opus', ...(controls ? { controls } : {}) }, catalog);
+  expect(options()).toEqual({ model: 'opus' });
+  expect(options({ effort: 'low', ultracode: 'on' })).toEqual({ model: 'opus', effort: 'low', ultracode: true });
+  // Said too: it may be on in the person's own settings.
+  expect(options({ ultracode: 'off' })).toEqual({ model: 'opus', ultracode: false });
 });
