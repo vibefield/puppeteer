@@ -16,6 +16,9 @@
  * - `viewWantsHistory` / `keepPast` / `lendHistory`: the record's past as
  *   `capabilities.history` — read while a mounted view declares it, kept as
  *   the same object while nothing moved, built once per snapshot.
+ * - `viewWantsSpend` / `lendSpend`: spend over a window as `capabilities.spend`
+ *   — read while a mounted view declares it, over the window its report names
+ *   (the toolkit's `spendWindow`), built once per snapshot.
  */
 
 export type { FrameScheduler } from '../model.js';
@@ -23,6 +26,7 @@ export { createFrameScheduler, frameScheduler, type RequestFrame } from './frame
 export { MonitorViewHost, type MonitorViewHostProps } from './MonitorViewHost.js';
 export { HISTORY_WINDOW_MS, keepPast, lendHistory, viewWantsHistory, type LendHistoryOptions } from './history.js';
 export { keepStage } from './parts.js';
+export { lendSpend, viewWantsSpend, type LendSpendOptions } from './spend.js';
 export {
   createViewSlot,
   VIEW_ROOT_ATTRIBUTE,
