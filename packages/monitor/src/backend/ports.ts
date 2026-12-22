@@ -9,6 +9,7 @@ import type {
   MonitorSeries,
   MonitorSpawnDevice,
   MonitorSpawnTarget,
+  MonitorSpendSnapshot,
   MonitorSpendStep,
   MonitorSpendWindow,
   MonitorStop,
@@ -367,6 +368,8 @@ export interface CreateMonitorBackendOptions {
   sink: MonitorCommandSink;
   /** The record (capability `history`). Absent: `readPast` answers nothing, and views draw runtime state alone. */
   history?: MonitorHistoryPort | undefined;
+  /** The record of spend (capability `spend`). Absent: `readSpend` answers nothing, and views draw their rows' own. */
+  spend?: MonitorSpendPort | undefined;
   /**
    * Cost across a resumed conversation (M15): `accumulate` is puppeteer Godview's reading (a new epoch of the same
    * provider + native session adds up; a new conversation resets), `current` is VibeField's (the current epoch alone).
@@ -437,6 +440,12 @@ export interface MonitorBackend {
    * words). `undefined` when the backend has no history port: there is no record here to lend.
    */
   readPast(window: MonitorPastWindow, signal?: AbortSignal): Promise<MonitorPastSnapshot | undefined>;
+  /**
+   * What each session spent in a window, joined with the model as it is now: the row that holds it, and its project's
+   * colour. Read through the spend port at each ask and held nowhere; rejects as the port does. `undefined` when the
+   * backend has no spend port.
+   */
+  readSpend(window: MonitorSpendWindow, signal?: AbortSignal): Promise<MonitorSpendSnapshot | undefined>;
   /** Resolves once the runtime's all-runs listing has been merged. */
   readonly ready: Promise<void>;
   dispose(): void;

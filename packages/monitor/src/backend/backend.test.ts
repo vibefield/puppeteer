@@ -951,6 +951,62 @@ describe('identity (L4)', () => {
   });
 });
 
+describe('spend over a window (capability `spend`)', () => {
+  const window = { since: T0 - 3_600_000, until: T0, stepMs: 60_000 };
+  const session = {
+    provider: 'Claude Code',
+    usd: 1.5,
+    coverage: 'complete',
+    steps: [{ at: T0 - 120_000, usd: 1.5 }],
+  } as const;
+
+  it('joins each session with the row that holds it now, and its project with the colour it was dealt', async () => {
+    const asked: unknown[] = [];
+    const t = testBackend({
+      // a run promoted from a shell keeps the shell's id
+      facts: facts({ runs: [hostRun({ projectKey: '/work/site', terminalIdentity: 'shell-9' })] }),
+      states: [monitorState()],
+      spend: {
+        read: (...ask) => {
+          asked.push(ask);
+          return Promise.resolve({
+            ...window,
+            truncated: true,
+            sessions: [
+              { ...session, key: 'held', runtimeRunId: 'run-1', project: '/work/site' },
+              { ...session, key: 'over', runtimeRunId: 'run-0', title: 'Fix the importer', project: '/work/site' },
+              { ...session, key: 'elsewhere', project: '/never/dealt' },
+            ],
+          });
+        },
+      },
+    });
+    await t.backend.ready;
+    t.rows();
+    const { signal } = new AbortController();
+    const spend = await t.backend.readSpend(window, signal);
+    expect(asked).toEqual([[window, { signal }]]);
+    expect(spend).toEqual({
+      ...window,
+      truncated: true,
+      sessions: [
+        { ...session, key: 'held', id: 'shell-9', project: { name: 'site', seq: 0 } },
+        { ...session, key: 'over', title: 'Fix the importer', project: { name: 'site', seq: 0 } },
+        { ...session, key: 'elsewhere', project: { name: 'dealt' } },
+      ],
+    });
+    // only read: a session this runtime never ran deals no colour
+    expect(t.identity.seq('/never/dealt')).toBeUndefined();
+    expect(Object.isFrozen(spend?.sessions[0])).toBe(true);
+  });
+
+  it('answers nothing with no record to read, and passes a refusal on to whoever asked', async () => {
+    await expect(testBackend().backend.readSpend(window)).resolves.toBeUndefined();
+    const starting = testBackend({ spend: { read: () => Promise.reject(new Error('The record is starting')) } });
+    await expect(starting.backend.readSpend(window)).rejects.toThrow('The record is starting');
+  });
+});
+
 describe('the spawn menu in the model', () => {
   const sets = [
     { id: 'native', label: 'This Mac', kind: 'native' as const, isDefault: true, personas: [] },

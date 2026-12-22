@@ -16,6 +16,7 @@ import {
   classifyTerminalStatus,
   deriveAgentRow,
   deriveTerminalRow,
+  folderName,
   isStale,
   personaSets,
   projectKey,
@@ -578,6 +579,13 @@ export function createMonitorBackend(options: CreateMonitorBackendOptions): Moni
   armStep();
   schedule();
 
+  const idOf = (runtimeRunId: string): string | undefined => {
+    if (disposed) return undefined;
+    const id = idByRun.get(runtimeRunId);
+    const inputs = id === undefined ? undefined : entries.get(id)?.inputs;
+    return inputs?.kind === 'agent' && inputs.host.runtimeRunId === runtimeRunId ? id : undefined;
+  };
+
   return {
     ready,
     getSnapshot: () => snapshot,
@@ -665,12 +673,7 @@ export function createMonitorBackend(options: CreateMonitorBackendOptions): Moni
       // A copy: the ledger is the backend's, and the host keeps what it reads.
       return new Map(unread.seenAtById);
     },
-    idOf(runtimeRunId) {
-      if (disposed) return undefined;
-      const id = idByRun.get(runtimeRunId);
-      const inputs = id === undefined ? undefined : entries.get(id)?.inputs;
-      return inputs?.kind === 'agent' && inputs.host.runtimeRunId === runtimeRunId ? id : undefined;
-    },
+    idOf,
     async readPast(asked, signal) {
       const window = clampPastWindow(asked) ?? { sinceMs: asked.untilMs, untilMs: asked.untilMs };
       const port = options.history;
@@ -708,6 +711,25 @@ export function createMonitorBackend(options: CreateMonitorBackendOptions): Moni
           readAt: clock.now(),
         }),
       );
+    },
+    async readSpend(window, signal) {
+      if (options.spend === undefined) return undefined;
+      const { sessions, ...answer } = await options.spend.read(window, { ...(signal ? { signal } : {}) });
+      return freezeTree({
+        ...answer,
+        sessions: sessions.map(({ runtimeRunId, project, ...session }) => {
+          const id = runtimeRunId === undefined ? undefined : idOf(runtimeRunId);
+          // read, never dealt, as a past's colour is
+          const seq = project === undefined ? undefined : identity.seq(project);
+          return {
+            ...session,
+            ...(id === undefined ? {} : { id }),
+            ...(project === undefined
+              ? {}
+              : { project: { name: folderName(project, session.provider), ...(seq === undefined ? {} : { seq }) } }),
+          };
+        }),
+      });
     },
     dispose() {
       if (disposed) return;
