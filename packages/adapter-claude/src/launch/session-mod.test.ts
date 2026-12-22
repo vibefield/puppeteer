@@ -202,6 +202,7 @@ describe('the session mod', () => {
 
 describe('what a person has half written', () => {
   const DRAFT = 'half a draft';
+  const pasted = 'the prompt holds a paste or a picture, which would be lost';
 
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
@@ -394,7 +395,7 @@ describe('what a person has half written', () => {
     await message('from the host');
     claude.failing = 3;
     await ask('sent');
-    await elapse(250);
+    await elapse(500);
     expect(claude.prompt).toEqual({ text: DRAFT, cursor: 6 });
 
     await ask('aside');
@@ -431,8 +432,55 @@ describe('what a person has half written', () => {
     expect(claude.prompt).toEqual({ text: DRAFT, cursor: 6 });
   });
 
+  it('is not joined by a message that finds the prompt empty just before it goes back there', async () => {
+    const { claude, ask } = await drafting();
+    await ask('aside');
+    // The first message has left, and Claude Code tells of it only as the second looks at the prompt.
+    await ask('sent');
+    const { fill } = claude.$.prompt;
+    vi.spyOn(claude.$.prompt, 'fill').mockImplementationOnce(async (change) => {
+      const look = await fill(change);
+      await claude.clear();
+      return look;
+    });
+    expect(await ask('aside')).toMatchObject({ took: false, reason: 'the draft set aside before is not back yet' });
+    expect(claude.prompt).toEqual({ text: DRAFT, cursor: 6 });
+  });
+
+  it('is not joined when the person has stashed it, and it comes back a moment after the last message', async () => {
+    for (const last of ['by the host', 'by the person']) {
+      const { claude, requests, ask, elapse, message } = await drafting('', 0);
+      if (last === 'by the host') await ask('aside');
+      else await message(last);
+      requests.at(-1)!.answer({ ask: { draft: 'aside' } });
+      await elapse(0);
+      // The next one may ask before Claude Code has said that the host's last one left.
+      if (last === 'by the host') await message(last);
+      // In a turn it took up to 250 ms to bring a stashed draft back.
+      setTimeout(() => (claude.prompt = { text: DRAFT, cursor: DRAFT.length }), 250);
+      await elapse(500);
+      expect(requests.at(-1)!.poll.outcome, last).toMatchObject({ took: true, aside: true });
+      await message('from the host');
+      await ask('sent');
+      expect(claude.sent).toEqual([last, 'from the host']);
+      expect(claude.prompt).toEqual({ text: DRAFT, cursor: DRAFT.length });
+    }
+  });
+
+  it('is put back at once, and the message refused, when something is pasted just as it steps aside', async () => {
+    const { claude, ask } = await drafting();
+    const { fill } = claude.$.prompt;
+    vi.spyOn(claude.$.prompt, 'fill').mockImplementationOnce(async (change) => {
+      const look = await fill(change);
+      claude.type('[Pasted text #1 +12 lines]');
+      return look;
+    });
+    const { nonce: _, ...outcome } = await ask('aside');
+    expect(outcome).toEqual({ took: false, reason: pasted });
+    expect(claude.prompt).toEqual({ text: 'half a[Pasted text #1 +12 lines] draft', cursor: 32 });
+  });
+
   it('is not touched where it could not be put back as it was, and the host is told why', async () => {
-    const pasted = 'the prompt holds a paste or a picture, which would be lost';
     const cases: Array<[string, (claude: FakeClaudeSession) => unknown, string]> = [
       ['', (claude) => claude.drawHint(true), 'the prompt is in shell mode'],
       [' ls', (claude) => claude.drawHint(true), 'the prompt is in shell mode'],
@@ -460,10 +508,11 @@ describe('what a person has half written', () => {
   });
 
   it('is told to nobody', async () => {
-    const { requests, ask, message } = await drafting('a secret draft', 3);
+    const { requests, ask, elapse, message } = await drafting('a secret draft', 3);
     await ask('aside');
     await message('from the host');
     await ask('sent');
+    await elapse(500);
     await ask('aside');
     await ask('back');
     expect(requests.length).toBeGreaterThan(4);

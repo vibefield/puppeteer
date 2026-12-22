@@ -96,6 +96,11 @@ export class FakeClaudeSession {
   async enter(): Promise<void> {
     if (this.prompt.text === '') return;
     this.sent.push(this.prompt.text);
+    await this.clear();
+  }
+
+  /** The prompt is emptied, and the mod told of it. */
+  async clear(): Promise<void> {
     this.prompt = { text: '', cursor: 0 };
     await this.raise('prompt.change', { origin: { kind: 'clear' } }, { ...this.prompt, origin: { kind: 'clear' } });
   }

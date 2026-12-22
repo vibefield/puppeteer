@@ -128,6 +128,11 @@ const WORDS_TIMEOUT_MS = 5_000;
 const LEAVE_MS = 2_000;
 /** How often a draft that cannot go back yet tries again. */
 const LOOK_MS = 250;
+/**
+ * How long a message waits once the prompt was emptied: what the person has stashed (ctrl+s) may be on its way back
+ * there. It took up to 20 ms after a quick command, and up to 250 ms in a turn (2.1.346, 2.1.354 and 2.1.355).
+ */
+const STASH_BACK_MS = 500;
 /** The longest text Claude Code lets a mod write as it is; of a longer one it shows a label. */
 const MAX_DRAFT_CHARS = 10_000;
 /**
@@ -136,6 +141,7 @@ const MAX_DRAFT_CHARS = 10_000;
  * Wider than the labels there are today: a new kind must not be lost for want of its name here.
  */
 const LABEL = /\[[^[\]\n]* #\d+[^[\]\n]*\]/;
+const PASTED = 'the prompt holds a paste or a picture, which would be lost';
 
 /**
  * Whether Claude Code would send a request for this machine's own address to a proxy: `$.http.fetch` follows the
@@ -174,8 +180,10 @@ function notFilled({ refusal }: PromptFilled): Result {
  * keys, which refuses the words from then on; behind, until Claude Code has taken the paste in, as it always could. And
  * `!`, `?` or an arrow does there what it does in any empty prompt.
  *
- * A draft the person stashed (ctrl+s) Claude Code brings back itself, after any message. The one kept here then waits
- * until that one has left the prompt too.
+ * A draft the person stashed (ctrl+s) Claude Code brings back itself: as a message leaves or a moment later, and at the
+ * end of a command. The next message waits for that moment. The draft kept here waits until the stashed one has left
+ * the prompt too. But after a quick command that one is mostly there first, and this one goes around it, as around
+ * anything typed since: the two then stand there as one, with nothing sent and nothing lost.
  */
 interface HeldDraft {
   /** What stood before the caret, and what stood after it. */
@@ -190,6 +198,8 @@ interface HeldDraft {
 /** What one load of the mod knows of its session's prompt. */
 interface Prompt {
   held: HeldDraft | undefined;
+  /** When it was last sent or cleared, or the host was told that its words can go in. */
+  emptiedAt: number;
   /** What is entered there runs as a command. */
   shellMode: boolean;
 }
@@ -237,20 +247,32 @@ async function putBackWhenEmpty($: ClaudeMod, prompt: Prompt, draft: HeldDraft, 
 
 /** Make way for the host's words. A draft that could not be put back as it was is left alone, and the host told why. */
 async function setAside($: ClaudeMod, prompt: Prompt): Promise<Result> {
+  const wait = prompt.emptiedAt + STASH_BACK_MS - performance.now();
+  if (wait > 0) await new Promise((resolve) => $.clock.after(wait, () => resolve(undefined)));
   // A read does not say so.
   if (prompt.shellMode) return refused('the prompt is in shell mode');
+  // One that goes back as the prompt is looked at may not be seen there yet.
+  const { held } = prompt;
   // An insert of nothing changes nothing, and unlike a read it is refused where the words could not go either.
   const look = await $.prompt.fill({ text: '', mode: 'insert' });
   if (!look.isFilled) return notFilled(look);
   // What leaves the prompt next is the last message still, and would be taken for this one.
-  if (prompt.held !== undefined) return refused('the draft set aside before is not back yet');
-  if (look.text === '') return { took: true };
-  if (LABEL.test(look.text)) return refused('the prompt holds a paste or a picture, which would be lost');
+  if (held !== undefined) return refused('the draft set aside before is not back yet');
+  if (look.text === '') {
+    // The words leave it at once, and the mod is told of that a moment later.
+    prompt.emptiedAt = performance.now();
+    return { took: true };
+  }
+  if (LABEL.test(look.text)) return refused(PASTED);
   if (look.text.length > MAX_DRAFT_CHARS) return refused('the prompt holds a draft too long to be put back');
   const [{ text, cursor }, emptied] = await Promise.all([$.prompt.read(), $.prompt.fill({ text: '' })]);
   if (!emptied.isFilled) return notFilled(emptied);
-  prompt.held = { head: text.slice(0, cursor), tail: text.slice(cursor), heard: false, left: false };
-  return { took: true, aside: true };
+  const draft: HeldDraft = { head: text.slice(0, cursor), tail: text.slice(cursor), heard: false, left: false };
+  prompt.held = draft;
+  if (!LABEL.test(text)) return { took: true, aside: true };
+  // Pasted since the look. What a paste's label stands for is lost with the next message, so not yet (a picture's is).
+  await putBack($, prompt, draft);
+  return refused(PASTED);
 }
 
 /** What became of the words: the host's word for it, or none when it is gone or says something else. */
@@ -264,6 +286,7 @@ async function hearOfWords($: ClaudeMod, prompt: Prompt, word?: 'sent' | 'back')
 
 /** The prompt was sent or cleared. */
 async function promptEmptied($: ClaudeMod, prompt: Prompt): Promise<void> {
+  prompt.emptiedAt = performance.now();
   if (prompt.held === undefined) return;
   prompt.held.left = true;
   if (prompt.held.heard) await putBack($, prompt, prompt.held);
@@ -352,7 +375,7 @@ async function listen($: ClaudeMod, endpoint: string, prompt: Prompt): Promise<v
  * constant the launch writes above this text, never as an argument.
  */
 export const register = (on: ClaudeModOn): void => {
-  const prompt: Prompt = { held: undefined, shellMode: false };
+  const prompt: Prompt = { held: undefined, emptiedAt: -Infinity, shellMode: false };
   on('session.start', async ($, event, next) => {
     const started = await next(event);
     // The session's first prompt waits for this hook, so the listening starts on a timer of its own.
