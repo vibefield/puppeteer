@@ -14,6 +14,7 @@ import {
   createEnvelopeStamper,
   type AccountUsageFetchResult,
   type AdapterEventCandidate,
+  type AgentContextReading,
   type AgentEvent,
   type AgentEventEnvelope,
   type AgentHost,
@@ -653,6 +654,53 @@ describe('createAgentRuntime', () => {
       reason: "the agent's turns are not observed",
     });
     expect(asked).toEqual([toSonnet]);
+
+    await runtime.dispose();
+  });
+
+  it('reads the context from the adapter that can ask its agent, in the middle of a turn too', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'puppeteer-runtime-context-'));
+    const handles = new Map<string, { emit: (event: AgentEventEnvelope) => void }>();
+    const reading: AgentContextReading = {
+      usedTokens: 15_021,
+      windowTokens: 400_000,
+      compactsAtTokens: 367_000,
+      parts: [
+        { id: 'system', tokens: 14_916, entries: [{ kind: 'section', name: 'builtin-tools', tokens: 12_467 }] },
+        { id: 'mcp', tokens: 105, entries: [{ kind: 'server', name: 'docs', tokens: 105, holds: [{ name: 'read' }] }] },
+      ],
+    };
+    const saying = fakeProvider('saying', handles);
+    const runtime = createAgentRuntime({
+      host,
+      defaultCwd: root,
+      providers: [
+        fakeProvider('silent', handles),
+        {
+          ...saying,
+          async createSession(options) {
+            const binding = await saying.createSession(options);
+            const context = { read: async () => ({ status: 'read' as const, reading }) };
+            return { ...binding, services: { ...binding.services, context } };
+          },
+        },
+      ],
+    });
+    const silent = await runtime.spawn({ agent: 'silent', cwd: root });
+    const agent = await runtime.spawn({ agent: 'saying', cwd: root });
+    if ('error' in silent || 'error' in agent) throw new Error('unexpected spawn failure');
+
+    // nothing is worked out for an agent that cannot be asked, and a host need not ask it again
+    await expect(silent.readContext()).resolves.toEqual({
+      status: 'unavailable',
+      reason: 'the adapter names no way to read the context',
+      retryable: false,
+    });
+    await expect(agent.readContext()).resolves.toEqual({ status: 'read', reading });
+    // unlike a switch it types nothing, so a working agent is asked too
+    handles.get(agent.terminalSessionId)?.emit(testEnvelope({ type: 'turn:started', turnId: 'turn-1', prompt: 'go' }));
+    await vi.waitFor(() => expect(agent.status).toBe('working'));
+    await expect(agent.readContext()).resolves.toEqual({ status: 'read', reading });
 
     await runtime.dispose();
   });

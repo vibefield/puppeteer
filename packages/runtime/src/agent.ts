@@ -1,5 +1,6 @@
 import {
   type AgentAdapterBinding,
+  type AgentContextReceipt,
   type AgentEventEnvelope,
   type AgentEventListener,
   type AgentEventSelector,
@@ -217,6 +218,22 @@ export class Agent {
     }
     if (this.status !== 'idle') return Promise.resolve({ status: 'rejected', reason: this.status });
     return service.submit(request);
+  }
+
+  /**
+   * What this agent's context window holds, part by part, as the agent itself says it. Asked whatever it is doing: the
+   * adapter starts no turn and types nothing. An adapter with no way to ask is refused for good.
+   */
+  readContext(): Promise<AgentContextReceipt> {
+    const service = internals(this).adapter.services.context;
+    if (!service) {
+      return Promise.resolve({
+        status: 'unavailable',
+        reason: 'the adapter names no way to read the context',
+        retryable: false,
+      });
+    }
+    return service.read();
   }
 
   observeMonitor(): AgentMonitorHandle {
