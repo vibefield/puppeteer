@@ -1426,3 +1426,38 @@ start a turn in it. Measured as C11 was, with the installed 0.179.0 program. "So
   `NO_PROXY` exempts it. The websocket library Codex is built with has done so since at least 0.90.0 (source).
 - It offers `x-codex-app-server-compression: zstd-stream-v1` each time. The app-server takes that up only with the
   feature `app_server_websocket_compression`, which is off by default. Then a relay between the two can read nothing.
+
+# C14 — What a thread the TUI opens runs at, at 0.179.0, 2026-12-22
+
+The model, effort, sandbox and approval after a move the person types in the pane. Measured as C11 was, with a scripted
+model, on the installed 0.173.0, 0.177.4 and 0.179.0 programs. "Source" is the tagged public source.
+
+## Codex alone, started with all four on its command line (0.179.0)
+
+| The move | The thread runs at |
+|---|---|
+| `/new`, `/clear`, `/fork` | all four of the command line |
+| the same after a `/model` pick | the command line's model and effort again |
+| the same after a `/permissions` pick | the pick |
+| `/resume` | all four of the older conversation's own |
+
+## A TUI on `--remote`
+
+- Its command line has none of them. What a client gave the thread at its start it shows, and does not carry over.
+- `thread/start` names none of the four, and the app-server takes its configuration's. After a `/permissions` pick it
+  names the profile (`permissions`), the approval and the reviewer. 0.177.4 names its own configuration's sandbox and
+  approval each time, and 0.173.0 the model and the effort too.
+- `thread/fork` names the pane's model and effort, and no sandbox or approval.
+- The TUI compares a fork's answer with the parent: the approval, the reviewer, the sandbox and
+  `activePermissionProfile` (source). One that differs it refuses, "The server did not confirm the requested fork
+  permissions or directories." A thread started with a `sandbox` has no active profile, and a fork that names none has
+  the configuration's, `:workspace`. So `/fork` and `/side` were both refused on a thread that a client had started with
+  `workspace-write` and `on-request`, the configuration's own.
+- `thread/resume` names none of the four.
+
+## The app-server
+
+- `thread/resume` with a sandbox or an approval is followed when no client is on the thread. One still loaded is then
+  loaded again, which ends the commands it left in the background. While a client is on it they are ignored, and the
+  answer says what the thread keeps.
+- In plan mode `thread/settings/updated` names plan mode's effort as the thread's.

@@ -79,6 +79,9 @@ const CODEX_TUI_SUMMARY_SINCE = 174;
  */
 const CODEX_ONE_CONNECTION_SINCE = 167;
 
+/** The first 0.x release whose TUI tells its thread at once what a person changes in it, and is told by the thread. */
+const CODEX_TELLS_SETTINGS_SINCE = 133;
+
 /** Empty inject materializes a rollout without a model turn (probe 3). */
 const MATERIALIZE_ITEMS = [{ type: 'text', text: '' }] as const;
 
@@ -179,6 +182,8 @@ export interface CodexObserver {
   readonly briefingWithheld?: readonly AgentBriefingWithheld[] | undefined;
   /** Whether a TUI of this Codex has one connection at a time, so that anyone who comes beside it is somebody else. */
   readonly oneConnection: boolean;
+  /** Whether a thread of this Codex says what it runs at whenever that changes, by a person in the pane too. */
+  readonly tellsSettings: boolean;
   /** Fires once a thread is picked up and its live stream is open. */
   onThread(listener: (info: CodexThreadInfo) => void): () => void;
   /**
@@ -311,6 +316,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   let takesPrompts = false;
   let asksForSummary = false;
   let oneConnection = false;
+  let tellsSettings = false;
   /** Where the observed thread runs, and on whose models, as its last answer said. */
   let threadCwd: string | undefined;
   let threadProvider: string | undefined;
@@ -798,6 +804,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     takesPrompts = codexServerAtLeast(initialized, CODEX_HAND_OVER_SINCE);
     asksForSummary = codexServerAtLeast(initialized, CODEX_TUI_SUMMARY_SINCE);
     oneConnection = codexServerAtLeast(initialized, CODEX_ONE_CONNECTION_SINCE);
+    tellsSettings = codexServerAtLeast(initialized, CODEX_TELLS_SETTINGS_SINCE);
     const { settled } = await withholdUntilAccepted(
       { briefing: pickAgentBriefing(opts.start ?? opts.resumeOverrides ?? {}), withheld: [] },
       opts.briefingRefusal,
@@ -913,6 +920,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     briefing,
     briefingWithheld,
     oneConnection,
+    tellsSettings,
     events: {
       onCandidate(listener) {
         const unsubscribe = events.onCandidate(listener);

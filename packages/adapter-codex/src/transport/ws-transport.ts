@@ -346,11 +346,12 @@ export interface WebSocketTapDoor {
 
 /**
  * What a tap reads of the app-server's answers to the TUI. Every server frame is framed (a message is only found by
- * reading the frames before it), but its JSON is parsed and handed over only while `waiting()` says a request the
- * tap cares about is unanswered, so the replies and notifications of an ordinary turn cost no parse.
+ * reading the frames before it), but its JSON is parsed and handed over only when `waiting` says so: a request the
+ * tap cares about is unanswered, or the frame's bytes name a notification it cares about. The replies and
+ * notifications of an ordinary turn cost no parse.
  */
 export interface WebSocketTapServerReader {
-  waiting(): boolean;
+  waiting(frame: Buffer): boolean;
   message(message: unknown): void;
 }
 
@@ -371,7 +372,7 @@ function pastUpgrade(): (chunk: Buffer) => Buffer | undefined {
 /** Text frames of one direction, decoded past the upgrade's headers; a framing error resets it and forwarding goes on. */
 function createTapReader(
   onMessage: (message: unknown) => void,
-  parse: () => boolean = () => true,
+  parse: (frame: Buffer) => boolean = () => true,
 ): (chunk: Buffer) => void {
   let decoder = new FrameDecoder();
   const framedOf = pastUpgrade();
@@ -381,7 +382,7 @@ function createTapReader(
     try {
       for (const frame of decoder.feed(framed)) {
         if (frame.opcode !== OP_TEXT && frame.opcode !== OP_BINARY) continue;
-        if (!parse()) continue;
+        if (!parse(frame.payload)) continue;
         try {
           onMessage(JSON.parse(frame.payload.toString('utf8')));
         } catch {
@@ -530,7 +531,7 @@ export function createWebSocketTapProxy(
         ? undefined
         : createTapReader(
             (message) => onServerMessage.message(message),
-            () => onServerMessage.waiting(),
+            (frame) => onServerMessage.waiting(frame),
           );
 
     upstream.on('data', (chunk) => {

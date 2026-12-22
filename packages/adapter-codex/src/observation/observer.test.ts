@@ -2315,6 +2315,17 @@ it.each([
   await obs.dispose();
 });
 
+it.each([
+  ['puppeteer/0.132.0 (test)', false],
+  ['puppeteer/0.133.0 (test)', true],
+  [null, false],
+])('says whether %s tells what a person changes in the pane', async (userAgent, tellsSettings) => {
+  const t = controllable(0, {}, { userAgent });
+  const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+  expect(obs.tellsSettings).toBe(tellsSettings);
+  await obs.dispose();
+});
+
 describe('an app-server that is gone', () => {
   const REASON = "Codex's app-server exited (SIGKILL)";
   const say = (method: string, params: Record<string, unknown>) => ({

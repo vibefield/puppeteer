@@ -168,6 +168,40 @@ function movesPerson(move: CodexThreadMove, params: Record<string, unknown> | un
 const record = (value: unknown): Record<string, unknown> | undefined =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 
+/** What a thread runs at, in the words a request asks for the same. */
+interface CodexThreadSettings {
+  readonly model: Record<string, unknown>;
+  readonly effort: unknown;
+  /** Its sandbox and its approval. Undefined when a request has no word for the sandbox. */
+  readonly permissions: Record<string, unknown> | undefined;
+}
+
+/** `thread/settings/updated`, which a thread's TUI hears whenever a person or a host changed one. */
+const SETTINGS_UPDATED = 'thread/settings/updated';
+
+const SANDBOX_WORDS: ReadonlyMap<unknown, string> = new Map([
+  ['readOnly', 'read-only'],
+  ['workspaceWrite', 'workspace-write'],
+  ['dangerFullAccess', 'danger-full-access'],
+]);
+
+/** Read from the answer that names a thread or from what its notification says, which words two of them otherwise. */
+function threadSettings(said: Record<string, unknown>, before?: CodexThreadSettings): CodexThreadSettings {
+  const { model, modelProvider, approvalPolicy, approvalsReviewer } = said;
+  const profile = record(said.activePermissionProfile)?.id;
+  const sandbox = SANDBOX_WORDS.get(record(said.sandbox ?? said.sandboxPolicy)?.type);
+  return {
+    model: { model, modelProvider },
+    // Plan mode has an effort of its own, which ends with it.
+    effort: record(said.collaborationMode)?.mode === 'plan' ? before?.effort : (said.reasoningEffort ?? said.effort),
+    permissions:
+      profile || sandbox
+        ? // A request takes the profile or the sandbox, and null is none.
+          { approvalPolicy, approvalsReviewer, permissions: profile ?? null, sandbox: profile ? null : sandbox }
+        : undefined,
+  };
+}
+
 /** A JSON-RPC id as a map key: a number and a string of the same digits are two ids. */
 function requestKey(id: unknown): string | undefined {
   return typeof id === 'number' || typeof id === 'string' ? `${typeof id}:${String(id)}` : undefined;
@@ -185,6 +219,8 @@ function requestKey(id: unknown): string | undefined {
  * An answer is not always taken. The TUI compares a fork's permissions with its parent's, and one that differs it
  * archives unopened and stays where it was (0.179.0, at the permissions `permissionDefaults: 'adapter'` starts a
  * thread with). The run goes back with it, or a prompt would be handed to a thread nobody holds (2026-12-22).
+ *
+ * `standing` is what the thread the person is on runs at: what its answer named, and every change told since.
  */
 export function codexThreadMoves(
   observer: () => Pick<CodexObserver, 'sessionId' | 'attachThread' | 'followThread' | 'leaveThread'>,
@@ -192,11 +228,14 @@ export function codexThreadMoves(
 ): {
   clientMessage(message: unknown): void;
   serverReader: WebSocketTapServerReader;
+  standing(): CodexThreadSettings | undefined;
 } {
   const pending = new Map<string, CodexThreadMove>();
-  /** The thread the last answer led to and the one it was asked from, until the TUI asks for anything there. */
-  let arrival: { readonly at: string; readonly from: string } | undefined;
+  let standing: CodexThreadSettings | undefined;
+  /** The thread the last answer led to and what was left for it, until the TUI asks for anything there. */
+  let arrival: { readonly at: string; readonly from: string; readonly left: typeof standing } | undefined;
   return {
+    standing: () => standing,
     clientMessage(message) {
       const request = record(message);
       const method = typeof request?.method === 'string' ? request.method : undefined;
@@ -205,9 +244,10 @@ export function codexThreadMoves(
         observer().leaveThread(params.threadId);
       }
       if (arrival && params?.threadId === arrival.at && method !== 'thread/unsubscribe') {
-        const { from } = arrival;
+        const { from, left } = arrival;
         arrival = undefined;
         if (method === 'thread/archive') {
+          standing = left;
           observer()
             .followThread({ id: from }, 'resume')
             .catch(() => undefined);
@@ -230,27 +270,46 @@ export function codexThreadMoves(
       if (pending.size > MAX_PENDING_MOVES) pending.delete(pending.keys().next().value as string);
     },
     serverReader: {
-      waiting: () => pending.size > 0,
+      waiting: (frame) => pending.size > 0 || frame.includes(SETTINGS_UPDATED),
       message(message) {
         const answer = record(message);
+        const told = answer?.method === SETTINGS_UPDATED ? record(answer.params) : undefined;
+        if (told && told.threadId === observer().sessionId) {
+          standing = threadSettings(record(told.threadSettings) ?? {}, standing);
+        }
         // A server request or a notification has a method; an answer has none.
         if (answer === undefined || answer.method !== undefined) return;
         const key = requestKey(answer.id);
         const move = key === undefined ? undefined : pending.get(key);
         if (key === undefined || move === undefined) return;
         pending.delete(key);
-        const thread = record(record(answer.result)?.thread);
-        if (thread === undefined || typeof thread.id !== 'string') return;
+        const result = record(answer.result);
+        const thread = record(result?.thread);
+        if (result === undefined || thread === undefined || typeof thread.id !== 'string') return;
         opened();
         const from = observer().sessionId;
         observer()
           .followThread(thread as CodexFollowedThread, move)
           .catch(() => undefined);
         const at = observer().sessionId;
-        arrival = from !== undefined && at !== undefined && at !== from ? { at, from } : undefined;
+        arrival = from !== undefined && at !== undefined && at !== from ? { at, from, left: standing } : undefined;
+        if (at === thread.id) standing = threadSettings(result);
       },
     },
   };
+}
+
+/**
+ * A request of the TUI for a thread, and whether it takes the person to another one. The one the run is on it joins at
+ * the launch, and again when its connection broke, and that moves nobody.
+ */
+function threadRequest(message: unknown, observed: string | undefined) {
+  const request = record(message);
+  const params = record(request?.params);
+  const move = typeof request?.method === 'string' ? THREAD_MOVES.get(request.method) : undefined;
+  if (request === undefined || params === undefined || move === undefined) return undefined;
+  const here = params.threadId === observed;
+  return { request, params, move, here, away: movesPerson(move, params) && !(move === 'resume' && here) };
 }
 
 /**
@@ -266,12 +325,9 @@ export function codexBriefedMoves(
   const { config, developerInstructions } = codexBriefingParams(briefing);
   if (config === undefined && developerInstructions === undefined) return undefined;
   return (message) => {
-    const request = record(message);
-    const params = record(request?.params);
-    const move = typeof request?.method === 'string' ? THREAD_MOVES.get(request.method) : undefined;
-    if (move === undefined || params === undefined || !movesPerson(move, params)) return undefined;
-    // The thread the run is on has its briefing. The TUI joins it at the launch, and again when its connection broke.
-    if (move === 'resume' && params.threadId === observed()) return undefined;
+    const asked = threadRequest(message, observed());
+    if (!asked?.away) return undefined;
+    const { request, params } = asked;
     return {
       ...request,
       params: {
@@ -280,6 +336,43 @@ export function codexBriefedMoves(
         ...(developerInstructions === undefined
           ? {}
           : { developerInstructions: params.developerInstructions ?? developerInstructions }),
+      },
+    };
+  };
+}
+
+/**
+ * Gives each thread the TUI opens what stood in the pane when the person left for it. The recipe makes a launch's
+ * choices on the thread, so the TUI's own command line has none, and a `/new`, `/clear` or `/fork` went on at the
+ * configuration's: a read-only run wrote in the workspace, and a chosen model became another (0.179.0, 2026-12-22).
+ *
+ * A conversation the person resumes keeps its own model and effort, as in Codex, and gets the pane's sandbox and
+ * approval, where Codex would give it its own: a move leaves the agent no more room than its run had. A permission
+ * profile the TUI names is one the person picked, and stays. Everything else it names here may be its configuration's
+ * alone, as all of it is through 0.177, so what stood takes its place.
+ *
+ * A side question is a fork that moves nobody and names its own model. It too gets the pane's sandbox and approval: the
+ * TUI refuses a fork whose answer says others than its parent's.
+ */
+export function codexKeptMoves(
+  standing: () => CodexThreadSettings | undefined,
+  observed: () => string | undefined,
+): (message: unknown) => unknown {
+  return (message) => {
+    const asked = threadRequest(message, observed());
+    const kept = standing();
+    if (asked === undefined || kept === undefined) return undefined;
+    const { request, params, move, here, away } = asked;
+    if (!away && move !== 'fork') return undefined;
+    const { effort } = kept;
+    const goesOn = away && (move === 'new' || (move === 'fork' && here));
+    return {
+      ...request,
+      params: {
+        ...params,
+        ...(goesOn ? kept.model : {}),
+        ...(goesOn && effort ? { config: { ...record(params.config), model_reasoning_effort: effort } } : {}),
+        ...(params.permissions ? {} : kept.permissions),
       },
     };
   };
@@ -482,15 +575,26 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
   // With its list of conversations the TUI closes the connection it lists on, and opens another for the one chosen.
   const ownConnections = opts.resumeInvocation && !opts.resumeInvocation.includes('--last') ? 2 : 1;
 
+  // A typed launch that chose nothing keeps what Codex keeps, until the host chooses something in it.
+  const typed = opts.permissionDefaults === 'configuration' || opts.keepThreadCwd || opts.resumeInvocation;
+  const choices = [opts.model, opts.effort, opts.sandbox, opts.approvalPolicy, opts.appServerArguments?.length];
+  let chosen = !typed || choices.some(Boolean);
+  const observed = (): string | undefined => observer.sessionId;
+  const briefed = codexBriefedMoves(observer.briefing ?? {}, observed);
+  const kept = codexKeptMoves(() => (chosen && observer.tellsSettings ? moves.standing() : undefined), observed);
+
   // Always join the owned/resumed thread — never bare `--remote` (that creates
   // a second, unmaterialized thread on first keystroke). The TUI joins through a
-  // tap, which hears the thread it moves to (`codexThreadMoves`) and, in a briefed
-  // run, gives that thread the briefing too (`codexBriefedMoves`).
+  // tap, which hears the thread it moves to (`codexThreadMoves`) and gives that
+  // thread the run's briefing (`codexBriefedMoves`) and settings (`codexKeptMoves`).
   tap = createWebSocketTapProxy(
     serverEndpoint,
     moves.clientMessage,
     moves.serverReader,
-    codexBriefedMoves(observer.briefing ?? {}, () => observer.sessionId),
+    (message) => {
+      const withBriefing = briefed?.(message);
+      return kept(withBriefing ?? message) ?? withBriefing;
+    },
     {
       open,
       onGuest: (nth) => {
@@ -632,7 +736,14 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
               return echo.receipt;
             },
           },
-          modelSwitch,
+          modelSwitch: {
+            offer: modelSwitch.offer,
+            async submit(request) {
+              const receipt = await modelSwitch.submit(request);
+              if (receipt.status === 'sent') chosen = true;
+              return receipt;
+            },
+          },
           get turnStop() {
             return observer.turnStop;
           },

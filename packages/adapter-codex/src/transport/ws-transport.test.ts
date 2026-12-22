@@ -128,7 +128,10 @@ describe('createWebSocketTapProxy reading the answers', () => {
     const tap = createWebSocketTapProxy(
       { kind: 'websocket', url: `ws://127.0.0.1:${upstreamAddress.port}` },
       () => undefined,
-      { waiting: () => waiting, message: (message) => answers.push(message) },
+      {
+        waiting: (frame) => waiting || frame.includes('settings/updated'),
+        message: (message) => answers.push(message),
+      },
     );
     await tap.ready();
     const tapEndpoint = tap.endpoint();
@@ -158,6 +161,12 @@ describe('createWebSocketTapProxy reading the answers', () => {
     await vi.waitFor(() => expect(Buffer.concat(clientBytes)).toEqual(quiet));
     expect(answers).toEqual([]);
 
+    // nothing waits, and one is looked for by what its bytes say
+    const settings = { method: 'thread/settings/updated', params: { threadId: 't-1' } };
+    const wanted = frame(0x1, Buffer.from(JSON.stringify(settings)));
+    serverSide!.write(wanted);
+    await vi.waitFor(() => expect(answers.splice(0)).toEqual([settings]));
+
     // a request waits: the next answer is parsed and handed over, split across two frames as the server may send it
     waiting = true;
     const answer = JSON.stringify({ id: 1, result: { thread: { id: 't-new' } } });
@@ -168,7 +177,7 @@ describe('createWebSocketTapProxy reading the answers', () => {
     ]);
     serverSide!.write(loud);
     await vi.waitFor(() => expect(answers).toEqual([JSON.parse(answer)]));
-    await vi.waitFor(() => expect(Buffer.concat(clientBytes)).toEqual(Buffer.concat([quiet, loud])));
+    await vi.waitFor(() => expect(Buffer.concat(clientBytes)).toEqual(Buffer.concat([quiet, wanted, loud])));
 
     client.destroy();
     await tap.dispose();
