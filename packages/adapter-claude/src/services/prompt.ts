@@ -16,6 +16,9 @@
  * - no injection while a native structured-question dialog is pending
  * - accepted human input has absolute priority; the terminal service rejects
  *   an automation operation whose expected human-input epoch is stale
+ * - what a person has half written is out of the prompt while the words go
+ *   through it, set aside by the session's mod; a draft it could not put back
+ *   as it was is left alone, and the submission rejected
  *
  * The injector never touches a PTY directly. It submits one semantic paste
  * operation so bracketed paste and Enter cannot interleave with human input.
@@ -30,10 +33,13 @@ import type {
   TerminalAutomationResult,
 } from '@vibefield/puppeteer-core';
 import { unwrapClaudePastedPrompt } from '../normalization/turn.js';
+import type { ClaudeSessionMod } from './session-mod.js';
 export type { PromptSubmission, PromptReceipt };
 
 export interface PromptInjectorOptions {
   automate: (operation: TerminalAutomationOperation) => Promise<TerminalAutomationResult>;
+  /** What sets a draft aside for a submission. */
+  mod?: Pick<ClaudeSessionMod, 'heard' | 'ask'> | undefined;
   defaultConfirmationTimeoutMs?: number | undefined;
 }
 
@@ -61,6 +67,30 @@ function isOurPrompt(prompt: string, expected: string): boolean {
   if (normalizeText(prompt) === expected) return true;
   const pasted = unwrapClaudePastedPrompt(prompt);
   return pasted !== undefined && normalizeText(pasted) === expected;
+}
+
+/**
+ * Type and enter a message beside what a person has half written, which otherwise goes out joined to it. Where no mod
+ * is heard the message goes as it is: a Claude Code too old for one or started without it, a session before its mod's
+ * first request, and the few seconds in which it finds a host that restarted.
+ */
+async function pasteBesideDraft(
+  mod: PromptInjectorOptions['mod'],
+  paste: () => Promise<TerminalAutomationResult>,
+): Promise<TerminalAutomationResult> {
+  if (!mod?.heard()) return paste();
+  const reply = await mod.ask({ draft: 'aside' });
+  if (!reply.took) return { accepted: false, reason: reply.reason };
+  if (!reply.aside) return paste();
+  // Unless the terminal says otherwise the words may be in the prompt, and the draft must not join them there.
+  let draft: 'sent' | 'back' = 'sent';
+  try {
+    const result = await paste();
+    if (!result.accepted) draft = 'back';
+    return result;
+  } finally {
+    void mod.ask({ draft });
+  }
 }
 
 interface ActiveInjection {
@@ -114,7 +144,8 @@ export function createPromptInjector(options: PromptInjectorOptions): PromptInje
       };
       active = injection;
       try {
-        const result = await options.automate({ kind: 'paste', text, submit: submitted });
+        const paste = () => options.automate({ kind: 'paste', text, submit: submitted });
+        const result = submitted ? await pasteBesideDraft(options.mod, paste) : await paste();
         if (!result.accepted) {
           settle({ status: 'rejected', reason: result.reason });
         } else if (!submitted) {

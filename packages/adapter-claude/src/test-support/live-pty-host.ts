@@ -82,13 +82,8 @@ export class ClaudeLivePtyHost implements AgentHost {
     if (!record || record.exited) return { accepted: false as const, reason: 'terminal is not running' };
     if (operation.kind === 'interrupt') record.terminal.write('\x03');
     else if (operation.kind === 'text') record.terminal.write(operation.text);
-    else {
-      record.terminal.write(`\x1b[200~${operation.text}\x1b[201~`);
-      if (operation.submit) {
-        await delay(350);
-        record.terminal.write('\r');
-      }
-    }
+    // One write, as a host's terminal service makes it: no key of a person's comes between the paste and its Enter.
+    else record.terminal.write(`\x1b[200~${operation.text}\x1b[201~${operation.submit ? '\r' : ''}`);
     return { accepted: true as const };
   }
 

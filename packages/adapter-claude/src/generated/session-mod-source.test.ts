@@ -22,13 +22,20 @@ describe('generated session mod source', () => {
   it('is written as Claude Code reads a mod before it runs one', () => {
     // It loads no module whose `register` is not a constant function, or that spells `$` as anything but
     // `$.noun.event(...)` (handing `$` on to a function of the module's own is allowed).
-    expect(CLAUDE_SESSION_MOD_SOURCE).toContain(
-      "export const register = (on) => {\n    on('session.start', async ($, event, next) => {\n",
-    );
+    const [, body] = CLAUDE_SESSION_MOD_SOURCE.split('export const register = (on) => {\n');
+    const hooks = [...body!.matchAll(/^ {4}on\('([\w.]+)', (?:\{.+\}, )?(?:async )?\(\$, event, next\) => \{$/gmu)];
+    expect(hooks.map(([, event]) => event)).toEqual(['session.start', 'prompt.change', 'ui.render']);
     // Not the `$` of a template's `${`, nor the one that ends a regular expression.
     const uses = [...CLAUDE_SESSION_MOD_SOURCE.matchAll(/\$(?![{/])(.{0,24})/gu)].map(([, rest]) => rest);
     expect(uses.length).toBeGreaterThan(0);
     for (const rest of uses) expect(rest).toMatch(/^(?:\.[a-z]+\.[a-z]+\(|[,)])/u);
+    // Handed on by a bare name: Claude Code follows it into a function of the module's own, never into a method.
+    const own = [...CLAUDE_SESSION_MOD_SOURCE.matchAll(/^(?:async )?function (\w+)\(/gmu)].map(([, name]) => name);
+    const handed = [...CLAUDE_SESSION_MOD_SOURCE.matchAll(/(?<!function )\b([\w.]+)\(\$[,)]/gu)].map(
+      ([, name]) => name,
+    );
+    expect(handed.length).toBeGreaterThan(0);
+    expect(handed.filter((name) => !own.includes(name))).toEqual([]);
     // Nothing to resolve beside it, and nothing of Node's.
     expect(CLAUDE_SESSION_MOD_SOURCE).not.toMatch(/^import\b|\bimport\(|\brequire\(|\bprocess\b|\bBuffer\b/mu);
   });

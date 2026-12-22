@@ -8,7 +8,7 @@
  * the same flag, to check the folder and leave: `claude --plugin-dir <folder> plugin validate <folder>` opens no
  * session and sends no request, and all it writes is the first `.claude.json` of a config folder that has none, as any
  * start does. It is asked at every launch, for a policy can arrive between two. Any answer but a clean exit in time is
- * a launch without the mod, and so a session that offers no switch.
+ * a launch without the mod: a session that offers no switch, and one where a message joins what is half written.
  */
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -37,7 +37,7 @@ const PLUGIN = {
   name: 'puppeteer-session',
   version: '1.0.0',
   description:
-    'Lets the app this session was started from change its model and effort without touching what is typed in the prompt.',
+    'Lets the app that started this session change its model and effort, and send it messages, without disturbing what is half typed in the prompt.',
   author: { name: 'puppeteer' },
 };
 

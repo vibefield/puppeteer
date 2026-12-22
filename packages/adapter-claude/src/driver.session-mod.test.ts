@@ -1,12 +1,17 @@
 /**
- * The model switch through a whole session: the launch stages the mod, the mod runs from its own folder against the
- * session's real bridge, and the test is the Claude Code around it (`test-support/claude-mod.ts`).
+ * What goes through the session mod, through a whole session: the launch stages the mod, the mod runs from its own
+ * folder against the session's real bridge, and the test is the Claude Code around it (`test-support/claude-mod.ts`).
  */
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AgentAttachRecord, BoundIngress, TerminalAutomationOperation } from '@vibefield/puppeteer-core';
+import type {
+  AgentAttachRecord,
+  BoundIngress,
+  TerminalAutomationOperation,
+  TerminalAutomationResult,
+} from '@vibefield/puppeteer-core';
 import { projectAgentEvents } from '@vibefield/puppeteer-testing';
 import type { ClaudeExec } from './detection.js';
 import {
@@ -35,7 +40,12 @@ function configRoot(): string {
   return root;
 }
 
-async function launch(options: Partial<CreateClaudeSessionOptions> = {}) {
+async function launch(
+  options: Partial<CreateClaudeSessionOptions> = {},
+  terminal: (operation: TerminalAutomationOperation) => Promise<TerminalAutomationResult> = async () => ({
+    accepted: true,
+  }),
+) {
   let prepared: PreparedClaudeSession | undefined;
   let bound: BoundIngress | undefined;
   const records: AgentAttachRecord[] = [];
@@ -56,7 +66,7 @@ async function launch(options: Partial<CreateClaudeSessionOptions> = {}) {
       },
       automate: async (_id, operation) => {
         automations.push(operation);
-        return { accepted: true };
+        return terminal(operation);
       },
     },
   });
@@ -214,5 +224,81 @@ describe('the model switch of a session', () => {
     await offered(session);
     await post(prepared, bound, 'hooks')({ hook_event_name: 'Stop' });
     await vi.waitFor(() => expect(session.services.modelSwitch).toBeUndefined());
+  });
+});
+
+describe('a message to a session with something half written in its prompt', () => {
+  const DRAFT = { text: 'half a draft', cursor: 6 };
+
+  /** A session whose terminal types into the fake Claude Code; `before` runs as the host's words arrive there. */
+  async function drafting(
+    before: (claude: FakeClaudeSession) => TerminalAutomationResult | undefined = () => undefined,
+  ) {
+    let claude: FakeClaudeSession | undefined;
+    const launched = await launch({}, async (operation) => {
+      const refused = before(claude!);
+      if (refused !== undefined) return refused;
+      if (operation.kind !== 'paste') throw new Error(`the terminal was asked to ${operation.kind}`);
+      claude!.type(operation.text);
+      const prompt = claude!.prompt.text;
+      void claude!.enter();
+      void post(
+        launched.prepared,
+        launched.bound,
+        'hooks',
+      )({ hook_event_name: 'UserPromptSubmit', prompt, prompt_id: 'p' });
+      return { accepted: true };
+    });
+    projectAgentEvents(launched.session);
+    claude = await run(launched.prepared);
+    await offered(launched.session);
+    claude.prompt = { ...DRAFT };
+    return { ...launched, claude };
+  }
+
+  it('goes out alone, as the person’s own words, and the draft is back', async () => {
+    const { session, claude, automations } = await drafting();
+    await expect(session.services.prompt.submit({ text: 'from the host' })).resolves.toEqual({
+      status: 'confirmed',
+      turnId: 'p',
+    });
+    expect(automations).toEqual([{ kind: 'paste', text: 'from the host', submit: true }]);
+    expect(claude.sent).toEqual(['from the host']);
+    await vi.waitFor(() => expect(claude.prompt).toEqual(DRAFT));
+  });
+
+  it('is refused, and nothing typed, while a draft stands there that could not be put back', async () => {
+    const { session, claude, automations } = await drafting();
+    claude.prompt = { text: '[Image #1] what is it', cursor: 21 };
+    await expect(session.services.prompt.submit({ text: 'from the host' })).resolves.toEqual({
+      status: 'rejected',
+      reason: 'the prompt holds a paste or a picture, which would be lost',
+    });
+    expect(automations).toEqual([]);
+    expect(claude.prompt).toEqual({ text: '[Image #1] what is it', cursor: 21 });
+  });
+
+  it('is refused in the terminal’s own words when a key comes between, and the draft and the key are both there', async () => {
+    const { session, claude } = await drafting((there) => {
+      there.type('x');
+      return { accepted: false, reason: 'human-input-conflict' };
+    });
+    await expect(session.services.prompt.submit({ text: 'from the host' })).resolves.toEqual({
+      status: 'rejected',
+      reason: 'human-input-conflict',
+    });
+    await vi.waitFor(() => expect(claude.prompt).toEqual({ text: 'half ax draft', cursor: 7 }));
+    expect(claude.sent).toEqual([]);
+  });
+
+  it('leaves no draft behind when the host goes in between', async () => {
+    const { session, claude } = await drafting((there) => {
+      expect(there.prompt.text).toBe('');
+      void session.dispose({ release: true });
+      return { accepted: false, reason: 'the host is going' };
+    });
+    await session.services.prompt.submit({ text: 'from the host' });
+    expect(claude.prompt.text).toBe('');
+    await vi.waitFor(() => expect(claude.prompt).toEqual(DRAFT), { timeout: 5_000 });
   });
 });

@@ -22,7 +22,11 @@ const MAX_REASON_CHARS = 300;
 
 /** How one ask went. A reason is one clause: on one line, without a period. */
 export type SessionModReply =
-  | { took: true }
+  | {
+      took: true;
+      /** A draft was set aside, and the mod waits to hear what became of the words it made way for. */
+      aside?: true;
+    }
   | {
       took: false;
       reason: string;
@@ -38,7 +42,7 @@ export interface ClaudeSessionModOptions {
 export interface ClaudeSessionMod {
   /** Whether the mod is heard, so whether there is anything to ask. */
   heard(): boolean;
-  /** Ask the mod for one thing, and for the next one once it has replied. */
+  /** Ask the mod for one thing. It does one at a time, so an ask waits for the reply to the one before it. */
   ask(ask: SessionModAsk): Promise<SessionModReply>;
   /** Answer one request of the mod's: at once when an ask waits, else when one comes or the hold is over. */
   answer(poll: Readonly<Record<string, unknown>>, closed: AbortSignal): Promise<SessionModAnswer>;
@@ -63,6 +67,7 @@ export function createClaudeSessionMod(options: ClaudeSessionModOptions): Claude
   let open: { nonce: string; end(answer: SessionModAnswer): void } | undefined;
   /** What the mod is asked for, and the request it was handed to once there was one. */
   let asked: { ask: SessionModAsk; nonce?: string; end(reply: SessionModReply): void } | undefined;
+  let last: Promise<unknown> = Promise.resolve();
 
   const setHeard = (next: boolean): void => {
     if (heard === next) return;
@@ -77,37 +82,47 @@ export function createClaudeSessionMod(options: ClaudeSessionModOptions): Claude
     open.end({ ask: asked.ask });
   };
 
+  const replyTo = (ask: SessionModAsk): Promise<SessionModReply> => {
+    if (disposed) return Promise.resolve(DISPOSED);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        asked?.end(
+          asked.nonce === undefined
+            ? { took: false, reason: 'Claude Code is not listening now' }
+            : { took: false, reason: 'Claude Code did not answer in time', unanswered: true },
+        );
+      }, CLAUDE_SESSION_MOD_ANSWER_MS);
+      asked = {
+        ask,
+        end: (reply) => {
+          clearTimeout(timer);
+          asked = undefined;
+          resolve(reply);
+        },
+      };
+      handOver();
+    });
+  };
+
   return {
     heard: () => heard,
 
     ask(ask) {
-      if (disposed) return Promise.resolve(DISPOSED);
-      return new Promise((resolve) => {
-        const timer = setTimeout(() => {
-          asked?.end(
-            asked.nonce === undefined
-              ? { took: false, reason: 'Claude Code is not listening now' }
-              : { took: false, reason: 'Claude Code did not answer in time', unanswered: true },
-          );
-        }, CLAUDE_SESSION_MOD_ANSWER_MS);
-        asked = {
-          ask,
-          end: (reply) => {
-            clearTimeout(timer);
-            asked = undefined;
-            resolve(reply);
-          },
-        };
-        handOver();
-      });
+      const reply = last.then(() => replyTo(ask));
+      last = reply;
+      return reply;
     },
 
     answer(poll, closed) {
       const { nonce, outcome } = poll as { nonce?: unknown; outcome?: Partial<SessionModOutcome> | null };
       if (disposed || closed.aborted || typeof nonce !== 'string' || !NONCE.test(nonce)) return Promise.resolve({});
-      if (asked?.nonce !== undefined && outcome?.nonce === asked.nonce) {
-        asked.end(outcome.took === true ? { took: true } : { took: false, reason: clause(outcome.reason) });
-      }
+      const aside = outcome?.aside === true;
+      const waiting = asked?.nonce !== undefined && asked.nonce === outcome?.nonce ? asked : undefined;
+      waiting?.end(
+        outcome?.took === true
+          ? { took: true, ...(aside ? { aside } : {}) }
+          : { took: false, reason: clause(outcome?.reason) },
+      );
       open?.end({});
       return new Promise((resolve) => {
         const end = (answer: SessionModAnswer): void => {
@@ -123,7 +138,9 @@ export function createClaudeSessionMod(options: ClaudeSessionModOptions): Claude
         clearTimeout(lapse);
         open = { nonce, end };
         setHeard(true);
-        handOver();
+        // Set aside for a message nobody waits to send any more: the ask was given up, or an earlier host's.
+        if (aside && waiting === undefined) end({ ask: { draft: 'back' } });
+        else handOver();
       });
     },
 

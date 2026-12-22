@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import type { ClaudeMod, register } from '../launch/session-mod.js';
 
 type Register = typeof register;
-type SessionStart = Parameters<Parameters<Register>[0]>[1];
+type Hook = ($: ClaudeMod, event: object, next: (event: object) => Promise<unknown>) => unknown;
 
 export interface FakeClaudeSessionOptions {
   env?: Readonly<Record<string, string | undefined>>;
@@ -11,7 +11,10 @@ export interface FakeClaudeSessionOptions {
   after: ClaudeMod['clock']['after'];
 }
 
-/** A running Claude Code session as a mod reaches it: what the mod does to it is kept, and nothing else happens. */
+/**
+ * A running Claude Code session as a mod reaches it: what the mod does to it is kept, and nothing else happens. Its
+ * prompt takes a fill as Claude Code's was measured to (2.1.346 and 2.1.354).
+ */
 export class FakeClaudeSession {
   sessionId = '00000000-0000-4000-8000-00000000cafe';
   /** `idle`, `busy` or `waiting`; undefined is a Claude Code that does not say. */
@@ -19,7 +22,17 @@ export class FakeClaudeSession {
   /** Why the next change is not made: a setting's refusal, or an error the command throws. */
   refusal: string | undefined;
   readonly did: Array<{ model: string } | { effort: string }> = [];
+  prompt = { text: '', cursor: 0 };
+  /** What keeps a mod from writing into the prompt, when something does. */
+  covered: 'dialog' | 'no_composer' | undefined;
+  /** How many of the next calls to the prompt fail. */
+  failing = 0;
+  /** Every fill that changed the prompt. */
+  readonly fills: string[] = [];
+  /** What was sent, each message whole. */
+  readonly sent: string[] = [];
   readonly $: ClaudeMod;
+  private readonly hooks: Array<{ event: string; match: string; hook: Hook }> = [];
 
   constructor(options: FakeClaudeSessionOptions) {
     const env = options.env ?? { PUPPETEER_HOOK_TOKEN: 'bearer' };
@@ -47,17 +60,59 @@ export class FakeClaudeSession {
           return Promise.resolve();
         },
       },
+      prompt: {
+        read: () => (this.fails() ? Promise.reject(new Error('no answer')) : Promise.resolve({ ...this.prompt })),
+        fill: ({ text, mode = 'replace', cursor }) => {
+          if (this.fails()) return Promise.reject(new Error('no answer'));
+          if (this.covered !== undefined)
+            return Promise.resolve({ ...this.prompt, isFilled: false, refusal: this.covered });
+          const { text: old, cursor: at } = this.prompt;
+          const [head, tail] =
+            mode === 'replace' ? ['', ''] : mode === 'append' ? [old, ''] : [old.slice(0, at), old.slice(at)];
+          this.prompt = { text: `${head}${text}${tail}`, cursor: cursor ?? head.length + text.length };
+          if (this.prompt.text !== old) this.fills.push(this.prompt.text);
+          return Promise.resolve({ ...this.prompt, isFilled: true });
+        },
+      },
     };
   }
 
   /** Load a mod and start the session; answers what the session's start returned. */
   start(load: Register): Promise<unknown> {
-    let sessionStart: SessionStart | undefined;
-    load((event, hook) => {
-      if (event === 'session.start') sessionStart = hook;
-    });
-    if (sessionStart === undefined) throw new Error('the mod hooks no session start');
-    return sessionStart(this.$, { type: 'session.start' }, (event) => Promise.resolve({ started: event }));
+    load(((event: string, ...rest: unknown[]) => {
+      this.hooks.push({ event, match: JSON.stringify(rest.length > 1 ? rest[0] : {}), hook: rest.at(-1) as Hook });
+    }) as Parameters<Register>[0]);
+    if (!this.hooks.some(({ event }) => event === 'session.start')) throw new Error('the mod hooks no session start');
+    return this.raise('session.start', {}, { type: 'session.start' });
+  }
+
+  /** Keys at the terminal, where the caret stands. */
+  type(keys: string): void {
+    const { text, cursor } = this.prompt;
+    this.prompt = { text: `${text.slice(0, cursor)}${keys}${text.slice(cursor)}`, cursor: cursor + keys.length };
+  }
+
+  /** Enter: what stands in the prompt is sent, whoever wrote it. */
+  async enter(): Promise<void> {
+    if (this.prompt.text === '') return;
+    this.sent.push(this.prompt.text);
+    this.prompt = { text: '', cursor: 0 };
+    await this.raise('prompt.change', { origin: { kind: 'clear' } }, { ...this.prompt, origin: { kind: 'clear' } });
+  }
+
+  /** Draw the line below the prompt, where Claude Code says whether it is in shell mode. */
+  async drawHint(isShellMode: boolean): Promise<void> {
+    await this.raise('ui.render', { component: 'PromptHint' }, { component: 'PromptHint', props: { isShellMode } });
+  }
+
+  private fails(): boolean {
+    this.failing -= 1;
+    return this.failing >= 0;
+  }
+
+  private async raise(event: string, match: object, input: object): Promise<unknown> {
+    const hook = this.hooks.find((entry) => entry.event === event && entry.match === JSON.stringify(match))?.hook;
+    return hook?.(this.$, input, (passed) => Promise.resolve({ started: passed }));
   }
 }
 

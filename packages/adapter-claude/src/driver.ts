@@ -630,7 +630,11 @@ function createClaudeObservation(
   const observedOtelUsage = new Map<string, string>();
   const observedOtelModels = new Map<string, string>();
 
+  // For every session, launched or attached: what goes through the mod does so only while one is heard.
+  const sessionMod = createClaudeSessionMod({ onHeardChange: announceModelSwitch });
+
   const injector: PromptInjector = createPromptInjector({
+    mod: sessionMod,
     automate: (operation) => {
       if (!adoptedRuntimeSessionId) {
         return Promise.resolve({ accepted: false, reason: 'prepared Claude session is not adopted' });
@@ -687,8 +691,6 @@ function createClaudeObservation(
     emitMonitorBatch(capabilitiesBatch);
   }
 
-  // For every session, launched or attached: what goes through the mod stands only while one is heard.
-  const sessionMod = createClaudeSessionMod({ onHeardChange: announceModelSwitch });
   const modelSwitch = createClaudeModelSwitch({
     mod: sessionMod,
     blocked: () =>

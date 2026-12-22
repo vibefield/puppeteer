@@ -1,17 +1,31 @@
 /**
- * Opt-in proof that a running Claude Code session's model and effort are changed beside its prompt, never through it:
- * a message stands half written the whole time, no request is made by the change, and the message is then sent as it
- * was typed, to the model and at the effort that were asked for. Idle, in the middle of a turn, and after the host has
- * gone and come back. Where an organization has barred `--plugin-dir`, the launch goes ahead and offers no switch.
- * Model traffic and user state stay isolated, as in `native-tui.live.test.ts`, so the lane needs no credentials.
+ * Opt-in proof that nothing a host does to a running Claude Code session touches what a person has half written in its
+ * prompt.
+ *
+ * Its model and effort are changed beside the prompt, never through it: the message stands there the whole time, no
+ * request is made by the change, and the message is then sent as it was typed, to the model and at the effort that were
+ * asked for. Idle, in the middle of a turn, and after the host has gone and come back.
+ *
+ * A message of the host's goes to Claude alone, as the person's own typed prompt, and what stood in the prompt is there
+ * again, caret and all: it is then sent, and must be what was typed. In the same moments, for a command, after a Stop,
+ * and when the host goes in the middle of it. What could not be put back is not moved, and the message is refused.
+ *
+ * Where an organization has barred `--plugin-dir`, the launch goes ahead and offers no switch. Model traffic and user
+ * state stay isolated, as in `native-tui.live.test.ts`, so the lane needs no credentials.
  *
  *   CLAUDE_NATIVE_TUI_LIVE=1 PUPPETEER_CLAUDE_BIN=/absolute/path/to/claude pnpm test
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentAttachRecord, AgentModelSwitchRequest, BoundIngress } from '@vibefield/puppeteer-core';
+import type {
+  AgentAttachRecord,
+  AgentModelSwitchRequest,
+  BoundIngress,
+  TerminalAutomationOperation,
+  TerminalAutomationResult,
+} from '@vibefield/puppeteer-core';
 import { projectAgentEvents } from '@vibefield/puppeteer-testing';
 import { removeLiveRoot } from '@vibefield/puppeteer-testing/live-cleanup';
 import { describe, expect, it, type TestContext } from 'vitest';
@@ -53,6 +67,13 @@ async function startLane(context: TestContext, executable: string) {
   }
   let bound: BoundIngress | undefined;
   let attachRecord: AgentAttachRecord | undefined;
+  let instead: (() => Promise<TerminalAutomationResult>) | undefined;
+  /** The host's own typing: its paste, or once what a test has put in its place. */
+  const automate = (id: string, operation: TerminalAutomationOperation): Promise<TerminalAutomationResult> => {
+    const taken = instead;
+    instead = undefined;
+    return taken?.() ?? host.automateTerminal(id, operation);
+  };
   const session = await createClaudeSession({
     cwd,
     executable,
@@ -70,7 +91,7 @@ async function startLane(context: TestContext, executable: string) {
     },
     ports: {
       spawn: (prepared) => host.spawnTerminal(prepared),
-      automate: (runtimeSessionId, operation) => host.automateTerminal(runtimeSessionId, operation),
+      automate,
     },
   });
   const { sessionId, runtimeSessionId } = session;
@@ -99,7 +120,21 @@ async function startLane(context: TestContext, executable: string) {
       await waitFor(() => host.output(runtimeSessionId).includes(word), `${word} in the prompt`);
       await delay(300);
     },
-    pressEnter: () => write('\r'),
+    press: async (keys: string) => {
+      await write(keys);
+      await delay(300);
+    },
+    /** What happens in place of the host's next paste. */
+    instead: (run: () => Promise<TerminalAutomationResult>) => void (instead = run),
+    /** The entries of the session's transcript that say what the person said. */
+    prompts: () =>
+      globSync(join(configDir, 'projects', '*', `${sessionId}.jsonl`)).flatMap((path) =>
+        readFileSync(path, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => JSON.parse(line) as { type: string; message?: { content: unknown } })
+          .filter(({ type, message }) => type === 'user' && typeof message?.content === 'string'),
+      ),
     attach: () =>
       attachClaudeTuiSession({
         sessionId,
@@ -109,7 +144,7 @@ async function startLane(context: TestContext, executable: string) {
         providerVersion: detection.version,
         ingress: bound!,
         attachRecord,
-        automate: (id, operation) => host.automateTerminal(id, operation),
+        automate,
       }),
     end: async () => {
       stopReading();
@@ -133,21 +168,38 @@ async function ask(lane: Lane, session: ClaudeSession, request: AgentModelSwitch
   return receipt;
 }
 
-/** Send what stands in the prompt: the one request it makes, which must carry it as it was typed. */
-async function send(lane: Lane, typed: string): Promise<{ model: string; effort: string | undefined }> {
+/** The one request something makes, which must carry these words as they are: joined to others, they are not found. */
+async function requestOf(lane: Lane, words: string, run: () => Promise<unknown>) {
   const before = lane.conversation().length;
-  await lane.pressEnter();
-  await waitFor(() => lane.conversation().length > before, `the request ${typed} makes`);
+  await run();
+  await waitFor(() => lane.conversation().length > before, `the request ${words} makes`);
   const request = lane.conversation()[before]!;
   const { content } = request.messages.filter(({ role }) => role === 'user').at(-1)!;
   const said = typeof content === 'string' ? [content] : content.map(({ text }) => text);
-  expect(said).toContain(typed);
+  expect(said).toContain(words);
   return { model: request.model, effort: request.output_config?.effort };
 }
+
+/** Send what stands in the prompt. */
+const send = (lane: Lane, typed: string) => requestOf(lane, typed, () => lane.press('\r'));
+
+/** Send a message as the host does. */
+const message = (lane: Lane, session: ClaudeSession, text: string) =>
+  requestOf(lane, text, () =>
+    expect(session.services.prompt.submit({ text })).resolves.toMatchObject({ status: 'confirmed' }),
+  );
 
 const model = (modelId: string): AgentModelSwitchRequest => ({ kind: 'model', modelId });
 const effort = (value: string): AgentModelSwitchRequest => ({ kind: 'control', controlId: 'effort', value });
 const sent = { status: 'sent' };
+
+/** What went wrong, with what a person at the terminal would tell of it. */
+function told(lane: Lane, cause: unknown): Error {
+  const requests = lane.conversation().map((request) => [request.model, request.output_config?.effort]);
+  return new Error(`requests=${JSON.stringify(requests)} tui=${JSON.stringify(lane.output().slice(-3_000))}`, {
+    cause,
+  });
+}
 
 describe.runIf(live)('Claude model switch beside the prompt of a real session (live)', () => {
   it('leaves a half-written message alone: idle, in a turn, and once the host has come back', async (context) => {
@@ -200,10 +252,7 @@ describe.runIf(live)('Claude model switch beside the prompt of a real session (l
         model: expect.stringMatching(/^claude-haiku-/),
       });
     } catch (cause) {
-      const requests = lane.conversation().map((request) => [request.model, request.output_config?.effort]);
-      throw new Error(`requests=${JSON.stringify(requests)} tui=${JSON.stringify(lane.output().slice(-3_000))}`, {
-        cause,
-      });
+      throw told(lane, cause);
     } finally {
       await attached?.dispose();
       await lane.end();
@@ -235,4 +284,111 @@ describe.runIf(live)('Claude model switch beside the prompt of a real session (l
     },
     120_000,
   );
+});
+
+describe.runIf(live)('Claude message beside the prompt of a real session (live)', () => {
+  it('goes to Claude alone, and what was half written is there again', async (context) => {
+    const lane = await startLane(context, requireClaudeLiveExecutable());
+    const { session, provider, turns } = lane;
+    const { prompt } = session.services;
+    let attached: ClaudeSession | undefined;
+    try {
+      await waitFor(() => session.services.modelSwitch !== undefined, 'the mod');
+
+      // A command runs as one. Then a message, the caret in the middle of the draft: what is typed next goes there.
+      await lane.type('half-written');
+      await lane.press('\x1b[D'.repeat('written'.length));
+      await expect(prompt.submit({ text: '/model opus', confirmationTimeoutMs: 1_000 })).resolves.toMatchObject({
+        status: 'uncertain',
+      });
+      const first = `Reply with exactly ${CLAUDE_LIVE_RESPONSE_MARKER} and do not use tools.`;
+      await expect(message(lane, session, first)).resolves.toMatchObject({
+        model: expect.stringMatching(/^claude-opus-/),
+      });
+      await waitFor(() => turns() === 1, 'the first turn');
+      await lane.type('un');
+      await send(lane, 'half-unwritten');
+      await waitFor(() => turns() === 2, 'the second turn');
+      const [asked, typed] = lane
+        .prompts()
+        .filter(({ message: said }) => said!.content !== '/model opus')
+        .slice(-2);
+      expect(asked).toMatchObject({ message: { content: first }, origin: { kind: 'human' }, promptSource: 'typed' });
+      expect(typed).toMatchObject({ origin: { kind: 'human' }, promptSource: 'typed' });
+
+      // In a turn the words are Claude Code's to queue, and the draft is back before it takes them up.
+      const release = provider.holdTurns();
+      await lane.type('a-turn-that-takes-long');
+      await send(lane, 'a-turn-that-takes-long');
+      await lane.type('half-written-in-a-turn');
+      const queued = prompt.submit({ text: 'queued-by-the-host' });
+      await delay(1_000);
+      await lane.type('-and-more');
+      expect(turns()).toBe(2);
+      await requestOf(lane, 'queued-by-the-host', () => Promise.resolve(release()));
+      await expect(queued).resolves.toMatchObject({ status: 'confirmed' });
+      await waitFor(() => turns() === 4, 'the turn of the queued words');
+      await send(lane, 'half-written-in-a-turn-and-more');
+      await waitFor(() => turns() === 5, 'the fifth turn');
+
+      // A Stop before Claude has answered puts the prompt back. That is a draft like any other.
+      const go = provider.holdTurns();
+      await lane.type('a-prompt-that-is-stopped');
+      await send(lane, 'a-prompt-that-is-stopped');
+      await lane.press('\x1b');
+      await delay(1_000);
+      go();
+      await message(lane, session, 'after-the-stop');
+      await delay(1_000);
+      await send(lane, 'a-prompt-that-is-stopped');
+      await delay(1_000);
+
+      // What a chip stands for would be lost: nothing is touched.
+      const pasted = Array.from({ length: 12 }, (_, index) => `pasted-line-${index}`).join('\n');
+      await lane.press(`\x1b[200~${pasted}\x1b[201~`);
+      await expect(prompt.submit({ text: 'not-now' })).resolves.toEqual({
+        status: 'rejected',
+        reason: 'the prompt holds a paste or a picture, which would be lost',
+      });
+      const before = lane.conversation().length;
+      await lane.press('\r');
+      await waitFor(() => lane.conversation().length > before, 'the pasted lines');
+      expect(JSON.stringify(lane.conversation()[before]!.messages)).toContain(JSON.stringify(pasted).slice(1, -1));
+      expect(JSON.stringify(lane.conversation()[before]!.messages)).not.toContain('not-now');
+      await delay(1_000);
+
+      // The terminal refuses the words for a key that came first: the draft and the key are both there.
+      await lane.type('half-written');
+      lane.instead(async () => {
+        await lane.press('-and-a-key');
+        return { accepted: false, reason: 'human-input-conflict' };
+      });
+      await expect(prompt.submit({ text: 'not-this-one' })).resolves.toEqual({
+        status: 'rejected',
+        reason: 'human-input-conflict',
+      });
+      await delay(500);
+      await send(lane, 'half-written-and-a-key');
+      await delay(1_000);
+
+      // The host goes with the draft set aside. It comes back by itself, and steps aside for the next host.
+      await lane.type('half-written-when-the-host-goes');
+      lane.instead(async () => {
+        await session.dispose({ release: true });
+        return { accepted: false, reason: 'the host is gone' };
+      });
+      await prompt.submit({ text: 'never-typed' });
+      await delay(4_000);
+      attached = await lane.attach();
+      await waitFor(() => attached!.services.modelSwitch !== undefined, 'the mod, by the next host', 15_000);
+      await message(lane, attached, 'from-the-next-host');
+      await delay(1_000);
+      await send(lane, 'half-written-when-the-host-goes');
+    } catch (cause) {
+      throw told(lane, cause);
+    } finally {
+      await attached?.dispose();
+      await lane.end();
+    }
+  }, 240_000);
 });
