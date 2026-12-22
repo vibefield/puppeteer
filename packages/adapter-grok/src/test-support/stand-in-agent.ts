@@ -24,6 +24,8 @@ export interface StandInReply {
   error?: { code: number; message: string; data?: unknown };
   /** What it tells its client first. */
   notify?: { method: string; params: unknown }[];
+  /** How long it takes to answer. */
+  afterMs?: number;
 }
 
 export type StandInReplies = Record<string, StandInReply | StandInReply[] | null>;
@@ -50,7 +52,9 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   if (reply === null) return;
   if (reply === undefined) return say({ id, error: { code: -32601, message: 'Method not found' } });
   for (const notification of reply.notify ?? []) say(notification);
-  say(reply.error ? { id, error: reply.error } : { id, result: reply.result });
+  const answer = () => say(reply.error ? { id, error: reply.error } : { id, result: reply.result });
+  if (reply.afterMs) setTimeout(answer, reply.afterMs);
+  else answer();
 });
 `;
 

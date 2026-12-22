@@ -109,22 +109,20 @@ describe('openGrokControl', () => {
       messageTokens: 53_788,
       usageCategories: [{ label: 'AGENTS.md', tokens: 900, detail: '1 file' }],
     };
-    const file = { file_path: '/work/repo/AGENTS.md', source: 'project' };
+    const file = { file_path: '/work/repo/AGENTS.md', source: 'project', content: 'Be brief.' };
     await writeFile(join(directory, 'prompt_context.json'), JSON.stringify({ agents_md_files: [file] }));
     const { opened, binding } = await control(
       { '_x.ai/session/info': { result: { result: { sessionId: 'grok-session', context } } } },
       createGrokSessionObserver(path, { pollIntervalMs: 60_000 }),
     );
 
-    await expect(binding.services.context?.read()).resolves.toMatchObject({
-      status: 'read',
-      reading: {
-        usedTokens: 74_495,
-        windowTokens: 256_000,
-        parts: expect.arrayContaining([
-          { id: 'instructions', tokens: 900, entries: [{ kind: 'file', name: file.file_path, scope: 'project' }] },
-        ]),
-      },
+    const receipt = await binding.services.context?.read();
+    if (receipt?.status !== 'read') throw new Error(receipt?.reason);
+    expect(receipt.reading).toMatchObject({ usedTokens: 74_495, windowTokens: 256_000 });
+    expect(receipt.reading.parts.find(({ id }) => id === 'instructions')).toEqual({
+      id: 'instructions',
+      tokens: 900,
+      entries: [{ kind: 'file', name: file.file_path, scope: 'project', tokens: 900 }],
     });
     expect((await heardBy(opened.agent!)).heard).toContainEqual({
       method: '_x.ai/session/info',

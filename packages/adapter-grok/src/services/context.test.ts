@@ -8,6 +8,7 @@ import { createGrokContext } from './context.js';
 
 const INFO = '_x.ai/session/info';
 const MCP_LIST = '_x.ai/mcp/list';
+const SKILLS_LIST = '_x.ai/skills/list';
 
 const cleanups: (() => unknown)[] = [];
 afterEach(async () => {
@@ -45,15 +46,14 @@ const log = (total: number | undefined, folder = '/nowhere') => ({
 function grok(
   reply: StandInReplies[string],
   ownLog = log(WINDOW.used),
-  answerMs?: number,
-  others: StandInReplies = {},
+  { answerMs, waitMs, others = {} }: { answerMs?: number; waitMs?: number; others?: StandInReplies } = {},
 ) {
   const standIn = standInGrok({ [INFO]: reply, ...others });
   const connection = connectTo(standIn);
   cleanups.push(standIn.remove, () => connection.close());
   return {
     connection,
-    service: createGrokContext(connection.agent, 'session-1', ownLog, ...(answerMs === undefined ? [] : [answerMs])),
+    service: createGrokContext(connection.agent, 'session-1', ownLog, answerMs, waitMs),
     asked: async () => (await heardBy(connection.agent)).heard,
   };
 }
@@ -106,42 +106,133 @@ describe('createGrokContext', () => {
     ]);
   });
 
-  it('names what a part holds where Grok says it elsewhere, and gives its number where Grok does not', async () => {
-    const folder = mkdtempSync(join(tmpdir(), 'puppeteer-grok-context-'));
-    cleanups.push(() => rmSync(folder, { recursive: true, force: true }));
-    const files = [{ file_path: '/work/repo/AGENTS.md', source: 'project' }];
-    writeFileSync(join(folder, 'prompt_context.json'), JSON.stringify({ agents_md_files: files }));
-    const rows = [
-      { name: 'docs', session: { enabled: true, status: 'ready' } },
-      { name: 'broken', session: { enabled: true, status: 'unavailable' } },
-    ];
-    const others = { [MCP_LIST]: { result: { result: { servers: rows, sessionMcpResolved: true } } } };
-    const partsOf = async (usageCategories: object[]) => {
-      const receipt = await grok(
-        info({ ...WINDOW, usageCategories }),
-        log(WINDOW.used, folder),
-        undefined,
-        others,
-      ).service.read();
+  describe('with the names Grok gives elsewhere', () => {
+    const AGENTS_MD = { label: 'AGENTS.md', tokens: 8_047, detail: '2 files' };
+    const docs = {
+      name: 'docs',
+      type: 'stdio',
+      env: [{ name: 'DOCS_KEY', value: 'secret-value' }],
+      session: { enabled: true, status: 'ready', tools: [{ name: 'search' }] },
+    };
+    const broken = { name: 'broken', session: { enabled: true, status: 'unavailable' } };
+    const skill = (name: string, scope: string) => ({ name, description: `What ${name} does`, scope });
+
+    /** A session of one server that lends a tool and one that does not, three skills and two files. */
+    function furnished(
+      usageCategories: object[],
+      options: { waitMs?: number; servers?: object[]; afterMs?: number } = {},
+    ) {
+      const { servers = [docs, broken], afterMs = 0, waitMs } = options;
+      const folder = mkdtempSync(join(tmpdir(), 'puppeteer-grok-context-'));
+      cleanups.push(() => rmSync(folder, { recursive: true, force: true }));
+      const agents_md_files = [
+        { file_path: '/home/me/.grok/AGENTS.md', source: 'home', content: 'x'.repeat(4_000) },
+        { file_path: '/work/repo/AGENTS.md', source: 'project', content: 'y'.repeat(1_000) },
+      ];
+      writeFileSync(join(folder, 'summary.json'), JSON.stringify({ info: { cwd: '/work/repo' } }));
+      writeFileSync(join(folder, 'prompt_context.json'), JSON.stringify({ agents_md_files }));
+      const skills = [skill('pdf', 'bundled'), skill('review', 'bundled'), skill('notes', 'user')];
+      return grok(info({ ...WINDOW, usageCategories }), log(WINDOW.used, folder), {
+        ...(waitMs === undefined ? {} : { waitMs }),
+        others: {
+          [MCP_LIST]: { result: { result: { servers, sessionMcpResolved: true } } },
+          [SKILLS_LIST]: { result: { result: { skills } }, afterMs },
+        },
+      });
+    }
+
+    const named = async (service: ReturnType<typeof grok>['service']) => {
+      const receipt = await service.read();
       return receipt.status === 'read' ? receipt.reading.parts.slice(1, 4) : receipt;
     };
-    const mcp = [
-      { kind: 'server', name: 'docs' },
-      { kind: 'server', name: 'broken', state: 'failed' },
-    ];
 
-    const agentsMd = { label: 'AGENTS.md', tokens: 8_047, detail: '1 file' };
-    await expect(partsOf([...WINDOW.usageCategories, agentsMd])).resolves.toEqual([
-      { id: 'mcp', tokens: 114, entries: mcp },
-      { id: 'skills', tokens: 1_068, count: 3, entries: [] },
-      { id: 'instructions', tokens: 8_047, entries: [{ kind: 'file', name: files[0]!.file_path, scope: 'project' }] },
-    ]);
-    // A window without files names none, whatever is on disk. A server says why it is not in one.
-    await expect(partsOf([])).resolves.toEqual([
-      { id: 'mcp', entries: mcp },
-      { id: 'skills', entries: [] },
-      { id: 'instructions', entries: [] },
-    ]);
+    it('names what each part holds, and gives a file its share of the one figure for them all', async () => {
+      const { service } = furnished([...WINDOW.usageCategories, AGENTS_MD]);
+      const parts = await named(service);
+      expect(parts).toEqual([
+        {
+          id: 'mcp',
+          tokens: 114,
+          entries: [
+            { kind: 'server', name: 'docs', holds: [{ name: 'search' }] },
+            { kind: 'server', name: 'broken', state: 'failed' },
+          ],
+        },
+        {
+          id: 'skills',
+          tokens: 1_068,
+          entries: [
+            {
+              kind: 'skills',
+              name: 'agent',
+              scope: 'agent',
+              holds: [
+                { name: 'pdf', about: 'What pdf does' },
+                { name: 'review', about: 'What review does' },
+              ],
+            },
+            { kind: 'skills', name: 'user', scope: 'user', holds: [{ name: 'notes', about: 'What notes does' }] },
+          ],
+        },
+        {
+          id: 'instructions',
+          tokens: 8_047,
+          entries: [
+            { kind: 'file', name: '/home/me/.grok/AGENTS.md', scope: 'user', tokens: 6_437 },
+            { kind: 'file', name: '/work/repo/AGENTS.md', scope: 'project', tokens: 1_610 },
+          ],
+        },
+      ]);
+      // The answer it was read from holds the server's environment.
+      expect(JSON.stringify(await service.read())).not.toContain('secret-value');
+    });
+
+    it('gives Grok’s number and no names where they are not as many', async () => {
+      const lines = [
+        { label: 'MCP servers', tokens: 114, detail: '2 servers' },
+        { label: 'Skills', tokens: 1_068, detail: '4 skills' },
+        { label: 'AGENTS.md', tokens: 8_047, detail: '1 file' },
+      ];
+      await expect(named(furnished(lines).service)).resolves.toEqual([
+        { id: 'mcp', tokens: 114, count: 2, entries: [] },
+        { id: 'skills', tokens: 1_068, count: 4, entries: [] },
+        { id: 'instructions', tokens: 8_047, count: 1, entries: [] },
+      ]);
+    });
+
+    it('names the servers alone where Grok lists nothing, and only while none of them lends a tool', async () => {
+      const idle = { name: 'idle', session: { enabled: true, status: 'ready' } };
+      const [skills, instructions] = [
+        { id: 'skills', entries: [] },
+        { id: 'instructions', entries: [] },
+      ];
+      await expect(named(furnished([], { servers: [idle, broken] }).service)).resolves.toEqual([
+        {
+          id: 'mcp',
+          entries: [
+            { kind: 'server', name: 'idle' },
+            { kind: 'server', name: 'broken', state: 'failed' },
+          ],
+        },
+        skills,
+        instructions,
+      ]);
+      const parts = await named(furnished([]).service);
+      expect(parts).toEqual([{ id: 'mcp', entries: [] }, skills, instructions]);
+    });
+
+    it('reads the figures each time and asks for the names once', async () => {
+      const { service, asked } = furnished([...WINDOW.usageCategories, AGENTS_MD]);
+      const first = await service.read();
+      await expect(service.read()).resolves.toEqual(first);
+      expect((await asked()).map(({ method }) => method).sort()).toEqual([MCP_LIST, INFO, INFO, SKILLS_LIST]);
+    });
+
+    it('gives the figures without a list that is slow to come', async () => {
+      const { service } = furnished(WINDOW.usageCategories, { afterMs: 5_000, waitMs: 1_000 });
+      const parts = await named(service);
+      expect(parts).toMatchObject([{ id: 'mcp', entries: [{}, {}] }, { id: 'skills', count: 3, entries: [] }, {}]);
+    });
   });
 
   it('takes each list out of the messages, and leaves in what it has no part for', async () => {
@@ -233,7 +324,7 @@ describe('createGrokContext', () => {
   });
 
   it('says why there is no answer, and which one no later ask would change', async () => {
-    await expect(grok(null, log(WINDOW.used), 300).service.read()).resolves.toEqual({
+    await expect(grok(null, log(WINDOW.used), { answerMs: 300 }).service.read()).resolves.toEqual({
       status: 'unavailable',
       reason: 'Grok did not answer',
     });

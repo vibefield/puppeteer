@@ -1,5 +1,6 @@
 import type { AcpAgent } from '@vibefield/puppeteer-adapter-acp';
 import type {
+  AgentContextEntry,
   AgentContextPart,
   AgentContextPartId,
   AgentContextReading,
@@ -9,7 +10,7 @@ import type {
 import { z } from 'zod';
 import type { GrokSessionObserver } from '../normalization/types.js';
 import { askGrok } from '../transport/control-request.js';
-import { readGrokContextNames, type GrokContextNames } from './context-names.js';
+import { createGrokContextNames, type GrokContextNames, type GrokNamedPart } from './context-names.js';
 
 /**
  * What a running Grok session's window holds, over the ACP connection its control already holds. `session/info` is what
@@ -22,6 +23,8 @@ import { readGrokContextNames, type GrokContextNames } from './context-names.js'
  */
 const SESSION_INFO_ACP_METHOD = '_x.ai/session/info';
 const ANSWER_MS = 10_000;
+/** How long the figures wait for the names that go with them. */
+const NAMES_MS = 2_000;
 
 /**
  * How far Grok's total may be from the last one in the session's log. The log trails it while a turn runs: over 589
@@ -62,12 +65,32 @@ function divided(id: AgentContextPartId, sections: Record<string, number>): Agen
   return { id, tokens: entries.reduce((sum, { tokens }) => sum + tokens, 0), entries };
 }
 
+/** How many of a part's names are in the window, as Grok counts them. */
+const IN_THE_WINDOW: Record<GrokNamedPart, (entries: readonly AgentContextEntry[]) => number> = {
+  mcp: (servers) => servers.filter(({ holds }) => holds).length,
+  skills: (sources) => sources.flatMap(({ holds }) => holds ?? []).length,
+  instructions: (files) => files.length,
+};
+
+/** The one figure for all the files, shared by their own estimates. It has the lines around their texts in it too. */
+function shared(files: readonly AgentContextEntry[], figure: number): AgentContextEntry[] {
+  let rest = figure;
+  let estimates = files.reduce((sum, { tokens = 0 }) => sum + tokens, 0);
+  return files.map((file) => {
+    const { tokens = 0 } = file;
+    const share = estimates ? Math.floor((rest * tokens) / estimates) : rest;
+    rest -= share;
+    estimates -= tokens;
+    return { ...file, tokens: share };
+  });
+}
+
 /**
  * Grok's division as the five parts. Its list stands inside `messageTokens`, and the definitions of its tools in none
  * of its figures but the total, so both come out before the conversation takes what is left. Its messages have the
  * reasoning it keeps in them. What the model counted beyond them is what its own screen calls "Reasoning/overhead".
  */
-function fold(window: GrokWindow, names: GrokContextNames): AgentContextReading {
+async function fold(window: GrokWindow, names: GrokContextNames): Promise<AgentContextReading> {
   const { used, total, toolDefinitionsTokens, systemPromptTokens, autoCompactThresholdPercent: percent } = window;
   const listed = (label: string) => window.usageCategories.find((row) => row.label === label);
   const rows = {
@@ -80,27 +103,29 @@ function fold(window: GrokWindow, names: GrokContextNames): AgentContextReading 
   // Estimates that pass the model's own count together are all made to fit it.
   const scale = Math.min(1, used / (toolDefinitionsTokens + systemPromptTokens + listedTokens));
   const fit = (tokens: number) => Math.floor(tokens * scale);
-  const named = (id: keyof GrokContextNames): AgentContextPart => {
-    const row = rows[id];
-    // What Grok does not list is not in the window. A server is named all the same: it says why it lends nothing.
-    const entries = row || id === 'mcp' ? names[id] : [];
-    const count = entries.length ? null : /^\d+/.exec(row?.detail ?? '');
+  const named = async (id: GrokNamedPart): Promise<AgentContextPart> => {
+    const line = rows[id];
+    const entries = await names(id, line);
+    const count = line ? Number(/^\d+/.exec(line.detail ?? '')?.[0]) : 0;
+    // Names that are not as many as Grok counts are not this window's, and its number stands alone.
+    const agreed = count === IN_THE_WINDOW[id](entries);
     return {
       id,
-      ...(row ? { tokens: fit(row.tokens) } : {}),
-      ...(count ? { count: Number(count[0]) } : {}),
-      entries,
+      ...(line ? { tokens: fit(line.tokens) } : {}),
+      ...(agreed || !count ? {} : { count }),
+      entries: agreed ? entries : [],
     };
   };
+  const [mcp, skills, instructions] = await Promise.all([named('mcp'), named('skills'), named('instructions')]);
   const parts = [
     divided('system', {
       'builtin-tools': fit(toolDefinitionsTokens),
       'system-prompt': fit(systemPromptTokens),
       workflows: fit(rows.workflows?.tokens ?? 0),
     }),
-    named('mcp'),
-    named('skills'),
-    named('instructions'),
+    mcp,
+    skills,
+    { ...instructions, entries: shared(instructions.entries, instructions.tokens ?? 0) },
   ];
   const left = parts.reduce((rest, { tokens }) => rest - (tokens ?? 0), used);
   const messages = Math.min(left, Math.max(0, window.messageTokens - listedTokens));
@@ -117,7 +142,9 @@ export function createGrokContext(
   sessionId: string,
   log: Pick<GrokSessionObserver, 'poll' | 'loggedTokens' | 'directory'>,
   answerMs = ANSWER_MS,
+  namesMs = NAMES_MS,
 ): AgentContextService {
+  const names = createGrokContextNames(agent, sessionId, () => log.directory(), answerMs, namesMs);
   return {
     async read() {
       const answer = await askGrok(() => agent.extMethod(SESSION_INFO_ACP_METHOD, { sessionId }), answerMs);
@@ -136,7 +163,7 @@ export function createGrokContext(
       if (Math.abs(window.used - logged) > MOST_TOKENS_APART) {
         return unavailable("Grok's figures are not those of the session's own log");
       }
-      return { status: 'read', reading: fold(window, await readGrokContextNames(agent, sessionId, log.directory())) };
+      return { status: 'read', reading: await fold(window, names) };
     },
   };
 }
