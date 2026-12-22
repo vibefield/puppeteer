@@ -1856,6 +1856,27 @@ describe('createCodexObserver follows the thread its TUI moves to', () => {
     await obs.dispose();
   });
 
+  it.each([
+    ['new', { inputTokens: 90, outputTokens: 10 }],
+    // Their first count holds what was used before this run went there.
+    ['fork', { gap: 'baseline' }],
+    ['resume', { gap: 'baseline' }],
+  ] as const)('knows what the first answer used in a thread begun in the run alone (%s)', async (move, pricing) => {
+    const t = controllable(0, { thread: { id: 'th-2' } });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+    const projection = projectAgentEvents(obs);
+    await obs.followThread({ id: 'th-2' }, move);
+    const used = { totalTokens: 100, inputTokens: 90, cachedInputTokens: 0, outputTokens: 10 };
+    const params = { threadId: 'th-2', tokenUsage: { total: used, last: used } };
+    t.deliver({ jsonrpc: '2.0', method: 'thread/tokenUsage/updated', params });
+    const counted = projection.envelopes
+      .flatMap(({ event }) => (event.type === 'monitor:batch' ? event.batch.updates : []))
+      .flatMap((update) => (update.family === 'usage' && update.operation === 'upsert' ? [update.value.pricing] : []));
+    expect(counted).toEqual([expect.objectContaining(pricing)]);
+    projection.dispose();
+    await obs.dispose();
+  });
+
   it("moves nothing for a sub-agent's thread or for the thread it observes", async () => {
     const t = controllable(0);
     const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });

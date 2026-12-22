@@ -544,7 +544,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
         const resumed = await history.resume(threadId, overrides); // opens the live stream
         if (!current()) return;
         threadPath = str(rec(resumed?.thread)?.path) ?? threadPath;
-        applyEnvironmentFromResponse(resumed, undefined, undefined, configured);
+        // A thread begun in this run has used nothing before it. A forked or resumed one counts on from what it had.
+        applyEnvironmentFromResponse(resumed, undefined, undefined, configured, move === 'new');
         let turns = turnsOf(resumed);
         let incomplete: { readonly reason: string } | undefined;
         let running: CodexRunningTurn | undefined;
