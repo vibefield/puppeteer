@@ -190,17 +190,17 @@ describe('the session mod', () => {
 
   it('says with each request which window Claude Code measures by, and asks on where that is not to be had', async () => {
     const { claude, request } = session();
-    const { tokens, breakdown } = claude.usage.context;
-    claude.usage = { context: { tokens, breakdown: { ...breakdown!, rawMaxTokens: 1_000_000 } } };
+    const { context, promptCache } = claude.usage;
+    // It settles on one with its first answer in a process, also in a conversation that was resumed with its tokens.
+    claude.usage = { context: { ...context, breakdown: { ...context.breakdown!, rawMaxTokens: 1_000_000 } } };
     await claude.start(register);
     const first = await request();
-    expect(first.poll.window).toBe(1_000_000);
-    // It settles on a smaller one with the first message.
-    claude.usage = { context: { tokens, breakdown } };
+    expect(first.poll).toEqual({ session_id: claude.sessionId, nonce: expect.any(String) });
+    claude.usage = { context, promptCache };
     first.answer({});
     const second = await request();
     expect(second.poll.window).toBe(400_000);
-    claude.usage = { context: {} };
+    claude.usage = { context: {}, promptCache };
     second.answer({ ask: { model: 'opus' } });
     const third = await request();
     expect(third.poll).toEqual({

@@ -5,7 +5,8 @@ import { FakeClaudeSession } from '../test-support/claude-mod.js';
 import { createClaudeContext } from './context.js';
 import type { SessionModReply } from './session-mod.js';
 
-const read = (reply: SessionModReply) => createClaudeContext({ ask: () => Promise.resolve(reply) }).read();
+const read = (reply: SessionModReply, window: number | undefined = 400_000) =>
+  createClaudeContext({ ask: () => Promise.resolve(reply) }, () => window).read();
 
 /** What the mod says of the recorded session, with what a test changes in it. */
 function said(change: Partial<SessionModContext> = {}): SessionModContext {
@@ -162,6 +163,23 @@ describe('what a Claude window holds', () => {
     expect(skills!.entries[2]).toMatchObject({ name: 'toolbox', holds: [{ tokens: 7 }, { tokens: 6 }] });
     expect(instructions!.entries[1]).toMatchObject({ tokens: 361 });
     expect(rest!.tokens).toBe(1);
+  });
+
+  it('is of the window the ring is of, also while Claude Code has not settled on one in this process', async () => {
+    const resumed = said({ rawMaxTokens: 1_000_000, autoCompactThreshold: 967_000 });
+    await expect(read({ took: true, context: resumed })).resolves.toMatchObject({
+      reading: { usedTokens: 25_038, windowTokens: 400_000, compactsAtTokens: 367_000 },
+    });
+    const never = await read({ took: true, context: { ...resumed, autoCompactThreshold: undefined } });
+    expect(never).toMatchObject({ reading: { windowTokens: 400_000, compactsAtTokens: undefined } });
+    const unknown = createClaudeContext(
+      { ask: () => Promise.resolve({ took: true, context: resumed }) },
+      () => undefined,
+    );
+    await expect(unknown.read()).resolves.toEqual({
+      status: 'unavailable',
+      reason: 'Claude Code has not settled on a window for this conversation yet',
+    });
   });
 
   it('is not said before the model has counted it, after a /clear or a compaction, or by a mod that does not answer', async () => {

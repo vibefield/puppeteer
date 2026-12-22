@@ -10,6 +10,7 @@ import type {
   EnvironmentEvent,
   ModelEvent,
 } from '@vibefield/puppeteer-core';
+import { supportsClaudeSessionMod } from '../launch/session-mod-staging.js';
 
 export interface ClaudeStatusLineConfig {
   type: 'command';
@@ -56,6 +57,8 @@ interface ClaudeStatusLinePayload {
       cache_read_input_tokens?: unknown;
     } | null;
   };
+  /** There from the first answer of a process on. */
+  prompt_cache?: unknown;
 }
 
 interface ClaudeSubagentStatusLinePayload extends ClaudeStatusLinePayload {
@@ -190,6 +193,20 @@ export function claudeContextWindowEvent(
   // useful compatibility fallback if an older payload omits the components.
   usedTokens ??= nonNegativeNumber(context.total_input_tokens);
 
+  const modelId = nonEmptyString(body.model?.id);
+  // Claude Code settles on that window with its first answer in a process, and measures a conversation it resumed by the
+  // whole one until then: at a Resume its percentage falls, and with the answer it jumps back. So the tokens are put over
+  // the window the conversation was last measured by, rounded as Claude Code does it, and where nobody knows that one
+  // nothing is said. A Claude Code too old for the mod is taken at its word.
+  if (!body.prompt_cache && supportsClaudeSessionMod(nonEmptyString(body.version))) {
+    if (window === undefined || usedTokens === undefined) {
+      return { type: 'context-window:invalidated', reason: 'provider-reset' };
+    }
+    const usedPercentage = Math.min(100, Math.round((100 * usedTokens) / capacityTokens));
+    const percentageSource = 'derived';
+    return { type: 'context-window:updated', usedTokens, capacityTokens, usedPercentage, percentageSource, modelId };
+  }
+
   const providerUsedPercentage = finiteNumber(context.used_percentage);
   const providerRemainingPercentage = finiteNumber(context.remaining_percentage);
   const validProviderPercentage =
@@ -205,7 +222,6 @@ export function claudeContextWindowEvent(
   }
   if (usedTokens === undefined) return null;
 
-  const modelId = nonEmptyString(body.model?.id);
   return {
     type: 'context-window:updated',
     usedTokens,

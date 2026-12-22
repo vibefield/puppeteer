@@ -87,8 +87,8 @@ export interface SessionModPoll {
   session_id: string;
   nonce: string;
   /**
-   * The window Claude Code measures by, `rawMaxTokens`. With the first message of a session it can settle on a smaller
-   * one than its model's, and it says the model's until then.
+   * The window Claude Code measures by, `rawMaxTokens`. It settles on one, often smaller than its model's, with its first
+   * answer in a process. Until then it gives the model's, also of a conversation it resumed, and none is said here.
    */
   window?: number | undefined;
   outcome?: SessionModOutcome | undefined;
@@ -135,6 +135,8 @@ export interface ClaudeMod {
     info(): Promise<{ state?: { status?: string | undefined } | null | undefined }>;
     /** Estimated where Claude Code runs, with no request. The breakdown is absent where no session is bound yet. */
     usage(query: { breakdown: 'summary' }): Promise<{
+      /** Absent before the first answer of the process. */
+      promptCache?: object | undefined;
       context: {
         tokens?: number | undefined;
         breakdown?:
@@ -353,7 +355,7 @@ async function promptEmptied($: ClaudeMod, prompt: Prompt): Promise<void> {
 /** The window Claude Code measures by now. The status line gives the percent of it, and beside it the model's own. */
 async function measuredWindow($: ClaudeMod): Promise<number | undefined> {
   const usage = await $.session.usage({ breakdown: 'summary' }).catch(() => undefined);
-  return usage?.context.breakdown?.rawMaxTokens;
+  return usage?.promptCache && usage.context.breakdown?.rawMaxTokens;
 }
 
 /** What the window holds, by Claude Code's own figures: each list cut to the fields the host reads. */

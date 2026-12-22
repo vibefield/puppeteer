@@ -143,6 +143,12 @@ function hookEventConfidence(
   return 'authoritative';
 }
 
+/**
+ * The window each conversation was last measured by, on each model. Claude Code settles on one anew in every process,
+ * with its first answer there, so a conversation that was resumed is of this one until then.
+ */
+const lastWindows = new Map<string, number>();
+
 function payloadVersion(payload: unknown): string | undefined {
   if (!payload || typeof payload !== 'object') return undefined;
   const body = payload as Record<string, unknown>;
@@ -627,6 +633,8 @@ function createClaudeObservation(
   let configuredIntentPublished = false;
   let observedStatusEnvironmentKey: string | undefined;
   let observedStatusContextKey: string | undefined;
+  /** The conversation of the last status line, and its model. */
+  let measured = '';
   const rootModel = new ClaudeRootModelGate();
   const observedOtelUsage = new Map<string, string>();
   const observedOtelModels = new Map<string, string>();
@@ -703,10 +711,18 @@ function createClaudeObservation(
             ? 'native question dialog pending'
             : undefined,
   });
-  const context = createClaudeContext(sessionMod);
+  /** The window this conversation is measured by. Each time it is asked for it is kept for a process that resumes it. */
+  const measuredBy = (): number | undefined => {
+    const window = sessionMod.window();
+    if (measured && window) lastWindows.set(measured, window);
+    return window ?? lastWindows.get(measured);
+  };
+  const context = createClaudeContext(sessionMod, measuredBy);
   bridge.serveSessionMod?.((poll, closed) => sessionMod.answer(poll, closed));
 
   function leaveSessionMod(): void {
+    // The mod may have said it since the last status line.
+    measuredBy();
     sessionMod.dispose();
     modelSwitch.dispose();
   }
@@ -1329,11 +1345,14 @@ function createClaudeObservation(
 
   bridge.onStatusLine((statusEnvelope) => {
     options.accountUsage?.observeStatusLine(statusEnvelope.body, statusEnvelope.receivedAt);
+    const { session_id: conversation, model } = statusEnvelope.body as { session_id?: string; model?: { id?: string } };
+    measured = `${conversation} ${model?.id}`;
+    const window = measuredBy();
     const monitorBatch = monitorEvidence.rootStatusBatch(
       statusEnvelope.body,
       statusEnvelope.receivedAt,
       statusEnvelope.requestId,
-      sessionMod.window(),
+      window,
     );
     if (monitorBatch) emitMonitorBatch(monitorBatch);
 
@@ -1360,7 +1379,7 @@ function createClaudeObservation(
       }
     }
 
-    const contextEvent = claudeContextWindowEvent(statusEnvelope.body, sessionMod.window());
+    const contextEvent = claudeContextWindowEvent(statusEnvelope.body, window);
     if (!contextEvent) return;
     if (contextEvent.type === 'context-window:invalidated') {
       if (!observedStatusContextKey) return;

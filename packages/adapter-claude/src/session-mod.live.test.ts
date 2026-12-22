@@ -12,6 +12,7 @@
  *
  * What its window holds is read beside the prompt too: idle, in a turn, after a `/clear` and after a compaction. No
  * request is made by it, nothing is written to the transcript, and it is of the window the status line's percent is of.
+ * Both stand as they were after a Stop and a Resume.
  *
  * Where an organization has barred `--plugin-dir`, the launch goes ahead and offers no switch. Model traffic and user
  * state stay isolated, as in `native-tui.live.test.ts`, so the lane needs no credentials.
@@ -34,7 +35,12 @@ import { projectAgentEvents } from '@vibefield/puppeteer-testing';
 import { removeLiveRoot } from '@vibefield/puppeteer-testing/live-cleanup';
 import { describe, expect, it, type TestContext } from 'vitest';
 import { detectClaude } from './detection.js';
-import { attachClaudeTuiSession, createClaudeSession, type ClaudeSession } from './driver.js';
+import {
+  attachClaudeTuiSession,
+  createClaudeSession,
+  type ClaudeSession,
+  type CreateClaudeSessionOptions,
+} from './driver.js';
 import { supportsClaudeSessionMod } from './launch/session-mod-staging.js';
 import {
   CLAUDE_LIVE_MODEL,
@@ -82,27 +88,30 @@ async function startLane(context: TestContext, executable: string) {
     instead = undefined;
     return taken?.() ?? host.automateTerminal(id, operation);
   };
-  const session = await createClaudeSession({
-    cwd,
-    executable,
-    env: environment,
-    serviceEnvironment: environment,
-    configDir,
-    providerVersion: detection.version,
-    model: CLAUDE_LIVE_MODEL,
-    permissionMode: 'dontAsk',
-    observeOtlpUsage: false,
-    observeSubagentStatus: false,
-    ingress: {
-      onBound: (value) => void (bound = value),
-      onAttachRecord: (record) => void (attachRecord = record),
-    },
-    ports: {
-      spawn: (prepared) => host.spawnTerminal(prepared),
-      automate,
-    },
-  });
-  const { sessionId, runtimeSessionId } = session;
+  const open = (start: Pick<CreateClaudeSessionOptions, 'model' | 'resume'>) =>
+    createClaudeSession({
+      ...start,
+      cwd,
+      executable,
+      env: environment,
+      serviceEnvironment: environment,
+      configDir,
+      providerVersion: detection.version,
+      permissionMode: 'dontAsk',
+      observeOtlpUsage: false,
+      observeSubagentStatus: false,
+      ingress: {
+        onBound: (value) => void (bound = value),
+        onAttachRecord: (record) => void (attachRecord = record),
+      },
+      ports: {
+        spawn: (prepared) => host.spawnTerminal(prepared),
+        automate,
+      },
+    });
+  const session = await open({ model: CLAUDE_LIVE_MODEL });
+  const { sessionId } = session;
+  let { runtimeSessionId } = session;
   const { envelopes, dispose: stopReading } = projectAgentEvents(session);
   // A message pasted into a Claude Code that is still starting can stay in the prompt, its Enter lost.
   await waitFor(() => envelopes.some(({ event }) => event.type === 'session:started'), 'the start');
@@ -157,6 +166,15 @@ async function startLane(context: TestContext, executable: string) {
         attachRecord,
         automate,
       }),
+    /** Stop Claude Code and resume its conversation in another process, on Opus. The terminal is then that one's. */
+    resume: async () => {
+      const resume = session.sessionId;
+      await host.disposeTerminal(runtimeSessionId);
+      await session.dispose();
+      const resumed = await open({ resume, model: 'opus' });
+      runtimeSessionId = resumed.runtimeSessionId;
+      return resumed;
+    },
     end: async () => {
       stopReading();
       await session.dispose();
@@ -203,6 +221,10 @@ const message = (lane: Lane, session: ClaudeSession, text: string) =>
 const model = (modelId: string): AgentModelSwitchRequest => ({ kind: 'model', modelId });
 const effort = (value: string): AgentModelSwitchRequest => ({ kind: 'control', controlId: 'effort', value });
 const sent = { status: 'sent' };
+
+/** What a session's status line has said of its window. */
+const rings = (envelopes: Lane['envelopes']) =>
+  envelopes.flatMap(({ event }) => (event.type === 'context-window:updated' ? [event] : []));
 
 /** What went wrong, with what a person at the terminal would tell of it. */
 function told(lane: Lane, cause: unknown): Error {
@@ -405,9 +427,11 @@ describe.runIf(live)('Claude message beside the prompt of a real session (live)'
 });
 
 describe.runIf(live)('what the window of a real Claude session holds (live)', () => {
-  it('is read beside the prompt: idle, in a turn, after a /clear and after a compaction', async (context) => {
+  it('is read beside the prompt: idle, in a turn, after a /clear, a compaction, and a Stop and a Resume', async (context) => {
     const lane = await startLane(context, requireClaudeLiveExecutable());
-    const { session, provider, envelopes, turns } = lane;
+    const { provider, turns } = lane;
+    let { session, envelopes }: Pick<Lane, 'session' | 'envelopes'> = lane;
+    let resumed: ClaudeSession | undefined;
     /** One reading, with the lane as it stands: what Claude Code says, and that nothing else came of it. */
     const read = async () => {
       const [requests, transcripts] = [provider.requests.length, lane.transcripts()];
@@ -424,9 +448,9 @@ describe.runIf(live)('what the window of a real Claude session holds (live)', ()
       const { usedTokens, windowTokens, parts } = receipt.reading;
       expect(usedTokens).toBe(claudeLiveInputTokens(request));
       expect(parts.reduce((total, { tokens }) => total + tokens!, 0)).toBe(usedTokens);
-      const ring = envelopes.flatMap(({ event }) => (event.type === 'context-window:updated' ? [event] : [])).at(-1)!;
+      const ring = rings(envelopes).at(-1)!;
       expect(ring).toMatchObject({ usedTokens, usedPercentage: Math.round((100 * usedTokens) / windowTokens) });
-      return { parts, ringAgrees: ring.capacityTokens === windowTokens };
+      return { parts, windowTokens, ringAgrees: ring.capacityTokens === windowTokens };
     };
     const uncounted = { status: 'unavailable', reason: 'Claude has not counted this conversation yet' };
     const say = async (words: string) => {
@@ -472,9 +496,25 @@ describe.runIf(live)('what the window of a real Claude session holds (live)', ()
         expect(await counted(await say(words))).toMatchObject({ ringAgrees: true });
         expect(lane.transcripts().length).toBe(command === '/clear' ? written + 1 : written);
       }
+
+      // Before anything is said in its new process: Claude Code measures by the model's whole window there until it has
+      // answered, and its own percent is of that one.
+      const last = lane.conversation().at(-1)!;
+      const { windowTokens } = await counted(last);
+      resumed = session = await lane.resume();
+      ({ envelopes } = projectAgentEvents(resumed));
+      await waitFor(() => session.services.context !== undefined && rings(envelopes).length > 0, 'the ring');
+      expect(await counted(last)).toMatchObject({ windowTokens, ringAgrees: true });
+      const words = `half-written-after-the-resume-${CLAUDE_LIVE_RESPONSE_MARKER}`;
+      await lane.type(words);
+      await send(lane, words);
+      await waitFor(() => envelopes.some(({ event }) => event.type === 'turn:completed'), 'the turn of the Resume');
+      await delay(1_000);
+      expect(await counted(lane.conversation().at(-1)!)).toMatchObject({ windowTokens, ringAgrees: true });
     } catch (cause) {
       throw told(lane, cause);
     } finally {
+      await resumed?.dispose();
       await lane.end();
     }
   }, 180_000);

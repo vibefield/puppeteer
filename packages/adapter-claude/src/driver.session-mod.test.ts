@@ -2,7 +2,7 @@
  * What goes through the session mod, through a whole session: the launch stages the mod, the mod runs from its own
  * folder against the session's real bridge, and the test is the Claude Code around it (`test-support/claude-mod.ts`).
  */
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +21,7 @@ import {
   type CreateClaudeSessionOptions,
 } from './driver.js';
 import { cleanupClaudeSession, type PreparedClaudeSession } from './launch/prepare.js';
+import recorded from './test-support/claude-context-2.1.354.json' with { type: 'json' };
 import { FakeClaudeSession, stagedSessionMod } from './test-support/claude-mod.js';
 
 const VERSION = '2.1.354';
@@ -78,7 +79,10 @@ async function launch(
 }
 
 /** Claude Code running the mod its launch staged, until the test ends. */
-async function run(prepared: PreparedClaudeSession): Promise<FakeClaudeSession> {
+async function run(
+  prepared: PreparedClaudeSession,
+  change: Partial<Pick<FakeClaudeSession, 'usage'>> = {},
+): Promise<FakeClaudeSession> {
   const ended = new AbortController();
   ends.push(() => ended.abort());
   const claude = new FakeClaudeSession({
@@ -92,6 +96,7 @@ async function run(prepared: PreparedClaudeSession): Promise<FakeClaudeSession> 
     },
   });
   claude.sessionId = prepared.sessionId;
+  Object.assign(claude, change);
   await claude.start(await stagedSessionMod(prepared.sessionMod!));
   return claude;
 }
@@ -252,8 +257,8 @@ describe('what the window of a session holds', () => {
       tokens: 100,
       isLoaded: true,
     }));
-    const { tokens, breakdown } = claude.usage.context;
-    claude.usage = { context: { tokens, breakdown: { ...breakdown!, mcpTools } } };
+    const { context, promptCache } = claude.usage;
+    claude.usage = { promptCache, context: { ...context, breakdown: { ...context.breakdown!, mcpTools } } };
     await offered(session);
     const receipt = await session.services.context!.read();
     if (receipt.status !== 'read') throw new Error(receipt.reason);
@@ -267,25 +272,119 @@ describe('what the window of a session holds', () => {
 });
 
 describe('the ring of a session', () => {
+  /** A session, and what its two rails say of its window: the state's, and the monitor's. */
+  async function ringed(options?: Partial<CreateClaudeSessionOptions>) {
+    const launched = await launch(options);
+    const projection = projectAgentEvents(launched.session);
+    return {
+      ...launched,
+      statusLine: post(launched.prepared, launched.bound, 'statusline'),
+      rings: () =>
+        [
+          projection.state.contextWindow,
+          projection.monitorBatches
+            .flatMap(({ updates }) => updates)
+            .flatMap((update) => (update.family === 'context' && 'values' in update ? [update.values] : []))
+            .at(-1)?.[0]?.value,
+        ].map((ring) => ring && ['usedPercent' in ring ? ring.usedPercent : ring.usedPercentage, ring.capacityTokens]),
+    };
+  }
+
   it('is of the window Claude Code compacts in once the mod has said it, and of the status line until then', async () => {
-    const { session, prepared, bound } = await launch();
-    const projection = projectAgentEvents(session);
-    const statusLine = post(prepared, bound, 'statusline');
-    const capacities = () => [
-      projection.state.contextWindow?.capacityTokens,
-      projection.monitorBatches
-        .flatMap(({ updates }) => updates)
-        .flatMap((update) => (update.family === 'context' && 'values' in update ? update.values : []))
-        .at(-1)?.value.capacityTokens,
-    ];
+    const { session, prepared, statusLine, rings } = await ringed();
     const unanswered = { context_window_size: 1_000_000, total_input_tokens: 0, current_usage: null };
     await statusLine({ context_window: unanswered });
-    expect(capacities()).toEqual([1_000_000, 1_000_000]);
+    expect(rings()).toMatchObject([
+      [0, 1_000_000],
+      [undefined, 1_000_000],
+    ]);
 
     await run(prepared);
     await offered(session);
     await statusLine({ context_window: unanswered });
-    expect(capacities()).toEqual([400_000, 400_000]);
+    expect(rings()).toMatchObject([
+      [0, 400_000],
+      [undefined, 400_000],
+    ]);
+  });
+
+  /** Stop a session and resume its conversation: the new process says as little of its window to the mod as here. */
+  async function resume({ session, prepared, configDir }: Awaited<ReturnType<typeof ringed>>) {
+    await session.dispose();
+    mkdirSync(join(configDir, 'projects', 'work'), { recursive: true });
+    writeFileSync(join(configDir, 'projects', 'work', `${prepared.sessionId}.jsonl`), '');
+    const resumed = await ringed({ configDir, resume: prepared.sessionId });
+    const { context } = recorded.usage;
+    const breakdown = { ...context.breakdown, rawMaxTokens: 1_000_000, autoCompactThreshold: 967_000 };
+    await run(resumed.prepared, { usage: { context: { ...context, breakdown } } });
+    await offered(resumed.session);
+    return resumed;
+  }
+
+  /** The status line of a conversation of 210,000 tokens. */
+  const says = (used_percentage: number, model = 'claude-opus-5-6') => ({
+    version: '2.1.355',
+    model: { id: model },
+    context_window: {
+      context_window_size: 1_000_000,
+      current_usage: { input_tokens: 210_000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+      used_percentage,
+    },
+  });
+  const answered = { prompt_cache: { warm: true } };
+
+  it('stands as it was after a Stop and a Resume, where Claude Code itself says less until it has answered', async () => {
+    const before = await ringed();
+    await run(before.prepared);
+    await offered(before.session);
+    await before.statusLine({ ...says(53), ...answered });
+    const ring = [
+      [53, 400_000],
+      [53, 400_000],
+    ];
+    expect(before.rings()).toEqual(ring);
+    // Its model was changed meanwhile. A host resumes it with the one it was launched with.
+    await before.statusLine({ ...says(53, 'claude-sonnet-5-6'), ...answered });
+
+    const resumed = await resume(before);
+    await resumed.statusLine(says(21));
+    expect(resumed.rings()).toEqual(ring);
+    await expect(resumed.session.services.context!.read()).resolves.toMatchObject({
+      reading: { windowTokens: 400_000, compactsAtTokens: 367_000 },
+    });
+
+    // On another model it was never measured, and a window that nobody knows is not made up.
+    await resumed.statusLine(says(21, 'claude-haiku-5-5'));
+    expect(resumed.rings()).toEqual([undefined, undefined]);
+    await resumed.statusLine({ ...says(53, 'claude-haiku-5-5'), ...answered });
+    expect(resumed.rings()).toEqual([
+      [53, 1_000_000],
+      [53, 1_000_000],
+    ]);
+  });
+
+  it('is of a window the mod said after the last status line before the Stop', async () => {
+    const before = await ringed();
+    await before.statusLine({ ...says(53), ...answered });
+    expect(before.rings()[0]).toEqual([53, 1_000_000]);
+    await run(before.prepared);
+    await offered(before.session);
+
+    const resumed = await resume(before);
+    await resumed.statusLine(says(21));
+    expect(resumed.rings()[0]).toEqual([53, 400_000]);
+  });
+
+  it('is of no other conversation, also before the first status line', async () => {
+    const other = await launch();
+    await run(other.prepared);
+    await offered(other.session);
+    await other.session.dispose();
+
+    const { session, prepared } = await launch();
+    await run(prepared, { usage: { context: recorded.usage.context } });
+    await offered(session);
+    await expect(session.services.context!.read()).resolves.toMatchObject({ status: 'unavailable' });
   });
 });
 

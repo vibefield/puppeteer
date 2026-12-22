@@ -15,7 +15,8 @@ import type { ClaudeSessionMod } from './session-mod.js';
  * of a turn too, with no request to a model, nothing typed and nothing in the conversation.
  *
  * The total is the model's own count, and the window is the one that Claude Code fills before it makes room, never the
- * model's whole one: the percent of its status line is made of these two.
+ * model's whole one: the percent of its status line is made of these two. The session says which window that is, for the
+ * reading as for the status line: Claude Code settles on it only with its first answer in a process.
  */
 
 const Tokens = z.number().nonnegative();
@@ -167,7 +168,7 @@ function messageRows({ messageBreakdown: by }: Window, left: number): Record<str
   return { ...Object.fromEntries(rows), overhead };
 }
 
-function fold(window: Window, usedTokens: number): AgentContextReading {
+function fold(window: Window, usedTokens: number, windowTokens: number): AgentContextReading {
   const row = (id: string) => window.categories.find((category) => category.id === id)?.tokens ?? 0;
   const estimates = {
     system: row('system_tools') + row('system_prompt') + row('custom_agents'),
@@ -199,8 +200,9 @@ function fold(window: Window, usedTokens: number): AgentContextReading {
   ] satisfies AgentContextPart[];
   return {
     usedTokens,
-    windowTokens: window.rawMaxTokens,
-    compactsAtTokens: window.autoCompactThreshold,
+    windowTokens,
+    // It makes room at the same distance from the end of any window.
+    compactsAtTokens: window.autoCompactThreshold && windowTokens - (window.rawMaxTokens - window.autoCompactThreshold),
     parts: [...parts, divided('conversation', messageRows(window, usedTokens - sum(parts)))],
   };
 }
@@ -209,7 +211,10 @@ function unavailable(reason: string): AgentContextReceipt {
   return { status: 'unavailable', reason };
 }
 
-export function createClaudeContext(mod: Pick<ClaudeSessionMod, 'ask'>): AgentContextService {
+export function createClaudeContext(
+  mod: Pick<ClaudeSessionMod, 'ask'>,
+  measuredBy: () => number | undefined,
+): AgentContextService {
   return {
     async read() {
       const reply = await mod.ask({ context: true });
@@ -218,7 +223,11 @@ export function createClaudeContext(mod: Pick<ClaudeSessionMod, 'ask'>): AgentCo
       if (!window.success) return unavailable('Claude Code gives no figures for the session');
       const { tokens } = window.data;
       if (tokens === undefined) return unavailable('Claude has not counted this conversation yet');
-      return { status: 'read', reading: fold(window.data, tokens) };
+      const windowTokens = measuredBy();
+      if (windowTokens === undefined) {
+        return unavailable('Claude Code has not settled on a window for this conversation yet');
+      }
+      return { status: 'read', reading: fold(window.data, tokens, windowTokens) };
     },
   };
 }
