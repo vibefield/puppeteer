@@ -185,6 +185,12 @@
   overflow: visible;
 }
 
+/* and the pane's name gives way before them, by its end: a button cut to nothing can't be pressed */
+.vf-pane-facts.is-host ~ .vf-pane-badge {
+  flex: 0 99 auto;
+  min-width: 52px;
+}
+
 /* the readout: model · effort, lowercase. Its ink is 70% (50% until
    2026-11-21, about 3:1 on a light ground). */
 .vf-pane-readout {
