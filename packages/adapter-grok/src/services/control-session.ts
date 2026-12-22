@@ -1,6 +1,7 @@
 import {
   type AdapterEventCandidate,
   type AgentAdapterBinding,
+  type AgentContextService,
   type AgentEvent,
   type AgentModelSwitchService,
   type ObservationLevel,
@@ -12,6 +13,7 @@ import { GrokMonitorEvidence, type GrokConfiguredIntent } from '../normalization
 import { decodeGrokQueueChanged, GROK_QUEUE_CHANGED_METHOD, type GrokQueueChanged } from '../normalization/queue.js';
 import { GROK_REPLAY_SETTLED, type GrokObservedEvent, type GrokSessionObserver } from '../normalization/types.js';
 import type { GrokControl } from './acp-control.js';
+import { createGrokContext } from './context.js';
 import { GrokEventSource, type GrokEventPublication } from './event-source.js';
 import { createGrokModelSwitch } from './model-switch.js';
 import { GrokPromptService } from './prompt.js';
@@ -67,6 +69,7 @@ export function createPendingControlSession(
   const events = new GrokEventSource(sessionId);
   let control: AgentAdapterBinding | undefined;
   let modelSwitch: AgentModelSwitchService | undefined;
+  let context: AgentContextService | undefined;
   let disposed = false;
   // TUI conversation and lifecycle are authoritative in Grok's persisted
   // structured log. ACP remains a control/approval side channel.
@@ -329,7 +332,10 @@ export function createPendingControlSession(
       return undefined;
     }
     control = acp;
-    if (acp.agent) modelSwitch = createGrokModelSwitch(acp.agent, sessionId);
+    if (acp.agent) {
+      modelSwitch = createGrokModelSwitch(acp.agent, sessionId);
+      if (observer) context = createGrokContext(acp.agent, sessionId, observer);
+    }
     unsubscribeControl = acp.events.onCandidate((candidate: AdapterEventCandidate) => {
       const params = controlParams(candidate.nativeEvent);
       const phase = candidate.replay || replayedByGrok(params) ? 'bootstrap' : 'live';
@@ -467,6 +473,9 @@ export function createPendingControlSession(
       },
       get modelSwitch() {
         return reachesPane() ? modelSwitch : undefined;
+      },
+      get context() {
+        return reachesPane() ? context : undefined;
       },
     },
     async dispose() {

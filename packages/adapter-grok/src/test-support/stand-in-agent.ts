@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import {
   createStdioAcpConnector,
   type AcpAgent,
+  type AcpAgentConnection,
   type AcpConnector,
   type StdioAcpConnectorOptions,
 } from '@vibefield/puppeteer-adapter-acp';
@@ -70,6 +71,14 @@ export function standInGrok(replies: StandInReplies = {}) {
       }),
     remove: () => rmSync(folder, { recursive: true, force: true }),
   };
+}
+
+/** A connection to it, for a test of one request that needs no session. */
+export function connectTo(standIn: ReturnType<typeof standInGrok>): AcpAgentConnection<Required<AcpAgent>> {
+  return standIn.connector()(() => ({
+    sessionUpdate: () => undefined,
+    requestPermission: () => ({ outcome: { outcome: 'cancelled' } }),
+  }));
 }
 
 /** How the stand-in at the other end was started, and every request it heard, in order. */

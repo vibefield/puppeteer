@@ -64,6 +64,8 @@ export interface GrokSessionObserver {
   wake(): void;
   /** The sandbox profile Grok saved with the session, `off` for none, once its summary was read. */
   sandboxProfile(): string | undefined;
+  /** What the session's window holds, by the last record of its log that says so. */
+  loggedTokens(): number | undefined;
   stop(): void;
 }
 

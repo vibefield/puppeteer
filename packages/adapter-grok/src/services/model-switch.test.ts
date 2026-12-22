@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { AcpAgent, AcpAgentConnection } from '@vibefield/puppeteer-adapter-acp';
-import { heardBy, standInGrok, type StandInReplies, type StandInReply } from '../test-support/stand-in-agent.js';
+import {
+  connectTo,
+  heardBy,
+  standInGrok,
+  type StandInReplies,
+  type StandInReply,
+} from '../test-support/stand-in-agent.js';
 import { createGrokModelSwitch } from './model-switch.js';
 
 const SET = 'session/set_config_option';
@@ -33,10 +38,7 @@ function standing(model: string, effort?: string): StandInReply {
 
 function grok(reply: StandInReplies[string], answerMs?: number) {
   const standIn = standInGrok({ [SET]: reply });
-  const connection: AcpAgentConnection<Required<AcpAgent>> = standIn.connector()(() => ({
-    sessionUpdate: () => undefined,
-    requestPermission: () => ({ outcome: { outcome: 'cancelled' } }),
-  }));
+  const connection = connectTo(standIn);
   cleanups.push(standIn.remove, () => connection.close());
   return {
     connection,

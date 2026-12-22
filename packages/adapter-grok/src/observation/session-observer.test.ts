@@ -973,6 +973,32 @@ describe('createGrokSessionObserver', () => {
     expect(observer.sandboxProfile()).toBe('workspace');
   });
 
+  it('knows the last total the log shows, replayed or live: a stamped one, or the one a compaction left', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puppeteer-grok-total-'));
+    temporaryDirectories.push(directory);
+    const path = join(directory, 'updates.jsonl');
+    const chunk = { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'private' } };
+    const stamped = (totalTokens: number) => jsonl(record(chunk, 'prompt-1', { totalTokens }));
+    // Grok stamps no total on this row, and its next one may be long in coming.
+    const compaction = { sessionUpdate: 'auto_compact_completed', tokens_before: 210_000, tokens_after: 21_000 };
+    await writeFile(path, stamped(180_000));
+    const observer = createGrokSessionObserver(path, { pollIntervalMs: 60_000 });
+    const totals = [observer.loggedTokens()];
+    for (const rows of [
+      '',
+      stamped(210_000),
+      jsonl({ method: '_x.ai/session/update', params: { sessionId: 'grok-session', update: compaction } }),
+      jsonl(record(chunk, 'prompt-1')),
+      stamped(24_500),
+    ]) {
+      await appendFile(path, rows);
+      await observer.poll();
+      totals.push(observer.loggedTokens());
+    }
+    observer.stop();
+    expect(totals).toEqual([undefined, 180_000, 210_000, 21_000, 21_000, 24_500]);
+  });
+
   /** Grok 1.0.92 keeps a session's title in summary.json alone: a `/rename` appends nothing to updates.jsonl. */
   describe('the session title in summary.json', () => {
     async function titledSession(summary: Record<string, unknown>) {

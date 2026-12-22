@@ -89,6 +89,7 @@ function fakeObserver() {
     poll: async () => undefined,
     wake: () => undefined,
     sandboxProfile: () => undefined,
+    loggedTokens: () => undefined,
     stop: () => {
       stopped = true;
     },

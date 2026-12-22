@@ -82,6 +82,7 @@ export function createGrokSessionObserver(
   /** The effort last said: null while none was. */
   let lastEffort: string | null = null;
   let sandboxProfile: string | undefined;
+  let loggedTokens: number | undefined;
   /** The title last read from summary.json: null is none, and undefined is no read yet. */
   let lastTitle: string | null | undefined;
   /** Each JSON file's key at its last successful parse, so a partial in-place rewrite is read again. */
@@ -172,6 +173,10 @@ export function createGrokSessionObserver(
       // Grok writes signals.json at turn boundaries. During a long tool loop,
       // update metadata carries the same context occupancy shown by its TUI.
       const usedTokens = record.params?._meta?.totalTokens;
+      const update = record.params?.update;
+      // A compaction's own record carries no total beside it, only what it left.
+      const total = update?.sessionUpdate === 'auto_compact_completed' ? update.tokens_after : usedTokens;
+      if (typeof total === 'number') loggedTokens = total;
       const timestamp = grokRecordTimestamp(record);
       const at = timestamp ? Date.parse(timestamp) : undefined;
       if (
@@ -502,6 +507,7 @@ export function createGrokSessionObserver(
     },
     poll,
     sandboxProfile: () => sandboxProfile,
+    loggedTokens: () => loggedTokens,
     wake() {
       if (stopped) return;
       lastActivityAt = Date.now();

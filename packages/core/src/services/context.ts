@@ -39,7 +39,9 @@ export interface AgentContextPart {
   readonly id: AgentContextPartId;
   /** Absent: the agent gives no figure for the part alone. */
   readonly tokens?: number | undefined;
-  /** Empty: the part holds nothing. */
+  /** How many servers, skills or files it holds, where the agent counts them and names none. */
+  readonly count?: number | undefined;
+  /** Empty with no `count`: the part holds nothing. */
   readonly entries: readonly AgentContextEntry[];
 }
 
