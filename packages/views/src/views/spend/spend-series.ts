@@ -68,7 +68,7 @@ export interface SpendCurve {
   readonly points: readonly SpendPoint[];
   /** Its window's spend is known. False for a row with a total alone: another desktop's, or one its record lacks. */
   readonly recorded: boolean;
-  /** Some of it went unpriced: the figure is a floor (`+`). */
+  /** Some of what the line draws went unpriced, in its run or in a lent window: the figure is a floor (`+`). */
   readonly partial: boolean;
   /** The meter now. */
   readonly total: number;
@@ -196,7 +196,8 @@ function lentMeter(
   // record lacks it (a run's own count, another desktop's row), or the answer was cut short and may have left it out.
   const quiet = agent.device.self && agent.cost?.recorded === true && !truncated;
   const steps = session?.steps ?? (quiet ? [] : undefined);
-  return meterThrough(agent, steps && { since, stepMs, steps });
+  const meter = meterThrough(agent, steps && { since, stepMs, steps });
+  return meter && { ...meter, partial: session !== undefined && session.coverage !== 'complete' };
 }
 
 /** A session no row holds: from $0 at its first step to the end of its last. */
@@ -204,7 +205,7 @@ function otherOf(session: SpendLineView, stepMs: number): SpendOther {
   const total = session.steps.reduce((sum, step) => sum + step.usd, 0);
   const since = session.steps[0]!.at;
   const curve = meterBack(total, { since, stepMs, steps: session.steps }, since);
-  return { id: session.key, session, ...curve, recorded: true, partial: session.coverage === 'partial', total };
+  return { id: session.key, session, ...curve, recorded: true, partial: session.coverage !== 'complete', total };
 }
 
 /** One row's meter, kept while the row object is: the model keeps an unchanged row's object (MV-D21). */

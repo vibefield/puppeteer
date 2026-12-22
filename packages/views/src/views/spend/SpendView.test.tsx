@@ -672,7 +672,7 @@ describe('the spend view over a window its host lends', () => {
     const view = await mount({ agents: recorded(), capabilities: lend('10m') });
     const list = () => [
       ...rowIds(view.root).map((id) => figure(rowOf(view.root, id))),
-      ...text(view.root, '.vf-monitor-spend-hero'),
+      ...text(view.root, '.vf-monitor-spend-cap b'),
     ];
     const before = list();
     await choose(view, '7d');
@@ -684,6 +684,75 @@ describe('the spend view over a window its host lends', () => {
     const days = [...view.root.querySelectorAll('.vf-monitor-spend-x span:not(.vf-monitor-spend-chip)')];
     expect(days.length).toBeGreaterThanOrEqual(5);
     expect(days.every((day) => /\p{L}/u.test(day.textContent ?? ''))).toBe(true);
+  });
+
+  describe('its big number', () => {
+    const running = (): AgentView => recorded().find((agent) => agent.id === 'vibe-field')!;
+    const big = (view: Mounted): string => text(view.root, '.vf-monitor-spend-big')[0]!;
+    const burn = (view: Mounted): string => text(view.root, '.vf-monitor-spend-cap b')[0]!;
+    const what = (view: Mounted): string[] => text(view.root, '.vf-monitor-spend-cap i');
+    /** One running agent, hours old, over the week. */
+    const mountOne = async (sessions = week(), extra: Partial<MonitorSpend> = {}, agents = [running()], box = WIDE) => {
+      const view = await mountWeek(sessions, extra, box);
+      await view.update(input({ agents, capabilities: lend('7d', sessions, extra) }));
+      return view;
+    };
+
+    it('is what every line had spent in the window by the moment, a session no row holds too', async () => {
+      const view = await mountOne();
+      expect(big(view)).toBe('~$27.00');
+      expect(what(view)).toEqual(['in the last 7 days, at API prices']);
+      // Before the running one began.
+      await setMoment(view, NOW - 4 * DAY, WIDE, WEEK);
+      expect(big(view)).toBe('~$10.00');
+      expect(what(view)).toEqual(['in the last 7 days, at API prices']);
+      await setMoment(view, NOW - 6 * DAY, WIDE, WEEK);
+      expect(big(view)).toBe('~$0.00');
+      for (const [span, words] of [
+        ['1h', 'in the last hour, at API prices'],
+        ['today', 'today, at API prices'],
+      ] as const) {
+        await view.update(input({ agents: [running()], capabilities: lend(span) }));
+        expect(what(view)).toEqual([words]);
+      }
+    });
+
+    it('is the same on a narrow stage', async () => {
+      const view = await mountOne(week(), {}, [running()], NARROW);
+      expect(big(view)).toBe('~$27.00');
+    });
+
+    it('has a plus where a line went partly unpriced in the window, a priced agent has none, or the answer was cut short', async () => {
+      const [held, gone] = week() as [SpendLineView, SpendLineView];
+      const peer = { ...running(), id: 'peer', device: { id: 'tower', name: 'tower', self: false } };
+      const partly = { ...running(), cost: { ...running().cost!, coverage: 'partial' as const } };
+      const read = async (...given: Parameters<typeof mountOne>): Promise<string> => big(await mountOne(...given));
+      expect(await read([held, { ...gone, coverage: 'partial' }])).toBe('~$27.00+');
+      expect(await read([{ ...held, coverage: 'partial' }, gone])).toBe('~$27.00+');
+      expect(await read([{ ...held, coverage: 'unavailable', steps: [] }, gone])).toBe('~$22.00+');
+      expect(await read([held, gone], {}, [running(), peer])).toBe('~$27.00+');
+      expect(await read([held, gone], { truncated: true })).toBe('~$27.00+');
+      // Nothing prices a session no row holds: it has no line, and nothing else says it is left out.
+      expect(await read([held, gone, session('claude:unpriced', { coverage: 'unavailable' })])).toBe('~$27.00+');
+      // A run that went partly unpriced before the window is whole in it.
+      expect(await read([held, gone], {}, [partly])).toBe('~$27.00');
+    });
+
+    it('burns at now as the agents do, and at a moment as every line did', async () => {
+      // One runs elsewhere too, and spends as this is read.
+      const elsewhere = session('codex:elsewhere', { steps: [{ at: hour(NOW), usd: 6 }] });
+      const view = await mountOne([...week(), elsewhere]);
+      expect(burn(view)).toBe('$0/hr now');
+      await setMoment(view, hour(NOW - 3 * DAY) + HOUR / 2, WIDE, WEEK);
+      expect(burn(view)).toMatch(/ · \$12\/hr$/);
+    });
+
+    it('stays each run’s total over the last ten minutes, whoever else spent in them', async () => {
+      const gone = session('claude:gone', { steps: [{ at: NOW - 5 * MIN, usd: 3 }] });
+      const view = await mount({ agents: [running()], capabilities: lend('10m', [gone]) });
+      expect(big(view)).toBe(est(running().cost!.usd, false));
+      expect(what(view)).toEqual(['since each agent started, at API prices']);
+    });
   });
 
   it('draws a session no row holds, and names it where it is pointed at; a click there opens nothing', async () => {

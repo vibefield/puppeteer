@@ -355,6 +355,8 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const lent = input.capabilities.spend;
   const drawn = choice === '10m' ? '10m' : (lent?.span ?? '10m');
   const record = lent?.span === drawn ? lent : undefined;
+  /** A longer window than the rows hold, as its host lent it. */
+  const longer = drawn === '10m' ? undefined : record;
   // Another window is another chart: its scale stands at once, never easing from the last one's.
   const [scaledFor, setScaledFor] = useState(drawn);
   if (scaledFor !== drawn) {
@@ -439,7 +441,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       colour: colour ? css(colour.ink) : 'currentColor',
       state,
       value,
-      partial: line.partial,
+      partial: line.agent.cost?.coverage === 'partial',
       status: unrecorded ? NOT_RECORDED : stateWords(state, tView, rate, listClock),
       burn: unrecorded ? undefined : printedBurn(state, rate),
       unrecorded,
@@ -465,19 +467,28 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
     };
   });
 
-  // The hero: what the field had spent by the moment (at now, every run's total), a plus when some went unpriced
-  // or nobody recorded it, and the burn — exactly the sum of the rates the rows print (review must-fix 2).
+  // The hero: what the field had spent by the moment, a plus when some went unpriced or nobody recorded it, and the
+  // burn — exactly the sum of the rates the rows print (review must-fix 2). Over the rows' ten minutes that is every
+  // run's total; over a longer window, what every line on the chart had spent in it.
   let spent = 0;
-  let partial = false;
+  let partial = longer?.truncated === true || longer?.sessions.some((each) => each.coverage === 'unavailable') === true;
   let perMinute = 0;
   for (const row of rows) {
     if (row.state.key === 'before') continue;
-    if (row.value === undefined) partial = true;
+    const value = longer ? spentAt(row.line!, ta, tView) : row.value;
+    if (value === undefined) partial = true;
     else {
-      spent += row.value;
-      if (row.partial && row.value > 0) partial = true;
+      spent += value;
+      if (longer ? row.line!.partial : row.partial && value > 0) partial = true;
     }
     perMinute += row.burn ?? 0;
+  }
+  for (const other of longer ? others : []) {
+    if (tView < other.bornMs) continue;
+    spent += spentAt(other, ta, tView)!;
+    if (other.partial) partial = true;
+    // The burn at now is the agents'; at a moment these burned too.
+    if (tCross !== null) perMinute += printedBurn({ key: 'unknown', sinceMs: tView }, rateAt(other, tView)) ?? 0;
   }
   const heroFigure = `~${money(spent)}${partial ? '+' : ''}`;
   // At a moment the burn says by when and how fast. The moment's chip and "by" already say it is past, so it says no
@@ -490,6 +501,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const colcap = colcapWords(captionWords(drawn, record), g, font, measure);
   const missing = unpriced.filter((row) => row.bornMs <= tView);
   const heroWhat = heroCaption({
+    span: drawn,
     missing,
     names,
     narrow: g.narrow ? heroRoom(g, heroFigure, heroRate, font, measure) : undefined,
@@ -949,7 +961,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       data-motion={motion ? 'on' : 'off'}
       tabIndex={0}
       role="group"
-      aria-label={`Spend: what each agent ${SPAN_WORDS[drawn].long.toLowerCase()}, a line each from $0, and each run's total in the list. Up and down move between agents, Return opens one, End lets go of a set moment.`}
+      aria-label={`Spend: what each agent spent ${SPAN_WORDS[drawn].when}, a line each from $0, and each run's total in the list. Up and down move between agents, Return opens one, End lets go of a set moment.`}
       onKeyDown={onKey}
     >
       <canvas ref={canvasRef} className="vf-monitor-spend-canvas" aria-hidden="true" />

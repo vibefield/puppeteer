@@ -129,8 +129,9 @@ export function spendNames(agents: readonly AgentView[]): Map<string, SpendName>
   return out;
 }
 
-/** What the hero's figure is: an estimate at API prices, never a bill. */
-const HERO_WHAT = 'since each agent started, at API prices';
+/** What the hero's figure is, over the window drawn: an estimate at API prices, never a bill. */
+const heroWhat = (span: MonitorSpendSpan): string =>
+  `${span === '10m' ? 'since each agent started' : SPAN_WORDS[span].when}, at API prices`;
 
 /** The room a narrow hero leaves its caption beside the total and the burn, and how the caption's words measure. */
 export interface HeroRoom {
@@ -164,19 +165,20 @@ export const COLCAP = Object.freeze({ face: '600 10px', trackingEm: 0.07 });
 /** The tag's face and the padding at each of its ends, which the view measures its words in; the sheet's too. */
 export const TAG = Object.freeze({ face: '650 12px', padPx: 8 });
 
-/** Each window in words: on the choice, and as the chart's caption, long and short. */
+/** Each window in words: on the choice, after "spent", and alone. */
 export const SPAN_WORDS: Readonly<
-  Record<MonitorSpendSpan, { readonly choice: string; readonly long: string; readonly short: string }>
+  Record<MonitorSpendSpan, { readonly choice: string; readonly when: string; readonly short: string }>
 > = {
-  '10m': { choice: '10m', long: 'Spent in the last 10 minutes', short: 'Last 10 minutes' },
-  '1h': { choice: '1h', long: 'Spent in the last hour', short: 'Last hour' },
-  today: { choice: 'Today', long: 'Spent today', short: 'Today' },
-  '7d': { choice: '7d', long: 'Spent in the last 7 days', short: 'Last 7 days' },
+  '10m': { choice: '10m', when: 'in the last 10 minutes', short: 'Last 10 minutes' },
+  '1h': { choice: '1h', when: 'in the last hour', short: 'Last hour' },
+  today: { choice: 'Today', when: 'today', short: 'Today' },
+  '7d': { choice: '7d', when: 'in the last 7 days', short: 'Last 7 days' },
 };
 
 /** The caption's words for the window drawn; an answer cut short says how many sessions are in it. */
 export function captionWords(span: MonitorSpendSpan, lent: MonitorSpend | undefined): { long: string; short: string } {
-  const { long, short } = SPAN_WORDS[span];
+  const { when, short } = SPAN_WORDS[span];
+  const long = `Spent ${when}`;
   if (!lent?.truncated) return { long, short };
   const top = `top ${lent.sessions.length}`;
   return { long: `${long} · ${top} sessions`, short: `${short} · ${top}` };
@@ -195,6 +197,8 @@ export const formatDay = (ms: number): string =>
 
 /** What the hero's caption is made of. */
 export interface HeroCaptionFacts {
+  /** The window drawn: the last ten minutes unless said, whose figure is each run's total. */
+  readonly span?: MonitorSpendSpan | undefined;
   /** The agents no price reaches that had started by the moment: one not yet running is not missing. */
   readonly missing: readonly { readonly id: string }[];
   readonly names: ReadonlyMap<string, SpendName>;
@@ -211,10 +215,10 @@ export interface HeroCaptionFacts {
  * "no price", the count never cut. While anyone is left out it is never empty, even where the count and its ellipsis
  * do not fit; with nobody left out a narrow stage says nothing.
  */
-export function heroCaption({ missing, names, narrow }: HeroCaptionFacts): string | undefined {
-  if (missing.length === 0) return narrow ? undefined : HERO_WHAT;
+export function heroCaption({ span = '10m', missing, names, narrow }: HeroCaptionFacts): string | undefined {
+  if (missing.length === 0) return narrow ? undefined : heroWhat(span);
   const name = missing.length === 1 ? names.get(missing[0]!.id)!.one : undefined;
-  if (!narrow) return `${HERO_WHAT} · not counting ${name ?? `${missing.length} agents with no price`}`;
+  if (!narrow) return `${heroWhat(span)} · not counting ${name ?? `${missing.length} agents with no price`}`;
   if (name) {
     const named = fitWords(`not counting ${name}`, narrow.width, narrow.measure);
     // A word of the name fits: a cut at "not counting…" would say nobody.
