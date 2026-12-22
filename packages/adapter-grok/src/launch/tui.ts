@@ -4,10 +4,11 @@ import type { CreateGrokSessionOptions } from '../types.js';
 export function buildGrokTuiArgs(
   socketPath: string,
   sessionId: string,
-  options: Pick<CreateGrokSessionOptions, 'resume' | 'model' | 'permissionMode' | 'sandbox'>,
+  options: Pick<CreateGrokSessionOptions, 'resume' | 'model' | 'effort' | 'permissionMode' | 'sandbox'>,
 ): string[] {
   const args: string[] = [];
   if (options.model !== undefined) args.push('--model', options.model);
+  if (options.effort !== undefined) args.push('--reasoning-effort', options.effort);
   if (options.permissionMode !== undefined) args.push('--permission-mode', options.permissionMode);
   if (options.sandbox !== undefined) args.push('--sandbox', options.sandbox);
   args.push('--leader', '--leader-socket', socketPath);

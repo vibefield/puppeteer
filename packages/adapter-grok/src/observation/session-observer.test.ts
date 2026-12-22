@@ -934,6 +934,45 @@ describe('createGrokSessionObserver', () => {
     ]);
   });
 
+  it('says the effort level the session runs, each change of it, and none for a model that takes none', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puppeteer-grok-effort-'));
+    temporaryDirectories.push(directory);
+    const updatesPath = join(directory, 'updates.jsonl');
+    const summaryPath = join(directory, 'summary.json');
+    await writeFile(updatesPath, '');
+    const observer = createGrokSessionObserver(updatesPath, { pollIntervalMs: 60_000, summaryPath });
+    const levels: (string | null)[] = [];
+    observer.onEvent(({ event }) => {
+      if (event.type === 'effort:updated') levels.push(event.effort);
+    });
+    for (const summary of [
+      { current_model_id: 'grok-4.7', reasoning_effort: 'xhigh' },
+      { current_model_id: 'grok-4.7', reasoning_effort: 'xhigh', num_messages: 4 },
+      { current_model_id: 'grok-4.7', reasoning_effort: 'low' },
+      { current_model_id: 'grok-code' },
+      { current_model_id: 'grok-code', num_messages: 400 },
+    ]) {
+      await writeFile(summaryPath, JSON.stringify(summary));
+      await observer.poll();
+    }
+    observer.stop();
+    expect(levels).toEqual(['xhigh', 'low', null]);
+  });
+
+  it('knows the sandbox profile Grok saved with the session', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puppeteer-grok-sandbox-'));
+    temporaryDirectories.push(directory);
+    const updatesPath = join(directory, 'updates.jsonl');
+    const summaryPath = join(directory, 'summary.json');
+    await writeFile(updatesPath, '');
+    await writeFile(summaryPath, JSON.stringify({ info: { cwd: '/repo' }, sandbox_profile: 'workspace' }));
+    const observer = createGrokSessionObserver(updatesPath, { pollIntervalMs: 60_000, summaryPath });
+    expect(observer.sandboxProfile()).toBeUndefined();
+    await observer.poll();
+    observer.stop();
+    expect(observer.sandboxProfile()).toBe('workspace');
+  });
+
   /** Grok 1.0.92 keeps a session's title in summary.json alone: a `/rename` appends nothing to updates.jsonl. */
   describe('the session title in summary.json', () => {
     async function titledSession(summary: Record<string, unknown>) {

@@ -47,7 +47,7 @@ This table describes invocation support, not the broader agent support tier.
 
 | Agent | Additional supported clauses |
 | --- | --- |
-| Grok | Model, permission mode, sandbox, latest continuation, exact resume |
+| Grok | Model, reasoning effort, permission mode, sandbox, latest continuation, exact resume |
 | Kimi | Exact session, model, agent or agent file, yolo/auto permissions, plan |
 | OpenCode | Exact session; `--pure` matches the managed recipe |
 | Hermes | Exact resume, yolo; `--tui` and bare `chat` match the managed recipe |

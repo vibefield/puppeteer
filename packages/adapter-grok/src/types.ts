@@ -34,6 +34,8 @@ export interface CreateGrokSessionOptions extends AgentRunBriefing {
   resume?: string | undefined;
   resumeLatest?: boolean | undefined;
   model?: string | undefined;
+  /** The reasoning effort the TUI sets on the session it joins, by the id the model's own list gives it. */
+  effort?: string | undefined;
   permissionMode?: string | undefined;
   sandbox?: string | undefined;
   clientCapabilities?: CreateAcpSessionOptions['clientCapabilities'] | undefined;

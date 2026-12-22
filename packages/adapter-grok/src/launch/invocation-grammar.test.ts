@@ -173,7 +173,6 @@ const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]
     ['hello'],
     ['--model', '--help'],
     ['--add-dir', '../sibling'],
-    ['--effort', 'high'],
     ['--yolo'],
     ['--dangerously-skip-permissions'],
     ['--append-system-prompt', 'be terse'],
@@ -192,6 +191,18 @@ const matrix: Record<'utility' | 'one-shot' | 'elsewhere' | 'reject', string[][]
       ['--model=example'],
       {
         model: 'example',
+      },
+    ],
+    [
+      ['--effort', 'high'],
+      {
+        effort: 'high',
+      },
+    ],
+    [
+      ['--reasoning-effort=xhigh'],
+      {
+        effort: 'xhigh',
       },
     ],
   ],

@@ -2,13 +2,14 @@ import type { AgentAdapterBinding, TerminalSpec } from '@vibefield/puppeteer-cor
 import type { GrokConfiguredIntent } from '../normalization/monitor.js';
 import type { GrokSessionObserver } from '../normalization/types.js';
 import type { PreparedGrokSession } from '../types.js';
+import type { GrokControl } from './acp-control.js';
 import { createPendingControlSession } from './control-session.js';
 
 /** Binds one prepared Grok launch recipe to exactly one caller-owned terminal. */
 export function createPreparedGrokSession(
   sessionId: string,
   launch: TerminalSpec,
-  attach: () => AgentAdapterBinding | Promise<AgentAdapterBinding>,
+  attach: () => GrokControl | Promise<GrokControl>,
   disposeUnadopted?: () => void | Promise<void>,
   observe?: () => GrokSessionObserver,
   configured: GrokConfiguredIntent = {},

@@ -61,11 +61,19 @@ const cases: [AgentModelService, AgentModelChoice[], Record<string, string>, unk
   ],
   [
     createGrokModelService(),
-    decodeGrokModels(
-      'You are logged in with grok.com.\nDefault model: grok-one\nAvailable models:\n  * grok-one (default)\n  - grok-two\n',
-    ),
-    {},
-    { model: 'grok-one' },
+    decodeGrokModels([
+      {
+        modelId: 'grok-one',
+        name: 'Grok One',
+        _meta: {
+          supportsReasoningEffort: true,
+          reasoningEfforts: [{ id: 'high', value: 'high', label: 'High', description: null, default: true }],
+          apiKey: 'secret',
+        },
+      },
+    ]),
+    { effort: 'high' },
+    { model: 'grok-one', effort: 'high' },
   ],
   [
     createKimiModelService(),

@@ -30,7 +30,7 @@ const OPTIONS = [
   {
     names: ['--reasoning-effort', '--effort'],
     arity: 'one',
-    reason: 'the managed launch cannot preserve reasoning effort yet',
+    mapped: '--reasoning-effort',
   },
   {
     names: ['--help', '-h'],

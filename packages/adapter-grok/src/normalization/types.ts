@@ -62,6 +62,8 @@ export interface GrokSessionObserver {
   poll(): Promise<void>;
   /** The live rail saw this session move: look soon. However often it is called, polls keep the fast cadence. */
   wake(): void;
+  /** The sandbox profile Grok saved with the session, `off` for none, once its summary was read. */
+  sandboxProfile(): string | undefined;
   stop(): void;
 }
 

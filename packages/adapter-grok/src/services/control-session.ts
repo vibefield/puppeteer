@@ -2,6 +2,7 @@ import {
   type AdapterEventCandidate,
   type AgentAdapterBinding,
   type AgentEvent,
+  type AgentModelSwitchService,
   type ObservationLevel,
   type PromptReceipt,
   type PromptSubmission,
@@ -10,7 +11,9 @@ import type { AdapterMonitorObservationBatch } from '@vibefield/puppeteer-core/m
 import { GrokMonitorEvidence, type GrokConfiguredIntent } from '../normalization/monitor.js';
 import { decodeGrokQueueChanged, GROK_QUEUE_CHANGED_METHOD, type GrokQueueChanged } from '../normalization/queue.js';
 import { GROK_REPLAY_SETTLED, type GrokObservedEvent, type GrokSessionObserver } from '../normalization/types.js';
+import type { GrokControl } from './acp-control.js';
 import { GrokEventSource, type GrokEventPublication } from './event-source.js';
+import { createGrokModelSwitch } from './model-switch.js';
 import { GrokPromptService } from './prompt.js';
 
 type Params = Record<string, unknown>;
@@ -57,12 +60,13 @@ function foreignSession(params: Params | undefined, sessionId: string): boolean 
 export function createPendingControlSession(
   sessionId: string,
   runtimeSessionId: string,
-  attach: () => AgentAdapterBinding | Promise<AgentAdapterBinding>,
+  attach: () => GrokControl | Promise<GrokControl>,
   observer?: GrokSessionObserver,
   configured: GrokConfiguredIntent = {},
 ): AgentAdapterBinding {
   const events = new GrokEventSource(sessionId);
   let control: AgentAdapterBinding | undefined;
+  let modelSwitch: AgentModelSwitchService | undefined;
   let disposed = false;
   // TUI conversation and lifecycle are authoritative in Grok's persisted
   // structured log. ACP remains a control/approval side channel.
@@ -99,6 +103,16 @@ export function createPendingControlSession(
     control: () => (control ? Promise.resolve(control) : controlReady.catch(() => undefined)),
     turnIds: observer ? 'native-prompt' : 'acp-turn',
   });
+
+  /**
+   * Whether the rail stands and reaches the pane's own agent. Under any sandbox profile but `off` the TUI keeps out of
+   * the leader and runs an agent of its own (its user guide, 18-sandbox.md, 1.0.116), so the leader would answer for an
+   * idle copy of the session. A resumed session runs under the profile Grok saved with it.
+   */
+  function reachesPane(): boolean {
+    const profiles = [configured.sandbox, observer?.sandboxProfile()];
+    return !controlDegraded && !disposed && profiles.every((profile) => profile === undefined || profile === 'off');
+  }
 
   function emitMonitorBatch(batch: AdapterMonitorObservationBatch | null): void {
     if (!batch) return;
@@ -309,12 +323,13 @@ export function createPendingControlSession(
     );
   }
 
-  function bindControl(acp: AgentAdapterBinding): AgentAdapterBinding | undefined {
+  function bindControl(acp: GrokControl): AgentAdapterBinding | undefined {
     if (disposed) {
       void acp.dispose().catch(() => undefined);
       return undefined;
     }
     control = acp;
+    if (acp.agent) modelSwitch = createGrokModelSwitch(acp.agent, sessionId);
     unsubscribeControl = acp.events.onCandidate((candidate: AdapterEventCandidate) => {
       const params = controlParams(candidate.nativeEvent);
       const phase = candidate.replay || replayedByGrok(params) ? 'bootstrap' : 'live';
@@ -419,7 +434,7 @@ export function createPendingControlSession(
   let controlReady: Promise<AgentAdapterBinding | undefined>;
   try {
     const attached = attach();
-    if (typeof (attached as Promise<AgentAdapterBinding>).then === 'function') {
+    if (typeof (attached as Promise<GrokControl>).then === 'function') {
       controlReady = Promise.resolve(attached)
         .then(bindControl)
         .catch((error: unknown) => {
@@ -427,7 +442,7 @@ export function createPendingControlSession(
           return undefined;
         });
     } else {
-      controlReady = Promise.resolve(bindControl(attached as AgentAdapterBinding));
+      controlReady = Promise.resolve(bindControl(attached as GrokControl));
     }
   } catch (error) {
     degradeControl(error, 'grok-control-attach-failed');
@@ -449,6 +464,9 @@ export function createPendingControlSession(
         submit(submission: PromptSubmission): Promise<PromptReceipt> {
           return prompts.submit(submission);
         },
+      },
+      get modelSwitch() {
+        return reachesPane() ? modelSwitch : undefined;
       },
     },
     async dispose() {

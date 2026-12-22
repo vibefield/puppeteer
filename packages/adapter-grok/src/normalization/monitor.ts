@@ -397,6 +397,13 @@ export class GrokMonitorEvidence {
           intent: event.intent ?? 'observed',
         }),
       );
+    } else if (event.type === 'effort:updated') {
+      // The summary's word takes the place of the last model_changed, which says nothing of a model that has no levels.
+      updates.push(
+        event.effort === null
+          ? retract('effort', 'observed')
+          : upsert('effort', 'observed', { kind: 'effort', value: event.effort, intent: 'observed' }),
+      );
     }
 
     const isTurnCompletedEvent =
