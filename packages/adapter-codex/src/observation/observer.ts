@@ -432,6 +432,13 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     }
   }
 
+  /** Whether the live stream said the turn's start while its thread's history was read, so that it tells the turn. */
+  function beganMeanwhile(turnId: string): boolean {
+    return queuedLiveNotifications.some(
+      ({ method, params }) => method === 'turn/started' && notificationTurnId(params) === turnId,
+    );
+  }
+
   function replayCompletedTurns(turns: readonly unknown[]): Set<string> {
     const replayedTurnIds = new Set<string>();
     for (const value of turns) {
@@ -440,6 +447,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
       const status = str(turn?.status);
       // A turn still in progress is no history: `sayRunning` says its start. One already replayed is not replayed twice.
       if (!turn || !turnId || status === 'inProgress' || replayedTurnIds.has(turnId)) continue;
+      // Codex records a turn before it says that the thread is active, and lists it as interrupted until then.
+      if (status === 'interrupted' && beganMeanwhile(turnId)) continue;
       replayedTurnIds.add(turnId);
       consumeNotification('turn/started', { threadId: sessionId, turn }, true);
       for (const value of Array.isArray(turn.items) ? turn.items : []) {
@@ -459,10 +468,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
    * `/new` thread can be resumed only once its first prompt runs. What the turn did before the join stays unsaid.
    */
   function sayRunning(turn: CodexRunningTurn): void {
-    const heard = queuedLiveNotifications.some(
-      ({ method, params }) => method === 'turn/started' && notificationTurnId(params) === turn.id,
-    );
-    if (heard) return;
+    if (beganMeanwhile(turn.id)) return;
     consumeNotification('turn/started', { threadId: sessionId, turn });
     const prompt = turn.items.find((item) => str(rec(item)?.type) === 'userMessage');
     if (prompt) consumeNotification('item/completed', { threadId: sessionId, turnId: turn.id, item: prompt });

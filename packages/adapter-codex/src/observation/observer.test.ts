@@ -2000,6 +2000,37 @@ describe('a turn that was already running when its thread was joined', () => {
     await obs.dispose();
   });
 
+  it('is told live when it began while the history was read, though that history calls it interrupted', async () => {
+    // Codex lists a turn it has recorded as interrupted for as long as the thread is not said to be active.
+    const cut = { id: 't-now', status: 'interrupted', completedAt: null, items: [userMessage] };
+    const starting = { thread: { id: 'th-new', status: { type: 'idle' }, turns: [cut] } };
+    const t = controllable(0, starting, { deferRead: true });
+    const creating = createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    await vi.waitFor(() => expect(t.historyRequested()).toBe(true));
+    t.deliver(live('turn/started', { turn: { id: 't-now', items: [], status: 'inProgress' } }));
+    t.deliver(live('item/completed', { turnId: 't-now', item: userMessage }));
+    t.releaseRead();
+    const obs = await creating;
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([started]);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('working');
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('is history when nothing says it starts: a killed session left it behind', async () => {
+    const cut = { id: 't-cut', status: 'interrupted', completedAt: null, items: [userMessage] };
+    const t = controllable(0, { thread: { id: 'th-new', status: { type: 'idle' }, turns: [cut] } });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([
+      { type: 'turn:started', turnId: 't-cut', prompt: 'the first words', replay: true },
+      { type: 'turn:completed', turnId: 't-cut', outcome: 'interrupted', replay: true },
+    ]);
+    projection.dispose();
+    await obs.dispose();
+  });
+
   it('is said before the end that was heard while the history was read', async () => {
     const t = controllable(0, running, { deferRead: true });
     const creating = createCodexObserver({ transport: t.transport, threadId: 'th-new' });

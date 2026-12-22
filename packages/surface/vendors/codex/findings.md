@@ -1334,6 +1334,8 @@ A parent whose own turn has ended while a sub-agent works has no turn to interru
   are all `interrupted` (source, 0.120.0 to 0.179.0; the running turn measured).
 - A thread made by `/new` can be resumed only once its first prompt runs, so no connection but the TUI's hears that
   turn start. The history's running turn is the only word of it.
+- Codex records a turn before it says that the thread is active. A connection that joins the thread in between reads that
+  turn as `interrupted` in the history and then hears its `turn/started` (measured once, on a loaded machine).
 - A `/review` starts under one turn id and ends under another: `turn/started` names the reviewer's turn, and its
   `rootTurnId` is the review's own, which its items and its `turn/completed` carry. The interrupt takes the reviewer's.
 - A sub-agent's end is a `subAgentActivity` item of kind `completed` on the parent's thread (since at least 0.173.0).
