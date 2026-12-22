@@ -46,7 +46,7 @@ import {
 } from '@vibefield/puppeteer-core';
 import { bringsToolServers, CODEX_BRIEFING_CAPABILITIES, codexBriefingParams } from './briefing.js';
 import { CodexPromptEchoes } from './prompt-echo.js';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import type {
   AgentHost,
@@ -404,6 +404,9 @@ const DOOR_WORDS = {
   },
 } as const;
 
+/** The variable that hands the TUI its word (`--remote-auth-token-env`). */
+const SCREEN_TOKEN = 'PUPPETEER_CODEX_SCREEN_TOKEN';
+
 /**
  * The TUI's environment. Codex goes through a proxy its environment names even to this machine, and one that was typed
  * in a shell keeps the shell's, so the relay is exempt (2026-12-22). In the TUI this takes the place of the shell's own
@@ -412,10 +415,11 @@ const DOOR_WORDS = {
 function tuiEnvironment(
   env: Record<string, string> | undefined,
   relay: AppServerEndpoint,
+  word: string | undefined,
 ): Record<string, string> | undefined {
   if (relay.kind === 'unix') return env;
   const exempt = [env?.NO_PROXY ?? env?.no_proxy, new URL(relay.url).hostname];
-  return { ...env, NO_PROXY: exempt.filter(Boolean).join(',') };
+  return { ...env, NO_PROXY: exempt.filter(Boolean).join(','), ...(word ? { [SCREEN_TOKEN]: word } : {}) };
 }
 
 function owns(argument: string, owned: readonly string[]): boolean {
@@ -572,6 +576,10 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
   const asksWho = serverEndpoint.kind === 'websocket' && serverEndpoint.token !== undefined;
   const open = !(asksWho && observer.oneConnection);
   if (open) sayOfDoor('app-server.door.open');
+  // The app-server's word never leaves this process, so the TUI gets another, which opens the relay alone. A program
+  // that only finds the address has none. One that reads the TUI's environment has, and nothing the agent runs starts
+  // from that environment (2026-12-22).
+  const word = open ? undefined : randomBytes(32).toString('base64url');
   // With its list of conversations the TUI closes the connection it lists on, and opens another for the one chosen.
   const ownConnections = opts.resumeInvocation && !opts.resumeInvocation.includes('--last') ? 2 : 1;
 
@@ -597,6 +605,7 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     },
     {
       open,
+      word,
       onGuest: (nth) => {
         if (nth === ownConnections + 1) sayOfDoor('app-server.door.again');
       },
@@ -617,11 +626,10 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
   // then what was typed, and the prompt last behind `--` (clap's PROMPT) — a variadic
   // like `--image` can take neither the address nor the prompt.
   const carried = [...(opts.tuiArguments ?? []), ...(opts.prompt === undefined ? [] : ['--', opts.prompt])];
-  const args = opts.resumeInvocation
-    ? [...opts.resumeInvocation, '--remote', remoteAddr, ...carried]
-    : ['resume', threadId, '--remote', remoteAddr, ...carried];
+  const remote = ['--remote', remoteAddr, ...(word ? ['--remote-auth-token-env', SCREEN_TOKEN] : [])];
+  const args = [...(opts.resumeInvocation ?? ['resume', threadId]), ...remote, ...carried];
 
-  const env = tuiEnvironment(opts.env, relay);
+  const env = tuiEnvironment(opts.env, relay, word);
   const launch: TerminalSpec = {
     command: executable,
     args,

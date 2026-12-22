@@ -465,9 +465,11 @@ recipe of the run it asked for, and nothing of any other run.
   that server can use the run's tools under its name, read the conversation and start a turn in it. It listens on
   127.0.0.1 and asks for a token of its own, which stays in the host's process: the command line shows only the digest.
   The TUI could be handed a token only in its environment, which other processes of the user can read, so the adapter's
-  relay adds it, and lets in one guest at a time. The relay cannot tell the TUI from a process that came before it.
-  What it cannot keep out it says, as `adapter:native-event` with a `diagnostic` the host can show:
-  `codex-door-refused` (somebody was turned away; if that was the TUI, it ends, and the run with it),
+  relay adds it. The relay lets in one guest at a time, and asks for a token of the TUI's own, which the launch carries
+  in `PUPPETEER_CODEX_SCREEN_TOKEN`: a process that found only the address is turned away. This narrows the hole and does
+  not close it. A process that reads the TUI's environment can be in before the TUI, or between two of its connections.
+  The run says whom the relay turned away or let in after another, as `adapter:native-event` with a `diagnostic` the
+  host can show: `codex-door-refused` (somebody was turned away; if that was the TUI, it ends, and the run with it),
   `codex-door-again` (somebody came in after a guest that had left: the TUI after its connection broke, or after a
   stranger), and `codex-door-open` (nobody is turned away: a Codex before 0.167.0, or a Unix socket the host asked for).
   When the host dies, the relay's port is free, and the TUI dials it for two more minutes: a process that binds it in

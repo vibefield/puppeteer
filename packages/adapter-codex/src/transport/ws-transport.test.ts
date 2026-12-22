@@ -430,7 +430,7 @@ describe("the door of a run's app-server", () => {
     arrive(door, headers).then(({ status }) => status);
 
   /** A run's app-server and the relay in front of it. */
-  async function run(options: { open?: boolean } = {}) {
+  async function run(options: { open?: boolean; word?: string } = {}) {
     const token = new AppServerToken();
     const server = await appServer(token);
     const onGuest = vi.fn();
@@ -477,6 +477,28 @@ describe("the door of a run's app-server", () => {
     expect(server.requests).toHaveLength(1);
     expect(onTurnedAway).toHaveBeenCalledOnce();
     await expect(tui.served()).resolves.toBe(true);
+  });
+
+  it('is opened by the word the TUI was given alone, where it was given one, and says once who had none', async () => {
+    const { server, door, onGuest, onTurnedAway } = await run({ word: 'the-screen' });
+    for (const headers of [
+      [],
+      ['Authorization: Bearer the-scree'],
+      ['Authorization: Bearer the-screens'],
+      ['Authorization: the-screen'],
+      ['X: Bearer the-screen'],
+    ])
+      await expect(answered(door, headers)).resolves.toBe(TURNED_AWAY);
+    expect(server.requests).toEqual([]);
+    expect(onGuest).not.toHaveBeenCalled();
+    expect(onTurnedAway).toHaveBeenCalledOnce();
+
+    const tui = await arrive(door, ['authorization: Bearer the-screen']);
+    await expect(tui.served()).resolves.toBe(true);
+    expect(server.requests[0]).not.toContain('the-screen');
+    // Another program can have read it, and still comes to a door with somebody in.
+    await expect(answered(door, ['Authorization: Bearer the-screen'])).resolves.toBe(TURNED_AWAY);
+    expect(onTurnedAway).toHaveBeenCalledTimes(2);
   });
 
   it('turns the TUI away when a stranger came before it, and says so', async () => {

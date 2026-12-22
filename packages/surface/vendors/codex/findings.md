@@ -1416,6 +1416,10 @@ start a turn in it. Measured as C11 was, with the installed 0.179.0 program. "So
 
 - It takes a token only from an environment variable (`--remote-auth-token-env`), and another program of the user can
   read that. The address it takes is `ws://host:port` without a path, or `unix://PATH`, so no secret fits there either.
+- It brings that token on each connection it opens, to `wss://` or a loopback `ws://` alone. 0.135.0 and 0.157.1 have the
+  option by source, and 0.173.0, 0.177.4 and 0.179.0 do it.
+- What runs in a conversation does not have the TUI's environment. The agent's commands, a person's own `!` command and
+  the MCP servers are started by the app-server, with its own (the same three).
 - It keeps to one connection for as long as it runs. Before 0.167.0 its `/resume` list opened a second one (source).
 - A `codex resume` that begins with the list opens a connection for the list, closes it, and opens another for the
   conversation 7 ms later.

@@ -7080,7 +7080,7 @@ codex app-server --listen ws://127.0.0.1:0 --ws-auth capability-token --ws-token
   → initialized
   → thread/start | thread/resume
   → thread/inject_items { items: [] }
-  → host: codex resume &lt;id&gt; --remote ws://127.0.0.1:&lt;relay&gt; (the adapter's tap: lets in one TUI and adds the token)
+  → host: codex resume &lt;id&gt; --remote ws://127.0.0.1:&lt;relay&gt; (the adapter's tap: lets in one TUI, by a token of its own, and adds the app-server's)
   → notifications → CodexNotificationNormalizer
   → approval ServerRequests → interaction:* (observer: the TUI asks, serverRequest/resolved settles; driver: default deny)
   → submitPrompt → turn/start (+ clientUserMessageId when set)</pre>

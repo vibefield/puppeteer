@@ -335,8 +335,10 @@ export interface WebSocketTapProxy {
 export interface WebSocketTapDoor {
   /** Hears of each guest that is let in, by its number. Every one but the first came after another had left. */
   onGuest?: ((nth: number) => void) | undefined;
-  /** Hears once for each guest that somebody else came while it was in, and was turned away. */
+  /** Hears that somebody was turned away, once until the next guest is let in. */
   onTurnedAway?: (() => void) | undefined;
+  /** The bearer token that a client must bring to be let in. */
+  word?: string | undefined;
   /**
    * Let in every client that comes, beside those that are in. The address is then a unix socket where there is one,
    * which only this user's programs reach.
@@ -470,6 +472,10 @@ function admitted(request: string, token: AppServerToken | undefined): string {
   return [line, ...headers, ...(token ? [`Authorization: ${token.bearer()}`] : []), '', ''].join('\r\n');
 }
 
+/** Whether a request brings the word, where one is asked for. */
+const brings = (request: string, word: string | undefined): boolean =>
+  word === undefined || /^authorization:[ \t]*bearer[ \t]+(\S+)[ \t]*$/im.exec(request)?.[1] === word;
+
 let tapCounter = 0;
 
 /**
@@ -479,10 +485,11 @@ let tapCounter = 0;
  * away before a byte of theirs reaches the app-server, and once the guest has
  * left, one more is let in: the TUI comes back by itself when its connection
  * breaks, and one started with its list of conversations closes a first
- * connection before it opens the next. The relay cannot tell the TUI from
- * another program that came before it. While that one is in, the TUI is turned
- * away and ends, which ends the run, and `onTurnedAway` is what says why. Once
- * it has left, the TUI is let in after it, and `onGuest` counts them.
+ * connection before it opens the next. The TUI is told by the word it was
+ * given (`WebSocketTapDoor`). Another program that has read it can still be in
+ * before the TUI. While that one is in, the TUI is turned away and ends, which
+ * ends the run, and `onTurnedAway` is what says why. Once it has left, the TUI
+ * is let in after it, and `onGuest` counts them.
  *
  * Everything after the upgrade is untouched both ways; client WebSocket text
  * frames are decoded to learn what the TUI asks for (the thread a native resume
@@ -561,7 +568,7 @@ export function createWebSocketTapProxy(
   const admit = (arrival: net.Socket, request: string): boolean => {
     if (shut || !asksAsTui(request)) return false;
     if (door.open) return true;
-    if (guest && !guest.destroyed) {
+    if (!brings(request, door.word) || (guest && !guest.destroyed)) {
       if (!toldOfOthers) door.onTurnedAway?.();
       toldOfOthers = true;
       return false;

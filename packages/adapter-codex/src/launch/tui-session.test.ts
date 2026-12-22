@@ -7,6 +7,8 @@ import {
   type AgentTurnStopService,
 } from '@vibefield/puppeteer-core';
 
+type TapDoor = { onGuest?: (nth: number) => void; onTurnedAway?: () => void; open?: boolean; word?: string };
+
 const fakes = vi.hoisted(() => {
   const observerListeners = new Set<(candidate: AdapterEventCandidate) => void>();
   return {
@@ -35,7 +37,7 @@ const fakes = vi.hoisted(() => {
     tapClientMessage: undefined as ((message: unknown) => void) | undefined,
     tapServerReader: undefined as { waiting(frame: Buffer): boolean; message(message: unknown): void } | undefined,
     tapAmends: undefined as ((message: unknown) => unknown) | undefined,
-    tapDoor: undefined as { onGuest?: (nth: number) => void; onTurnedAway?: () => void; open?: boolean } | undefined,
+    tapDoor: undefined as TapDoor | undefined,
     tapEndpoint: vi.fn(),
   };
 });
@@ -59,7 +61,7 @@ vi.mock('../transport/ws-transport.js', () => ({
       onClientMessage: (message: unknown) => void,
       onServerMessage?: { waiting(frame: Buffer): boolean; message(message: unknown): void },
       amendClientMessage?: (message: unknown) => unknown,
-      door?: { onGuest?: (nth: number) => void; onTurnedAway?: () => void; open?: boolean },
+      door?: TapDoor,
     ) => {
       fakes.tapClientMessage = onClientMessage;
       fakes.tapServerReader = onServerMessage;
@@ -628,6 +630,48 @@ describe('Codex TUI preparation', () => {
       const { args, env: given } = await launch();
       expect(args).toContain('ws://127.0.0.1:4501');
       expect(given).toEqual({ CODEX_HOME: '/profiles/work', NO_PROXY: 'corp.example,127.0.0.1' });
+    });
+
+    it('gives the TUI a word of its own for it, in its environment alone', async () => {
+      fakes.tapEndpoint.mockReturnValue({ kind: 'websocket', url: 'ws://127.0.0.1:4501' });
+      const words: string[] = [];
+      for (const resumeInvocation of [undefined, ['resume', '--last']]) {
+        const terminals = host();
+        const { session } = await run(
+          asks,
+          { oneConnection: true },
+          { host: terminals, tuiArguments: ['--search'], resumeInvocation },
+        );
+        const { args, env } = vi.mocked(terminals.spawnTerminal).mock.calls[0]![0];
+        const word = fakes.tapDoor!.word!;
+        expect(word).toMatch(/^[\w-]{43}$/);
+        const named = 'PUPPETEER_CODEX_SCREEN_TOKEN';
+        expect(args.slice(2)).toEqual([
+          '--remote',
+          'ws://127.0.0.1:4501',
+          '--remote-auth-token-env',
+          named,
+          '--search',
+        ]);
+        expect(env).toEqual({ NO_PROXY: '127.0.0.1', [named]: word });
+        // What the agent runs is started by the app-server, which has no such word.
+        expect(JSON.stringify(fakes.spawnServer.mock.calls)).not.toContain(word);
+        words.push(word);
+        await session.dispose();
+      }
+      expect(words[0]).not.toBe(words[1]);
+    });
+
+    it('asks for no word where it stays open, whose address may take none', async () => {
+      const terminals = host();
+      const { session } = await run(asks, { oneConnection: false }, { host: terminals });
+      expect(fakes.tapDoor!.word).toBeUndefined();
+      expect(vi.mocked(terminals.spawnTerminal).mock.calls[0]![0]).toEqual({
+        command: 'codex',
+        args: ['resume', 'thread-1', '--remote', 'unix:///tmp/codex-tap.sock'],
+        cwd: '/work',
+      });
+      await session.dispose();
     });
 
     it('is shut once the app-server is gone, whose address nothing dials again', async () => {
