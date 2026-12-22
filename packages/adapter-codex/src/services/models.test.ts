@@ -18,18 +18,25 @@ it.each([false, true])(
       if(!['initialize','initialized','model/list'].includes(r.method)) process.exit(9);
       if(r.id===undefined) return;
       const second=!!r.params?.cursor;
-      const result=r.method==='initialize'?{}:{data:[{id:second?'b':'a',model:second?'model-b':'model-a',displayName:second?'B':'A',supportedReasoningEfforts:[{reasoningEffort:'high'}]}],nextCursor:${cycle}?'next':second?null:'next'};
+      const result=r.method==='initialize'?{}:{data:[{id:second?'b':'a',model:second?'model-b':'model-a',displayName:second?'B':'A',supportedReasoningEfforts:[{reasoningEffort:'low'},{reasoningEffort:'high',description:'Greater depth'}]}],nextCursor:${cycle}?'next':second?null:'next'};
       console.log(JSON.stringify({jsonrpc:'2.0',id:r.id,result}));
     });`,
     );
     try {
       const result = await createCodexModelService({ executable }).discover({ cwd });
       if (cycle) expect(result).toMatchObject({ status: 'error', code: 'invalid-response' });
-      else
+      else {
         expect(result).toMatchObject({
           status: 'available',
           catalog: { models: [{ id: 'model-a' }, { id: 'model-b' }] },
         });
+        // a level's own line goes with it, where the list gives one
+        if (result.status === 'available')
+          expect(result.catalog.models[0]?.controls[0]?.values).toEqual([
+            { id: 'low', label: 'low' },
+            { id: 'high', label: 'high', description: 'Greater depth' },
+          ]);
+      }
       expect((await readFile(join(cwd, 'requests'), 'utf8')).trim().split('\n')).toEqual([
         'initialize',
         'initialized',

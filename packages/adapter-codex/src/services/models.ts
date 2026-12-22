@@ -23,7 +23,13 @@ export function decodeCodexModels(value: unknown): AgentModelChoice[] {
     const efforts =
       row?.supportedReasoningEfforts === undefined
         ? []
-        : nativeArray(row.supportedReasoningEfforts).map((value) => nativeRecord(value)?.reasoningEffort as string);
+        : nativeArray(row.supportedReasoningEfforts).map((value) => {
+            const level = nativeRecord(value);
+            const id = level?.reasoningEffort as string;
+            const description =
+              typeof level?.description === 'string' && level.description ? level.description : undefined;
+            return { id, label: id, ...(description ? { description } : {}) };
+          });
     return {
       id: (row?.model ?? row?.id) as string,
       label: (row?.displayName ?? row?.model ?? row?.id) as string,
@@ -34,7 +40,7 @@ export function decodeCodexModels(value: unknown): AgentModelChoice[] {
               id: 'effort',
               label: 'Effort',
               role: 'effort',
-              values: efforts.map((id) => ({ id, label: id })),
+              values: efforts,
               ...(typeof row?.defaultReasoningEffort === 'string' ? { defaultValue: row.defaultReasoningEffort } : {}),
             },
           ]

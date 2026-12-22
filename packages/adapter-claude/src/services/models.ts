@@ -23,6 +23,7 @@ export function decodeClaudeModels(value: unknown): AgentModelChoice[] {
     return {
       id: row?.value as string,
       label: row?.displayName as string,
+      ...(typeof row?.resolvedModel === 'string' && row.resolvedModel ? { resolvedModelId: row.resolvedModel } : {}),
       ...(typeof row?.description === 'string' && row.description ? { description: row.description } : {}),
       controls: efforts.length
         ? [{ id: 'effort', label: 'Effort', role: 'effort', values: efforts.map((id) => ({ id, label: id })) }]
