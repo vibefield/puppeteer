@@ -119,7 +119,7 @@
 }
 
 /* The chart's caption at the plot's top-left, where every line starts at $0 (the prototype's `.sv-colcap`): the
-   lines are what each agent spent in the window, never the totals the list prints. */
+   lines are what each spent in the window, never the totals the list prints beside the last ten minutes. */
 .mv-spend .vf-monitor-spend-colcap {
   position: absolute;
   font: 600 10px/1 var(--vf-font-sans, sans-serif);
@@ -518,7 +518,13 @@
   color: var(--mv-spend-t3);
 }
 
-/* No price (SV-D5): a hollow key, a dash, its state kept, a ring when it waits on you. */
+/* A session no row holds: words alone, with nothing to press. */
+.mv-spend div.vf-monitor-spend-row {
+  cursor: default;
+}
+
+/* No price (SV-D5), or over a longer window nobody recorded it: a hollow key, a dash, its state kept, a ring when it
+   waits on you. */
 .mv-spend .vf-monitor-spend-row.is-none {
   cursor: default;
 }

@@ -98,7 +98,7 @@ const STAGES: readonly Stage[] = [
   {
     id: 'record',
     title: 'Any window',
-    note: 'The host lends its record: ten minutes, an hour, today, a week. The faint lines are sessions no row holds; point at one to read its name.',
+    note: 'The host lends its record: ten minutes, an hour, today, a week. The faint lines are sessions no row holds; over the longer windows the list names them too.',
     width: 1180,
     height: 640,
     record: true,

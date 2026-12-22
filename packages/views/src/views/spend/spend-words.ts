@@ -187,6 +187,13 @@ export function captionWords(span: MonitorSpendSpan, lent: MonitorSpend | undefi
 /** A session no row holds, by the rows' own rule: its title, else where it works, else its agent. */
 export const otherName = (session: SpendLineView): string => session.title || session.project?.name || session.provider;
 
+/** The same session as the list names it: where it worked, then what it was about. */
+export function otherRowName({ title = '', project, provider }: SpendLineView): SpendName {
+  const name = project?.name || provider;
+  const model = project?.name ? provider : '';
+  return { name, one: title ? `${name} · ${title}` : name, spoken: name, place: '', task: title, model, run: provider };
+}
+
 /** A week's moment: its day alone where a small stage has no room for more, and its day and the clock. */
 export const formatWeekday = (ms: number): string => new Date(ms).toLocaleDateString(undefined, { weekday: 'short' });
 export const formatDayClock = (ms: number): string => `${formatWeekday(ms)} ${formatClock(ms)}`;
@@ -240,12 +247,12 @@ export function fitWords(text: string, max: number, measure: (text: string) => n
   return out ? `${out}…` : '';
 }
 
-export type SpendStateKey = 'before' | 'working' | 'blocked' | 'unseen' | 'idle' | 'unknown';
+export type SpendStateKey = 'before' | 'working' | 'blocked' | 'unseen' | 'idle' | 'unknown' | 'ended';
 export type SpendGlyph = 'question' | 'failure' | 'permission' | 'reply';
 
 export interface SpendState {
   readonly key: SpendStateKey;
-  /** When this state began (for `before`, when it will). */
+  /** When this state began (for `before`, when it will; for `ended`, when its spend did). */
   readonly sinceMs: number;
   readonly glyph?: SpendGlyph | undefined;
   /** What it waits on, for the tooltip. */
@@ -297,7 +304,7 @@ export function printedBurn(state: SpendState, perMinute: number | undefined): n
 
 /**
  * A state's words for line 2 (or the money slot, for `before` in the one-line form), and their tone (§2.5). `clock`
- * prints when a row not yet begun starts.
+ * prints when a row not yet begun starts, and when one no row holds last spent.
  */
 export function stateWords(
   state: SpendState,
@@ -310,6 +317,8 @@ export function stateWords(
   switch (state.key) {
     case 'before':
       return { text: `starts ${clock(state.sinceMs)}`, tone: 'muted' };
+    case 'ended':
+      return { text: `until ${clock(state.sinceMs)}`, tone: 'muted' };
     case 'blocked':
       return { text: `waiting · ${since}`, tone: 'attention' };
     case 'unseen':

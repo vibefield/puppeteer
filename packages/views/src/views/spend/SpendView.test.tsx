@@ -160,7 +160,7 @@ async function mount(
 
 const afternoon = (options: { crowd?: boolean } = {}): AgentView[] => spendWorld(NOW, undefined, options);
 const rowIds = (root: Element): string[] =>
-  [...root.querySelectorAll<HTMLElement>('button.vf-monitor-spend-row')].map((row) => row.dataset.id ?? '');
+  [...root.querySelectorAll<HTMLElement>('.vf-monitor-spend-row[data-id]')].map((row) => row.dataset.id!);
 const rowOf = (root: Element, id: string): HTMLElement => root.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
 /** What a row shows: its money (or the dash), and line 2's state words. */
 const figure = (row: Element): string | undefined => row.querySelector('.vf-monitor-spend-v')?.textContent ?? undefined;
@@ -668,22 +668,171 @@ describe('the spend view over a window its host lends', () => {
     expect(windows(view)).toEqual([]);
   });
 
-  it('draws what each session spent in the window, and keeps the list its runs’ totals and their burn now', async () => {
-    const view = await mount({ agents: recorded(), capabilities: lend('10m') });
-    const list = () => [
-      ...rowIds(view.root).map((id) => figure(rowOf(view.root, id))),
-      ...text(view.root, '.vf-monitor-spend-cap b'),
-    ];
-    const before = list();
-    await choose(view, '7d');
-    await view.update(input({ capabilities: lend('7d', week()) }));
-    expect(list()).toEqual(before);
+  it('draws the week on its own scale, a session no row holds on it too, and names every midnight', async () => {
+    const view = await mountWeek();
     // The money axis tops the most any session spent in the week, one no row holds among them: $22.
     expect(text(view.root, '.vf-monitor-spend-y span').at(-1)).toBe('$25');
     // Every day's midnight is on the axis, by its name.
     const days = [...view.root.querySelectorAll('.vf-monitor-spend-x span:not(.vf-monitor-spend-chip)')];
     expect(days.length).toBeGreaterThanOrEqual(5);
     expect(days.every((day) => /\p{L}/u.test(day.textContent ?? ''))).toBe(true);
+  });
+
+  describe('its list', () => {
+    const head = (view: Mounted): string[] => text(view.root, '.vf-monitor-spend-head span');
+    const dayClock = (t: number): string =>
+      `${new Date(t).toLocaleDateString(undefined, { weekday: 'short' })} ${formatClock(t)}`;
+    const key = (view: Mounted, name: string) =>
+      act(async () => view.view.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true })));
+    /** More sessions than the list has rows for. */
+    const long = (): SpendLineView[] => [
+      ...week(),
+      ...Array.from({ length: 30 }, (_, n) =>
+        session(`claude:${n}`, { steps: [{ at: hour(NOW - 2 * DAY), usd: 6 + n }] }),
+      ),
+    ];
+
+    it('is the chart’s lines, most spent in the window first, and its rows add up to the big number', async () => {
+      const view = await mountWeek();
+      expect(head(view)).toEqual(['By spend', 'Last 7 days']);
+      expect(rowIds(view.root).slice(0, 2)).toEqual(['claude:gone', 'vibe-field']);
+      const figures = rowIds(view.root).map((id) => figure(rowOf(view.root, id)));
+      // The agents that spent nothing in it keep their rows, and the one nothing prices its place at the foot.
+      expect(figures).toEqual(['~$22.00', '~$5.00', ...new Array<string>(7).fill('~$0.00'), '—']);
+      expect(rowIds(view.root).at(-1)).toBe('swarm-lab');
+      expect(text(view.root, '.vf-monitor-spend-big')).toEqual(['~$27.00']);
+      // An agent's row says what it does now, as ever.
+      expect(stateText(rowOf(view.root, 'rosetta-grants'))).toBe('waiting · 3m');
+    });
+
+    it('is each run’s total again over the ten minutes, whoever else spent in them', async () => {
+      const gone = session('claude:gone', { steps: [{ at: NOW - 5 * MIN, usd: 3 }] });
+      const view = await mountWeek();
+      await choose(view, '10m');
+      await view.update(input({ capabilities: lend('10m', [gone]) }));
+      expect(head(view)).toEqual(['By spend', 'Total']);
+      expect(rowIds(view.root)).not.toContain('claude:gone');
+      expect(figure(rowOf(view.root, 'vibe-field'))).toBe(est(spendSet(recorded(), NOW).lines[0]!.total, false));
+    });
+
+    it('heads the money with the window, and at a moment with the moment', async () => {
+      const view = await mountWeek();
+      for (const [span, words] of [
+        ['1h', 'Last hour'],
+        ['today', 'Today'],
+      ] as const) {
+        await view.update(input({ capabilities: lend(span) }));
+        expect(head(view)).toEqual(['By spend', words]);
+      }
+      await view.update(input({ capabilities: lend('7d', week()) }));
+      await setMoment(view, NOW - 4 * DAY, WIDE, WEEK);
+      expect(head(view)).toEqual(['1 of 10 started', `Spent by ${dayClock(NOW - 4 * DAY)}`]);
+    });
+
+    it('names a session no row holds by its project, says what it was about and until when it spent, and opens nothing', async () => {
+      const view = await mountWeek();
+      const row = rowOf(view.root, 'claude:gone');
+      expect(row.querySelector('.vf-monitor-spend-name')?.textContent).toBe('billing-api');
+      expect(row.querySelector('.vf-monitor-spend-task')?.textContent).toBe('Split the invoice writer');
+      expect(stateText(row)).toBe(`until ${dayClock(hour(NOW - 3 * DAY) + HOUR)}`);
+      expect(row.tagName).toBe('DIV');
+      await act(async () => row.click());
+      await key(view, 'ArrowDown');
+      expect(row.className).toContain('is-focus');
+      await key(view, 'Enter');
+      expect(view.commands.selects).toEqual([]);
+      await key(view, 'ArrowDown');
+      await key(view, 'Enter');
+      expect(view.commands.selects).toEqual(['vibe-field']);
+      // One line where the terminals are up.
+      const small = await mountWeek(week(), {}, { width: 1178, height: 298 });
+      const one = rowOf(small.root, 'claude:gone');
+      expect(one.querySelector('.vf-monitor-spend-name')?.textContent).toBe('billing-api · Split the invoice writer');
+    });
+
+    it('reads a moment in every row: not begun, spending, and done', async () => {
+      const view = await mountWeek();
+      const at = async (t: number) => {
+        await setMoment(view, t, WIDE, WEEK);
+        const row = rowOf(view.root, 'claude:gone');
+        return [figure(row), stateText(row)];
+      };
+      const first = hour(NOW - 5 * DAY);
+      expect(await at(NOW - 6 * DAY)).toEqual(['—', `starts ${dayClock(first)}`]);
+      expect(rowOf(view.root, 'claude:gone').className).toContain('is-before');
+      expect(await at(NOW - 4 * DAY)).toEqual(['~$10.00', '']);
+      const [spent, burn] = await at(hour(NOW - 3 * DAY) + HOUR / 2);
+      expect(Number(spent!.slice(2))).toBeCloseTo(16, 0);
+      expect(burn).toBe('$12/hr');
+      expect(await at(NOW - 2 * DAY)).toEqual(['~$22.00', `until ${dayClock(hour(NOW - 3 * DAY) + HOUR)}`]);
+      expect(rowIds(view.root)[0]).toBe('claude:gone');
+    });
+
+    it('lights a line from its row and a row from its line, a session no row holds too', async () => {
+      const view = await mountWeek();
+      const row = rowOf(view.root, 'claude:gone');
+      await act(async () => row.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerId: 1 })));
+      expect(row.className).toContain('is-hot');
+      expect(text(view.root, '.vf-monitor-spend-tag')).toEqual(['Split the invoice writer · ~$22.00']);
+      expect(rowOf(view.root, 'vibe-field').className).toContain('is-dim');
+      // From the chart: four days ago its line stood at $10.
+      const g = geometryFor(WIDE.width, WIDE.height);
+      const clientX = g.x0 + ((NOW - 4 * DAY - WEEK) / (NOW - WEEK)) * (g.x1 - g.x0);
+      const clientY = g.y1 - (10 / moneyScale(22, false).max) * (g.y1 - g.y0);
+      const hit = view.root.querySelector('.vf-monitor-spend-hit')!;
+      await act(async () => hit.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerId: 1 })));
+      expect(row.className).not.toContain('is-hot');
+      await act(async () =>
+        hit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX, clientY, pointerId: 1 })),
+      );
+      expect(row.className).toContain('is-hot');
+    });
+
+    it('puts a row nobody has a figure for at the foot, where it still says what it does now', async () => {
+      const peer = (id: string): AgentView => ({
+        ...recorded().find((agent) => agent.id === 'rosetta-grants')!,
+        id,
+        device: { id: 'tower', name: 'tower', self: false },
+      });
+      const view = await mountWeek();
+      await view.update(input({ agents: [...recorded(), peer('peer')], capabilities: lend('7d', week()) }));
+      expect(rowIds(view.root).slice(-2)).toEqual(['peer', 'swarm-lab']);
+      const row = rowOf(view.root, 'peer');
+      expect(figure(row)).toBe('—');
+      expect(row.querySelector('.vf-monitor-spend-task')?.textContent).toBe('Codex · not recorded');
+      expect(stateText(row)).toBe('waiting · 3m');
+      // Many would leave the sessions no room: a third of the list at most stands there, the rest end the sequence.
+      const many = Array.from({ length: 12 }, (_, n) => peer(`peer-${n}`));
+      await view.update(input({ agents: [...recorded(), ...many], capabilities: lend('7d', week()) }));
+      expect(rowIds(view.root).slice(-4)).toEqual(['peer-9', 'peer-10', 'peer-11', 'swarm-lab']);
+      expect(rowOf(view.root, 'peer-9').className).toContain('is-none');
+      const inSight = [...view.root.querySelectorAll<HTMLElement>('.vf-monitor-spend-row')].filter(
+        (row) => !row.hidden,
+      );
+      expect(inSight.slice(-3).map((row) => row.dataset.id)).toEqual(['peer-10', 'peer-11', 'swarm-lab']);
+      expect(rowOf(view.root, 'claude:gone').hidden).toBe(false);
+      expect(rowOf(view.root, 'vibe-field').hidden).toBe(false);
+    });
+
+    it('docks the waiting rows a long week leaves out', async () => {
+      const view = await mountWeek(long());
+      expect(rowIds(view.root)[0]).toBe('claude:29');
+      expect(text(view.root, '.is-rest .vf-monitor-spend-name')[0]).toMatch(/^\d+ more below · scroll$/);
+      const docked = [...view.root.querySelectorAll<HTMLElement>('.is-docked')].map((row) => row.dataset.id);
+      expect(docked).toEqual(['rosetta-docs', 'billing-api']);
+      expect(text(view.root, '.is-rest .vf-monitor-spend-v')).toEqual(['1 more waiting']);
+    });
+
+    it('starts at the top in another window, and lets go of a row that has none there', async () => {
+      const view = await mountWeek(long());
+      for (let n = 0; n < 20; n += 1) await key(view, 'ArrowDown');
+      expect(rowOf(view.root, 'claude:29').hidden).toBe(true);
+      expect(view.root.querySelector('.is-dim')).not.toBeNull();
+      await view.update(input({ capabilities: lend('1h', week().slice(0, 1)) }));
+      expect(view.root.querySelector('.is-dim')).toBeNull();
+      await view.update(input({ capabilities: lend('7d', long()) }));
+      expect(rowOf(view.root, 'claude:29').hidden).toBe(false);
+    });
   });
 
   describe('its big number', () => {
@@ -778,8 +927,6 @@ describe('the spend view over a window its host lends', () => {
     });
     expect(view.commands.selects).toEqual([]);
     expect(view.root.querySelector('.vf-monitor-spend-back')).not.toBeNull();
-    // It is no agent of the list, and the keys never reach it.
-    expect(rowIds(view.root)).not.toContain('claude:gone');
   });
 
   it('reaches a steep line from beside it: how near is the distance to the line, not straight up or down', async () => {
@@ -825,7 +972,8 @@ describe('the spend view over a window its host lends', () => {
     expect(leftOf()).toBe(false);
     // A start's stands at its right, and by now at its left: most of a week's rows began today.
     await setMoment(view, NOW - 6 * DAY, WIDE, WEEK);
-    await act(async () => view.view.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
+    const row = rowOf(view.root, 'vibe-field');
+    await act(async () => row.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerId: 1 })));
     expect(tag().textContent).toMatch(/^starts /);
     expect(leftOf()).toBe(true);
   });
@@ -836,7 +984,7 @@ describe('the spend view over a window its host lends', () => {
     await setMoment(view, moment, WIDE, WEEK);
     const day = `${new Date(moment).toLocaleDateString(undefined, { weekday: 'short' })} ${formatClock(moment)}`;
     expect(text(view.root, '.vf-monitor-spend-chip.is-moment')).toEqual([day]);
-    expect(text(view.root, '.vf-monitor-spend-head span').at(-1)).toBe(`Total by ${day}`);
+    expect(text(view.root, '.vf-monitor-spend-head span').at(-1)).toBe(`Spent by ${day}`);
     expect(text(view.root, '.vf-monitor-spend-cap b')[0]).toMatch(new RegExp(`^by ${day} · `));
     const born = NOW - 4.5 * MIN;
     const start = `${new Date(born).toLocaleDateString(undefined, { weekday: 'short' })} ${formatClock(born)}`;
@@ -848,7 +996,7 @@ describe('the spend view over a window its host lends', () => {
     const moment = NOW - 2.5 * DAY;
     await setMoment(view, moment, NARROW, WEEK);
     const day = (t: number): string => new Date(t).toLocaleDateString(undefined, { weekday: 'short' });
-    expect(text(view.root, '.vf-monitor-spend-head span').at(-1)).toBe(`Total by ${day(moment)}`);
+    expect(text(view.root, '.vf-monitor-spend-head span').at(-1)).toBe(`Spent by ${day(moment)}`);
     expect(text(view.root, '.vf-monitor-spend-cap b')[0]).toMatch(new RegExp(`^by ${day(moment)} · `));
     expect(figure(rowOf(view.root, 'changelog'))).toBe(`starts ${day(NOW - 4.5 * MIN)}`);
     // The chart still says it whole.

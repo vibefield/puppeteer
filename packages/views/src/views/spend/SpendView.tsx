@@ -48,6 +48,7 @@ import {
   valueAt,
   type SpendCurve,
   type SpendLine,
+  type SpendOther,
 } from './spend-series.js';
 import {
   axisMoney,
@@ -63,6 +64,7 @@ import {
   NARROW_HERO,
   NOT_RECORDED,
   otherName,
+  otherRowName,
   perHour,
   printedBurn,
   SPAN_WORDS,
@@ -91,6 +93,8 @@ import {
 // (`capabilities.spend`) a choice under the chart's caption also offers the
 // last hour, today and the last seven days, and the sessions no row holds are
 // lines too: faint, capped where they end, and named where they are pointed at.
+// Over a longer window the list is the chart's lines, theirs too, each with what
+// it spent there, so its rows add up to the hero.
 //
 // An SDK view (MV-7): it reads its input alone — the model's rows and the
 // backend's `MonitorCost` on each (`spend-series.ts`), the theme, the stage, its
@@ -297,8 +301,8 @@ function NowMark() {
 /** One row's words at the moment, as the row-spec table says them (design page §row). */
 interface RowModel {
   id: string;
-  line?: SpendLine | undefined;
-  agent: AgentView;
+  /** Absent: a session no row holds. There is nothing to open. */
+  agent?: AgentView | undefined;
   name: SpendName;
   colour: string;
   state: SpendState;
@@ -309,7 +313,8 @@ interface RowModel {
   burn: number | undefined;
   /** Started, but what it had spent then nobody recorded: another desktop's row carries a total, no buckets. */
   unrecorded: boolean;
-  priced: boolean;
+  /** Why it has no figure at all over the window drawn, so its row is at the foot. */
+  gap?: 'no price' | 'not recorded' | undefined;
 }
 
 interface Pointer {
@@ -362,6 +367,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   if (scaledFor !== drawn) {
     setScaledFor(drawn);
     setYShown(null);
+    setListOffset(0);
   }
   const [inks, setInks] = useState<SpendInks | null>(null);
   /** The family the canvas measures words in: the root's own (the skin's sans, M178) once it is laid out. */
@@ -412,9 +418,11 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
 
   const { lines, unpriced, others } = set;
 
-  // The order: most spent first, still while the pointer is on the list, now's order while scrubbing.
-  const order = listOrder(
-    lines.map((line) => ({ id: line.id, value: line.total, bornMs: line.bornMs })),
+  // What the list ranks: each agent's run by its total; over a longer window every line on the chart, by what it spent
+  // there. Most spent first, still while the pointer is on the list, now's order while scrubbing.
+  const listed = longer ? [...lines.filter((line) => line.recorded), ...others] : lines;
+  const ranked = listOrder(
+    listed.map((line) => ({ id: line.id, value: longer ? spentAt(line, ta, tb)! : line.total, bornMs: line.bornMs })),
     { held: listHeld },
   );
   const byId = new Map(lines.map((line) => [line.id, line]));
@@ -425,30 +433,51 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const yOf = (value: number): number => g.y1 - (value / Math.max(1e-9, yMax)) * (g.y1 - g.y0);
 
   // ───────────────────────────── each row at the moment
-  const rowOf = (line: SpendLine): RowModel => {
+  const agentRow = (line: SpendLine): RowModel => {
     const state = spendStateAt(line, tView, nowMs);
     const before = state.key === 'before';
-    const value = before ? undefined : valueAt(line, tView);
+    const value = before ? undefined : longer ? spentAt(line, ta, tView) : valueAt(line, tView);
+    const gap = longer && !line.recorded ? 'not recorded' : undefined;
     // Started, and still no figure: a row with a total alone, at any moment but now.
-    const unrecorded = !before && value === undefined;
-    const rate = value === undefined ? undefined : tCross === null ? burnNow(line.agent, nowMs) : rateAt(line, tView);
+    const unrecorded = !gap && !before && value === undefined;
+    const rate = tCross === null ? burnNow(line.agent, nowMs) : rateAt(line, tView);
     const colour = colours.get(line.id);
     return {
       id: line.id,
-      line,
       agent: line.agent,
       name: names.get(line.id)!,
       colour: colour ? css(colour.ink) : 'currentColor',
       state,
       value,
-      partial: line.agent.cost?.coverage === 'partial',
+      partial: line.partial,
       status: unrecorded ? NOT_RECORDED : stateWords(state, tView, rate, listClock),
-      burn: unrecorded ? undefined : printedBurn(state, rate),
+      burn: printedBurn(state, rate),
       unrecorded,
-      priced: true,
+      gap,
     };
   };
-  const rows = order.map((id) => rowOf(byId.get(id)!));
+  /** A session no row holds: its steps say what it spent when, and nobody says more. */
+  const sessionRow = (other: SpendOther): RowModel => {
+    const end = endOf(other);
+    const state: SpendState =
+      tView < other.bornMs
+        ? { key: 'before', sinceMs: other.bornMs }
+        : tView < end
+          ? { key: 'unknown', sinceMs: tView }
+          : { key: 'ended', sinceMs: end };
+    const rate = rateAt(other, tView);
+    return {
+      id: other.id,
+      name: otherRowName(other.session),
+      colour: css(colours.get(other.id)!.ink),
+      state,
+      value: spentAt(other, ta, tView),
+      partial: other.partial,
+      status: stateWords(state, tView, rate, listClock),
+      burn: printedBurn(state, rate),
+      unrecorded: false,
+    };
+  };
   const unpricedRows: RowModel[] = unpriced.map((row) => {
     const state = spendStateAt(row, tView, nowMs);
     return {
@@ -463,32 +492,33 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
         state.key === 'working' ? { text: 'working', tone: 'live' } : stateWords(state, tView, undefined, listClock),
       burn: undefined,
       unrecorded: false,
-      priced: false,
+      gap: 'no price',
     };
   });
+  // The rows with no figure over the window stand at the foot. In a longer window's list they take a third of it at
+  // most, so the sessions that spent keep the rest: what is over ends the sequence.
+  const listTop = g.ly0 + (g.compact ? 14 : 26);
+  const lacking = longer ? [...lines.filter((line) => !line.recorded).map(agentRow), ...unpricedRows] : unpricedRows;
+  const most = longer ? Math.max(1, Math.floor((g.ly1 - listTop) / g.rowH / 3)) : lacking.length;
+  const foot = lacking.slice(-most);
+  const curves = new Map(listed.map((line) => [line.id, line]));
+  const rows = ranked
+    .map((id) => curves.get(id)!)
+    .map((line) => ('agent' in line ? agentRow(line) : sessionRow(line)))
+    .concat(lacking.slice(0, -most));
+  const order = rows.map((row) => row.id);
 
-  // The hero: what the field had spent by the moment, a plus when some went unpriced or nobody recorded it, and the
-  // burn — exactly the sum of the rates the rows print (review must-fix 2). Over the rows' ten minutes that is every
-  // run's total; over a longer window, what every line on the chart had spent in it.
+  // The hero: what the rows had spent by the moment, a plus when some went unpriced or nobody recorded it, and the
+  // burn — exactly the sum of the rates they print (review must-fix 2). The agents nothing prices are named beside it.
   let spent = 0;
-  let partial = longer?.truncated === true || longer?.sessions.some((each) => each.coverage === 'unavailable') === true;
+  let partial =
+    longer?.truncated === true || longer?.sessions.some(({ coverage }) => coverage === 'unavailable') === true;
   let perMinute = 0;
-  for (const row of rows) {
+  for (const row of [...rows, ...foot]) {
     if (row.state.key === 'before') continue;
-    const value = longer ? spentAt(row.line!, ta, tView) : row.value;
-    if (value === undefined) partial = true;
-    else {
-      spent += value;
-      if (longer ? row.line!.partial : row.partial && value > 0) partial = true;
-    }
+    if (row.value === undefined ? row.gap !== 'no price' : row.partial && (longer || row.value > 0)) partial = true;
+    spent += row.value ?? 0;
     perMinute += row.burn ?? 0;
-  }
-  for (const other of longer ? others : []) {
-    if (tView < other.bornMs) continue;
-    spent += spentAt(other, ta, tView)!;
-    if (other.partial) partial = true;
-    // The burn at now is the agents'; at a moment these burned too.
-    if (tCross !== null) perMinute += printedBurn({ key: 'unknown', sinceMs: tView }, rateAt(other, tView)) ?? 0;
   }
   const heroFigure = `~${money(spent)}${partial ? '+' : ''}`;
   // At a moment the burn says by when and how fast. The moment's chip and "by" already say it is past, so it says no
@@ -508,19 +538,24 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   });
 
   // The header: how many had started by the moment, and what the money column means.
-  const all = rows.length + unpricedRows.length;
-  const started = [...rows, ...unpricedRows].filter((row) => row.state.key !== 'before').length;
+  const all = rows.length + foot.length;
+  const started = [...rows, ...foot].filter((row) => row.state.key !== 'before').length;
   // The compact form's slim header says only what it must: who had started while some had not, and "Total". At a
   // moment it says the same, so "Total by <clock>" stands whole (item 291 · 2, James's A; at any moment, held or
   // pointed: Q1 as leant).
   const headA = started < all ? `${started} of ${all} started` : g.compact || tCross !== null ? '' : 'By spend';
-  // The list's money is each run's total, the chart's what it spent in the window: the header says which.
-  const headB = tCross !== null ? `Total by ${listClock(tCross)}` : 'Total';
+  // The list's money is each run's total beside the chart's ten minutes, and what each spent over a longer window: the
+  // header says which.
+  const headB =
+    tCross !== null
+      ? `${longer ? 'Spent' : 'Total'} by ${listClock(tCross)}`
+      : longer
+        ? SPAN_WORDS[drawn].short
+        : 'Total';
 
   // The list: its header (26 px, or one slim 14 px line in the compact form, taken out of the rows' room), whole
   // rows, a "more" row, waiting rows docked at the foot.
-  const listTop = g.ly0 + (g.compact ? 14 : 26);
-  const room = g.ly1 - listTop - unpricedRows.length * g.rowH - (unpricedRows.length ? 6 : 0);
+  const room = g.ly1 - listTop - foot.length * g.rowH - (foot.length ? 6 : 0);
   const cap = Math.max(1, Math.floor(room / g.rowH));
   const waiting = new Map(rows.filter((row) => waits(row.state)).map((row) => [row.id, row.state.sinceMs]));
   const fit = fitList(order, cap, listOffset, waiting);
@@ -528,7 +563,8 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const shownRows = fit.more ? cap : rows.length;
 
   // ───────────────────────────── the canvas's scene
-  const hot = hover;
+  // Another window may lack the line or the row last pointed at.
+  const hot = [...rows, ...foot, ...others].some((each) => each.id === hover) ? hover : null;
   // The sessions no row holds lie under the agents' lines.
   const sceneLine = (line: SpendCurve, ended: boolean): SceneLine => ({
     id: line.id,
@@ -726,8 +762,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
 
   // ───────────────────────────── acts
   const select = (id: string): void => {
-    const row = rows.find((candidate) => candidate.id === id) ?? unpricedRows.find((candidate) => candidate.id === id);
-    if (row) commands.select(row.id);
+    if ([...rows, ...foot].find((row) => row.id === id)?.agent) commands.select(id);
   };
 
   const release = (): void => setHeld(null);
@@ -803,7 +838,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
     return () => list?.removeEventListener('wheel', onList);
   }, []);
 
-  const keyOrder = [...order, ...unpricedRows.map((row) => row.id)];
+  const keyOrder = [...order, ...foot.map((row) => row.id)];
   const onKey = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (!keyOrder.length) return;
@@ -840,70 +875,73 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const l2w = g.listW - 35;
   const rowFont = `400 12px ${font}`;
 
-  const rowElement = (row: RowModel, index: number, foot: boolean): ReactElement => {
+  const rowElement = (row: RowModel, index: number, atFoot: boolean): ReactElement => {
     const one = g.compact;
     const docked = dockIndex.get(row.id);
-    const inSequence = !foot && index >= fit.offset && index < fit.offset + fit.fits;
-    const hidden = !foot && !inSequence && docked === undefined;
-    const slot = foot ? shownRows + index : docked !== undefined ? fit.fits + 1 + docked : index - fit.offset;
-    const top = listTop + slot * g.rowH + (foot ? 6 : 0);
+    const inSequence = !atFoot && index >= fit.offset && index < fit.offset + fit.fits;
+    const hidden = !atFoot && !inSequence && docked === undefined;
+    const slot = atFoot ? shownRows + index : docked !== undefined ? fit.fits + 1 + docked : index - fit.offset;
+    const top = listTop + slot * g.rowH + (atFoot ? 6 : 0);
     const before = row.state.key === 'before';
     const hollow = row.state.key === 'idle';
     // Its state's glyph, unless nobody recorded it then (the one-line form keeps only the muted dash).
     const glyph = row.unrecorded ? undefined : row.state.glyph;
-    const figure = before
-      ? one
-        ? row.status.text
-        : '—'
-      : row.priced && !row.unrecorded
-        ? est(row.value, row.partial)
-        : '—';
+    const figure = before && one ? row.status.text : est(row.value, row.partial);
     const stateWidth = measure(row.status.text, `600 12px ${font}`) + (glyph ? 15 : 0);
-    const task = row.priced
-      ? fitWords(row.name.task || row.name.model, l2w - stateWidth - 12, (text) => measure(text, rowFont))
-      : '';
-    const mounted = row.agent.attachment !== undefined;
+    const task = row.gap
+      ? `${row.agent?.provider?.label ?? 'agent'} · ${row.gap}`
+      : fitWords(row.name.task || row.name.model, l2w - stateWidth - 12, (text) => measure(text, rowFont));
+    const mounted = row.agent?.attachment !== undefined;
     // Heard: the row's spoken name says the project after a title, so the run follows it bare.
     const what = row.name.task || row.name.run;
-    const provider = row.agent.provider?.label ?? 'its provider';
+    const why =
+      row.gap === 'no price'
+        ? `${row.agent?.provider?.label ?? 'its provider'} reports no cost, so it isn't drawn`
+        : `what it spent ${SPAN_WORDS[drawn].when} is not recorded here, so it isn't drawn`;
     const label = before
       ? `${row.name.spoken}, ${what}, had not started then; ${row.status.text}.`
       : row.unrecorded
         ? `${row.name.spoken}, ${what}: what it had spent then was not recorded (its row carries only its total). Open in your pane.`
-        : row.priced
-          ? `${row.name.spoken}, ${what}, ${est(row.value, row.partial)}${row.status.text ? `, ${row.status.text}` : ''}${mounted ? ', in a pane' : ''}. Open in your pane.`
-          : `${row.name.spoken}: ${provider} reports no cost, so it isn't drawn${row.status.text ? `; ${row.status.text}` : ''}. Open in your pane.`;
-    const title = row.priced
-      ? `${row.name.one} · ${row.name.model}${row.name.task ? ` · ${row.name.task}` : ''}`
-      : `${row.name.one}${row.name.place ? ` · ${row.name.place}` : ''} · ${provider} reports no cost, so it isn't drawn${row.name.task ? ` · ${row.name.task}` : ''}`;
+        : row.gap
+          ? `${row.name.spoken}: ${why}${row.status.text ? `; ${row.status.text}` : ''}. Open in your pane.`
+          : `${row.name.spoken}, ${what}, ${est(row.value, row.partial)}${row.status.text ? `, ${row.status.text}` : ''}${mounted ? ', in a pane' : ''}. Open in your pane.`;
+    const title = row.gap
+      ? `${row.name.one}${row.name.place ? ` · ${row.name.place}` : ''} · ${why}${row.name.task ? ` · ${row.name.task}` : ''}`
+      : [row.agent ? row.name.one : row.name.name, row.name.model, row.name.task].filter(Boolean).join(' · ');
     const classes = [
       'vf-monitor-spend-row',
       one ? 'is-one' : '',
-      row.priced ? '' : 'is-none',
+      row.gap ? 'is-none' : '',
       row.unrecorded ? 'is-unrecorded' : '',
-      hover === row.id ? 'is-hot' : '',
-      hover !== null && hover !== row.id ? 'is-dim' : '',
+      hot === row.id ? 'is-hot' : '',
+      hot !== null && hot !== row.id ? 'is-dim' : '',
       focus === row.id ? 'is-focus' : '',
       before ? 'is-before' : '',
       docked !== undefined ? 'is-docked' : '',
       docked === 0 ? 'is-dock-first' : '',
       mounted ? 'is-mounted' : '',
-      row.agent.active ? 'is-active' : '',
+      row.agent?.active ? 'is-active' : '',
     ]
       .filter(Boolean)
       .join(' ');
+    // A session no row holds is words alone: its row has nothing to press.
+    const Row = row.agent ? 'button' : 'div';
+    const opens = row.agent && {
+      type: 'button' as const,
+      tabIndex: -1,
+      'aria-label': label,
+      onClick: () => select(row.id),
+    };
     return (
-      <button
+      <Row
         key={row.id}
-        type="button"
+        {...opens}
         className={classes}
         data-id={row.id}
         data-state={row.state.key}
         data-dir={docked === undefined ? undefined : index < fit.offset ? 'up' : 'down'}
         hidden={hidden}
-        tabIndex={-1}
         title={title}
-        aria-label={label}
         style={
           {
             transform: `translate(${g.lx0}px, ${top}px)`,
@@ -913,12 +951,11 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
           } as CSSProperties
         }
         onPointerEnter={() => setHover(row.id)}
-        onClick={() => select(row.id)}
       >
         <span className="vf-monitor-spend-r1">
           <i className={`vf-monitor-spend-key${hollow ? ' is-hollow' : ''}`} aria-hidden="true" />
           <b className="vf-monitor-spend-name">{one ? row.name.one : row.name.name}</b>
-          {row.agent.device.self ? null : <PeerMark name={row.agent.device.name} />}
+          {row.agent && !row.agent.device.self ? <PeerMark name={row.agent.device.name} /> : null}
           <span className="vf-monitor-spend-pane" aria-hidden="true" />
           {one && glyph ? (
             <span className="vf-monitor-spend-stg" data-tone={row.status.tone}>
@@ -929,20 +966,18 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
         </span>
         {one ? null : (
           <span className="vf-monitor-spend-r2">
-            <span className="vf-monitor-spend-task">
-              {row.priced ? task : `${row.agent.provider?.label ?? 'agent'} · no price`}
-            </span>
+            <span className="vf-monitor-spend-task">{task}</span>
             <span className="vf-monitor-spend-state" data-tone={row.status.tone}>
               {glyph ? <Glyph glyph={glyph} /> : null}
               {row.status.text}
             </span>
           </span>
         )}
-      </button>
+      </Row>
     );
   };
 
-  const empty = rows.length === 0 && unpricedRows.length === 0 && others.length === 0;
+  const empty = rows.length === 0 && foot.length === 0 && others.length === 0;
   // The view's own properties (L18): its geometry from the stage (the chrome it clears on the left and, M58, above),
   // the list's width, and the two palette colours its sheet draws with, the focus ring's and the dark ground's.
   const rootStyle = {
@@ -961,7 +996,11 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
       data-motion={motion ? 'on' : 'off'}
       tabIndex={0}
       role="group"
-      aria-label={`Spend: what each agent spent ${SPAN_WORDS[drawn].when}, a line each from $0, and each run's total in the list. Up and down move between agents, Return opens one, End lets go of a set moment.`}
+      aria-label={`Spend: ${
+        longer
+          ? `what each session spent ${SPAN_WORDS[drawn].when}, a line each from $0 and a row each in the list. Up and down move between rows, Return opens an agent's`
+          : `what each agent spent ${SPAN_WORDS[drawn].when}, a line each from $0, and each run's total in the list. Up and down move between agents, Return opens one`
+      }, End lets go of a set moment.`}
       onKeyDown={onKey}
     >
       <canvas ref={canvasRef} className="vf-monitor-spend-canvas" aria-hidden="true" />
@@ -1097,7 +1136,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
             </span>
           </div>
         ) : null}
-        {unpricedRows.map((row, index) => rowElement(row, index, true))}
+        {foot.map((row, index) => rowElement(row, index, true))}
       </div>
       {empty ? (
         <div className="vf-monitor-spend-empty">
