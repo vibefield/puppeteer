@@ -27,7 +27,7 @@ import { formatClock, keyLegend, spendSince, spendWindow } from '@vibefield/pupp
 import { SPEND_MANIFEST, SPEND_ROOT_CLASS, spendMonitorView } from './index.js';
 import { recordedRows, spendAfternoon, spendRecord, spendRows, spendWorld } from './lab/spend-fixtures.js';
 import { moneyScale } from './spend-scale.js';
-import { spendSet, spentAt, valueAt } from './spend-series.js';
+import { spendSet, spentAt, valueAt, type SpendCurve } from './spend-series.js';
 import { est, money } from './spend-words.js';
 import { geometryFor } from './SpendView.js';
 
@@ -1030,15 +1030,33 @@ describe('the spend view over a window its host lends', () => {
     expect(view.commands.selects).toHaveLength(1);
   });
 
-  it('is lent, in the lab, the same afternoon its rows hold: over the week each line ends at its row’s total', () => {
-    const world = spendAfternoon(NOW);
-    const record = spendRecord(world, spendWindow('7d', NOW));
-    const sessions = record.sessions.map((each) => ({ ...each, colour: 'rgb(1, 2, 3)' }));
-    const { lines, others } = spendSet(recordedRows(spendRows(world, NOW)), NOW, { ...record, span: '7d', sessions });
-    const drawn = lines.filter((line) => line.recorded);
-    expect(drawn).toHaveLength(8);
-    for (const line of drawn) expect(spentAt(line, WEEK, NOW)).toBeCloseTo(line.total, 6);
-    expect(others.length).toBeGreaterThan(20);
+  describe('the lab’s made-up record', () => {
+    const labWeek = () => {
+      const world = spendAfternoon(NOW);
+      const record = spendRecord(world, spendWindow('7d', NOW));
+      const sessions = record.sessions.map((each) => ({ ...each, colour: 'rgb(1, 2, 3)' }));
+      return spendSet(recordedRows(spendRows(world, NOW)), NOW, { ...record, span: '7d', sessions });
+    };
+
+    it('is of the same afternoon its rows hold: over the week each line ends at its row’s total', () => {
+      const drawn = labWeek().lines.filter((line) => line.recorded);
+      expect(drawn).toHaveLength(8);
+      for (const line of drawn) expect(spentAt(line, WEEK, NOW)).toBeCloseTo(line.total, 6);
+    });
+
+    it('has a real week’s shape: half its sessions stop for a night or longer and go on, one of them into a row', () => {
+      const { lines, others } = labWeek();
+      const stopped = ({ points }: SpendCurve): number =>
+        Math.max(...points.slice(1).map(({ t, v }, n) => (v === points[n]!.v ? t - points[n]!.t : 0)));
+      expect(others.length).toBeGreaterThan(20);
+      expect(others.filter((other) => stopped(other) >= 6 * HOUR).length).toBeGreaterThanOrEqual(others.length / 2);
+      const resumed = lines.find((line) => line.id === 'vibe-field')!;
+      expect(stopped(resumed)).toBeGreaterThan(DAY);
+      expect(resumed.bornMs).toBeLessThan(resumed.agent.createdAt - DAY);
+      // The dearest has closed.
+      const dearest = Math.max(...others.map((other) => other.total));
+      expect(dearest).toBeGreaterThan(Math.max(...lines.map((line) => line.total)));
+    });
   });
 
   it('is not an empty stage while it draws sessions no row holds', async () => {

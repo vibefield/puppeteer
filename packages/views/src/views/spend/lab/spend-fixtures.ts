@@ -48,6 +48,9 @@ const HORIZON_MS = HOUR;
 
 type State = 'working' | 'idle' | 'blocked' | 'unseen';
 
+/** A stretch of a session's work: how many hours before the opening it began, how many it ran, and what it spent. */
+type Stretch = readonly [began: number, ran: number, usd: number];
+
 interface AgentDef {
   id: string;
   project: string;
@@ -62,6 +65,8 @@ interface AgentDef {
   now: { state: State; ago: number; blocker?: { kind: 'permission' | 'question' | 'failure'; detail: string } };
   /** What its meter read eleven minutes before the opening, USD; 0 for one born since. */
   spent: number;
+  /** What of that a pane that has closed had spent, before this one resumed its conversation. */
+  earlier?: readonly Stretch[];
   /** Estimated USD a minute while it works, and seconds between priced responses. */
   rate: number;
   gap: number;
@@ -83,6 +88,10 @@ const AGENTS: readonly AgentDef[] = [
     born: 5 * HOUR + 10 * MIN,
     now: { state: 'working', ago: 12 * MIN + 41 * SEC },
     spent: 48.2,
+    earlier: [
+      [74, 12, 19.6],
+      [49.5, 5, 9.2],
+    ],
     rate: 0.3,
     gap: 24,
     cover: 'complete',
@@ -264,33 +273,43 @@ const CROWD: readonly [string, string, string, number, number, 'working' | 'idle
 ];
 
 /**
- * The week's sessions no row holds: what each was about, its project, its agent's mark, how many hours before the
- * opening it began and how many it ran, and what it spent. The last one still runs, in a terminal of its own.
+ * The week's sessions no row holds: what each was about, its project, its agent's mark, and its stretches of work.
+ * Shaped as a person's own week is: a few cost most of it, about half stop for a night or longer and then go on, and
+ * some run for days. The first was running when the week began; the last still runs, in a terminal of its own.
  */
-const CLOSED: readonly (readonly [string, string, number, number, number, number])[] = [
-  ['Split the invoice writer', 'billing-api', 1, 165, 3.4, 18.2],
-  ['Index the older transcripts', 'rosetta', 0, 161, 2.1, 9.7],
-  ['Read the frame budget again', 'ice', 0, 158, 1.2, 3.1],
-  ['A card for every open file', 'vibe-field', 0, 143, 5.5, 41.3],
-  ['Retry the sidecar on wake', 'truffle', 1, 139, 2.6, 6.4],
-  ['Why the atlas tears at 2x', 'ghosttea', 0, 136, 3.8, 14.9],
-  ['Fold the settings into one page', 'vibe-field', 0, 118, 4.1, 27.5],
-  ['Tidy the shell history', 'dotfiles', 0, 115, 0.4, 0.6],
-  ['Chord names from the melody', 'voyager', 1, 113, 2.2, 5.2],
-  ['Grants that outlive a restart', 'rosetta', 0, 95, 4.6, 22.8],
-  ['Tilemap import, second try', 'jabali', 0, 92, 1.7, 2.4],
-  ['Undo for a dragged frame', 'ice', 1, 90, 3.3, 11.6],
-  ['The phone reads one count', 'vibe-field', 0, 71, 6.2, 35.8],
-  ['Price a turn by its model', 'puppeteer', 0, 69, 2.9, 12.1],
-  ['Reader for the May ledgers', 'billing-api', 1, 66, 1.9, 4.8],
-  ['Follow a pane across a fork', 'puppeteer', 0, 47, 3.7, 16.3],
-  ['Notes for the shader talk', 'study', 1, 44, 0.8, 1.3],
-  ['A quieter empty stage', 'vibe-field', 0, 42, 2.4, 8.9],
-  ['Search that starts at a word', 'rosetta', 1, 23, 3.1, 13.7],
-  ['Names for the new windows', 'puppeteer', 0, 20, 1.4, 5.6],
-  ['Release notes for the week', 'changelog', 0, 9, 0.7, 1.9],
-  ['A theme page for the docs', 'ghosttea', 0, 0.8, 0.5, 2.2],
-  ['Check the nightly build', 'truffle', 1, 0.4, 2, 3.4],
+const CLOSED: readonly (readonly [string, string, number, ...Stretch[]])[] = [
+  ['Split the invoice writer', 'billing-api', 1, [173, 12, 21.4], [143, 5, 6.3]],
+  [
+    'Index the older transcripts',
+    'rosetta',
+    0,
+    [165, 11, 5.2],
+    [141, 12, 4.6],
+    [116, 9, 2.4],
+    [94, 12, 3.9],
+    [33, 3, 1.2],
+  ],
+  ['Read the frame budget again', 'ice', 0, [158, 1.2, 3.1]],
+  ['Grants that outlive a restart', 'rosetta', 0, [152, 13, 24.7], [128.5, 8, 9.1]],
+  ['Fold the settings into one page', 'vibe-field', 0, [145, 6, 15.8], [127, 14, 32.6], [104, 4, 5.1]],
+  ['Retry the sidecar on wake', 'truffle', 1, [139, 2.6, 6.4]],
+  ['Why the atlas tears at 2x', 'ghosttea', 0, [128, 5, 10.9], [80, 3.5, 4]],
+  ['Tidy the shell history', 'dotfiles', 0, [115, 0.4, 0.6]],
+  ['Chord names from the melody', 'voyager', 1, [114, 7, 5.2]],
+  ['Undo for a dragged frame', 'ice', 1, [104, 14, 7.7], [80, 5, 3.9]],
+  ['A card for every open file', 'vibe-field', 0, [103, 13, 46.5], [79, 14, 61.8], [56.5, 7, 29.9]],
+  ['Tilemap import, second try', 'jabali', 0, [92, 1.7, 2.4]],
+  ['Follow a pane across a fork', 'puppeteer', 0, [81, 13, 9.2], [56, 2, 2.9], [32, 6, 4.2]],
+  ['Price a turn by its model', 'puppeteer', 0, [78, 8, 12.1]],
+  ['Reader for the May ledgers', 'billing-api', 1, [66, 1.9, 4.8]],
+  ['The phone reads one count', 'vibe-field', 0, [57, 14, 38.3], [33, 11, 22.6], [8.6, 0.6, 1.2]],
+  ['A quieter empty stage', 'vibe-field', 0, [54, 12, 6.1], [32.5, 1.5, 2.8]],
+  ['Notes for the shader talk', 'study', 1, [44, 0.8, 1.3]],
+  ['Search that starts at a word', 'rosetta', 1, [31, 13, 11.2], [8.8, 1.4, 2.5]],
+  ['Names for the new windows', 'puppeteer', 0, [30, 11, 4.4], [8.5, 0.7, 1.2]],
+  ['Release notes for the week', 'changelog', 0, [9, 0.7, 1.9]],
+  ['A theme page for the docs', 'ghosttea', 0, [0.8, 0.5, 2.2]],
+  ['Check the nightly build', 'truffle', 1, [0.4, 2, 3.4]],
 ];
 
 /** A small seeded generator (FNV-1a into mulberry32). */
@@ -545,16 +564,19 @@ export function recordedRows(rows: readonly AgentView[]): AgentView[] {
   });
 }
 
-/** `usd` spent between two moments, in priced responses of uneven size and pace. */
-function spread(seed: string, from: number, to: number, usd: number): Responses {
+/** A stretch's spend in priced responses of uneven size and pace, and no two of its hours alike. */
+function spread(seed: string, originMs: number, [began, ran, usd]: Stretch): Responses {
   const random = seeded(`${seed}:past`);
-  const count = Math.max(4, Math.round(((to - from) / HOUR) * 30));
+  const from = originMs - began * HOUR;
+  const count = Math.max(4, Math.round(ran * 30));
+  const hours = Array.from({ length: Math.ceil(ran) }, () => lognormal(random, 1));
   const gaps = Array.from({ length: count }, () => lognormal(random, 1.4));
-  const sizes = Array.from({ length: count }, () => lognormal(random));
   const whole = gaps.reduce((sum, gap) => sum + gap, 0);
-  const all = sizes.reduce((sum, size) => sum + size, 0);
   let t = from;
-  return { at: gaps.map((gap) => (t += (gap / whole) * (to - from))), usd: sizes.map((size) => (size / all) * usd) };
+  const at = gaps.map((gap) => (t += (gap / whole) * ran * HOUR));
+  const sizes = at.map((then) => lognormal(random) * (hours[Math.floor((then - from) / HOUR)] ?? 1));
+  const all = sizes.reduce((sum, size) => sum + size, 0);
+  return { at, usd: sizes.map((size) => (size / all) * usd) };
 }
 
 /**
@@ -579,14 +601,17 @@ export function spendRecord({ originMs, entries }: SpendAfternoon, window: Monit
       steps: [...steps].sort(([a], [b]) => a - b).map(([at, usd]) => ({ at, usd })),
     });
   };
+  const past = (seed: string, stretches: readonly Stretch[]): Responses[] =>
+    stretches.map((stretch, index) => spread(`${seed}:${index}`, originMs, stretch));
   for (const { def, row, responses } of entries) {
     if (def.cover === 'none' || def.peer) continue;
-    const before = def.spent > 0 ? [spread(def.id, originMs - def.born, originMs - LEAD_MS, def.spent)] : [];
+    const earlier = def.earlier ?? [];
+    const own = def.spent - earlier.reduce((sum, [, , usd]) => sum + usd, 0);
+    const stretches: Stretch[] = own > 0 ? [...earlier, [def.born / HOUR, (def.born - LEAD_MS) / HOUR, own]] : [];
     const session = { key: `record:${def.id}`, id: def.id, provider: row.provider!.label, project: row.project };
-    add({ ...session, coverage: def.cover }, ...before, responses);
+    add({ ...session, coverage: def.cover }, ...past(def.id, stretches), responses);
   }
-  for (const [title, project, mark, hours, ran, usd] of CLOSED) {
-    const from = originMs - hours * HOUR;
+  for (const [title, project, mark, ...stretches] of CLOSED) {
     add(
       {
         key: `record:${title}`,
@@ -595,7 +620,7 @@ export function spendRecord({ originMs, entries }: SpendAfternoon, window: Monit
         project: { name: project, seq: PROJECT_SEQ[project] ?? 9 },
         coverage: 'complete',
       },
-      spread(title, from, from + ran * HOUR, usd),
+      ...past(title, stretches),
     );
   }
   return { ...window, sessions };

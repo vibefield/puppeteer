@@ -362,6 +362,37 @@ describe('the spend lines over a window the host lends', () => {
     }
   });
 
+  it('draws a session closed and resumed in another pane as one line: flat over the pause, on from where it stood', () => {
+    // Four days ago it spent $3 over two hours and its pane was closed. A new pane took it up three hours ago.
+    const born = NOW - 3 * HOUR;
+    const answer = lent(
+      [
+        session('claude:a', {
+          id: 'again',
+          steps: [
+            { at: NOW - 96 * HOUR, usd: 2 },
+            { at: NOW - 95 * HOUR, usd: 1 },
+            { at: NOW - 2 * HOUR, usd: 4 },
+          ],
+        }),
+      ],
+      { span: '7d', since: spendSince('7d', NOW), stepMs: HOUR },
+    );
+    const { lines, others } = spendSet([recorded('again', { born, usd: 7, quiet: true })], NOW, answer);
+    // Its new row holds all of it: nothing is left for a line that ends in a cap.
+    expect(others).toEqual([]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.bornMs).toBe(NOW - 96 * HOUR);
+    expect(spentPoints(lines[0]!, answer.since, NOW)).toEqual([
+      { t: NOW - 96 * HOUR, v: 0 },
+      { t: NOW - 95 * HOUR, v: 2 },
+      { t: NOW - 94 * HOUR, v: 3 },
+      { t: NOW - 2 * HOUR, v: 3 },
+      { t: NOW - HOUR, v: 7 },
+      { t: NOW, v: 7 },
+    ]);
+  });
+
   it('draws the sessions no row holds, each from $0 at its first step to the end of its last', () => {
     const answer = lent([
       session('claude:gone', {
