@@ -1289,3 +1289,51 @@ All six headless census scenarios passed on Linux x64. Replay validated 233 fram
 The same-platform PTY tests used disposable profiles and a loopback provider. Cross-platform
 acquisition and protected verification remain pending. The invocation landing series and
 macOS authentication probe were not repeated.
+
+# C11 — Stopping a turn at 0.179.0, 2026-12-21
+
+What `turn/interrupt` ends and what it leaves, for the adapter's turn stop. Measured with the installed 0.179.0 program
+on macOS arm64: the real TUI in a PTY, a disposable profile, a scripted loopback provider, and an OS sandbox that allowed
+no other network and no write outside the run's folder. 0.179.0 is newer than this Surface's lock and its frames are not
+committed, so these are observations and not Surface evidence. "Source" is the tagged public source.
+
+## The request
+
+- `turn/interrupt {threadId, turnId}` is answered `{}` when the turn has ended, just before `turn/completed` with status
+  `interrupted`. It took 6 to 76 ms, and 246 ms once on a heavily loaded machine. A connection without `experimentalApi`
+  may send it.
+- Any other turn id is refused with -32600: `expected active turn id … but found …`, or `no active turn to interrupt`.
+  Nothing is stopped. The check came with 0.126.0; 0.120.0 to 0.125.0 interrupt whatever turn runs (source). An empty id
+  is a startup interrupt, which names no turn and stops whatever is starting.
+- A second request for the same turn, sent while the core still holds it, submits a second interrupt, and the core's
+  interrupt carries no turn id (source, 0.150.0 to 0.179.0). From 0.177.3 one that arrives while the turn is being
+  aborted waits for the same end instead.
+- The TUI's Esc sends the same request. It differs in two ways: it retries once with the running turn's id after a
+  mismatch, and it first pauses an active goal (`thread/goal/set`).
+
+## What ends with the turn
+
+| The turn was in | Afterwards |
+|---|---|
+| a model reply | gone; a draft in the composer stays, and a queued message goes back into it unsent |
+| a command, waited for or in the background | **the command runs on**; `item/completed` comes when it ends by itself |
+| a person's own `!` command | killed; `item/completed` says `failed` |
+| a `/review` | the review ends, `Reviewer failed to output a response.` |
+| an approval | the item ends `declined`, nothing was run, `serverRequest/resolved` follows |
+| a compaction, manual or automatic | cancelled; **no** `item/completed` for the `contextCompaction` item |
+| an MCP call | the server gets `notifications/cancelled`; **no** `item/completed`, then or later |
+| a wait for a sub-agent | the sub-agent **works on** to its own end, and its end does not wake the parent |
+| a goal | the turn ends; the goal stays active, and its work resumes after the next turn that finishes |
+
+A parent whose own turn has ended while a sub-agent works has no turn to interrupt. The request is refused.
+
+## What the thread says about a running turn
+
+- `thread/resume` answers `status.type: "active"` while a turn runs. The history then lists that turn last, as
+  `inProgress`, and lists every earlier turn that never ended as `inProgress` too. On a thread that is not active they
+  are all `interrupted` (source, 0.120.0 to 0.179.0; the running turn measured).
+- A thread made by `/new` can be resumed only once its first prompt runs, so no connection but the TUI's hears that
+  turn start. The history's running turn is the only word of it.
+- A `/review` starts under one turn id and ends under another: `turn/started` names the reviewer's turn, and its
+  `rootTurnId` is the review's own, which its items and its `turn/completed` carry. The interrupt takes the reviewer's.
+- A sub-agent's end is a `subAgentActivity` item of kind `completed` on the parent's thread (since at least 0.173.0).
