@@ -869,6 +869,68 @@ describe('prepareClaudeSession', () => {
   );
 });
 
+describe('the model-switch mod of a launch', () => {
+  const endpoint = 'http://127.0.0.1:4100/model-switch/v1';
+
+  it('is named before the launch’s settings, checked under the launch’s environment, and goes with its files', async () => {
+    const run = vi.fn(
+      async (_executable: string, _args: string[], _env: Readonly<Record<string, string>>) => undefined,
+    );
+    const p = await prepare({
+      executable: '/opt/claude',
+      env: { ANTHROPIC_BASE_URL: 'http://gateway' },
+      configDir: '/work/account',
+      otelLogsEndpoint: 'http://127.0.0.1:4100/v1/logs',
+      statusLineEndpoint: 'http://127.0.0.1:4100/statusline',
+      modelSwitch: { endpoint, run },
+      prompt: ['hello'],
+    });
+    const folder = p.modelSwitchMod!;
+    expect(dirname(folder)).toBe(dirname(p.settingsPath));
+    const at = p.args.indexOf('--plugin-dir');
+    expect(p.args.slice(at, at + 4)).toEqual(['--plugin-dir', folder, '--settings', p.settingsPath]);
+    // What Claude Code reads of a launch's environment decides its policy; the launch's own channels do not, and its
+    // bearer is handed to no process but the session's.
+    expect(run.mock.calls).toEqual([
+      [
+        '/opt/claude',
+        ['--plugin-dir', folder, 'plugin', 'validate', folder],
+        { ANTHROPIC_BASE_URL: 'http://gateway', CLAUDE_CONFIG_DIR: '/work/account' },
+      ],
+    ]);
+    expect(p.env).toMatchObject({ PUPPETEER_HOOK_TOKEN: BASE.token, OTEL_LOGS_EXPORTER: 'otlp' });
+    expect(existsSync(folder)).toBe(true);
+    await cleanupClaudeSession(p);
+    expect(existsSync(folder)).toBe(false);
+  });
+
+  it('is left out where this Claude Code would not start with it, and the launch goes ahead as without it', async () => {
+    const settingsDir = mkdtempSync(join(tmpdir(), 'prepare-switch-'));
+    const common = { sessionId: 'fixed-session-id', settingsDir };
+    const plain = await prepare(common);
+    const barred = await prepare({
+      ...common,
+      modelSwitch: { endpoint, run: () => Promise.reject(new Error('exit 1')) },
+    });
+    expect(barred).toEqual(plain);
+    expect(barred).not.toHaveProperty('modelSwitchMod');
+    expect(readdirSync(settingsDir).filter((name) => name.includes('model-switch'))).toEqual([]);
+    await cleanupClaudeSession(barred);
+    rmSync(settingsDir, { recursive: true, force: true });
+  });
+
+  it('stands beside a mod of the person’s own', async () => {
+    const p = await prepare({
+      modelSwitch: { endpoint, run: async () => undefined },
+      carriedArgs: ['--plugin-dir', '/work/my-mod'],
+    });
+    expect(p.args.flatMap((arg, at) => (arg === '--plugin-dir' ? [p.args[at + 1]] : []))).toEqual([
+      p.modelSwitchMod,
+      '/work/my-mod',
+    ]);
+  });
+});
+
 describe('Claude per-run briefing', () => {
   it('writes private launch files, expands env only in the child, and cleans everything it owns', async () => {
     const prepared = await prepareClaudeSession({

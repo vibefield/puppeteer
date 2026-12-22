@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeClaudeHookPayload } from '../test-support/claude-fixtures.js';
 import { createHookBridge, type HookBridge, type NativeHookEnvelope } from './hook-bridge.js';
 
@@ -255,5 +255,84 @@ describe('createHookBridge', () => {
     await b.dispose();
     bridge = null;
     expect(reasons).toEqual([]);
+  });
+});
+
+describe('the model-switch route', () => {
+  const poll = { session_id: OWNED_SESSION, nonce: 'a-nonce' };
+
+  it('holds a request until its responder answers, and hands it to no observer', async () => {
+    const { bridge: b, events } = await startBridge();
+    let answer!: (value: object) => void;
+    const polls: unknown[] = [];
+    b.serveModelSwitch!((body) => {
+      polls.push(body);
+      return new Promise((resolve) => (answer = resolve));
+    });
+    expect(b.modelSwitchEndpoint!()).toBe(b.endpoint().replace('/hooks', '/model-switch/v1'));
+    const response = post(b.modelSwitchEndpoint!(), b.token, JSON.stringify(poll));
+    await vi.waitFor(() => expect(polls).toEqual([poll]));
+    // Hooks are answered meanwhile, as ever.
+    const hook = JSON.stringify(fakeClaudeHookPayload('Stop', { session_id: OWNED_SESSION }));
+    expect((await post(b.endpoint(), b.token, hook)).status).toBe(200);
+    expect(await Promise.race([response, Promise.resolve('held')])).toBe('held');
+
+    answer({ ask: { model: 'opus' } });
+    expect((await response).status).toBe(200);
+    expect(await (await response).json()).toEqual({ ask: { model: 'opus' } });
+    expect(events.map(({ body }) => body.hook_event_name)).toEqual(['Stop']);
+  });
+
+  it('keeps the other routes’ doors: the bearer first, then the session', async () => {
+    const { bridge: b, errors } = await startBridge();
+    const responder = vi.fn(() => Promise.resolve({}));
+    b.serveModelSwitch!(responder);
+    const foreign = JSON.stringify({ ...poll, session_id: 'someone-elses-session' });
+    expect((await post(b.modelSwitchEndpoint!(), 'wrong-token', JSON.stringify(poll))).status).toBe(401);
+    expect((await post(b.modelSwitchEndpoint!(), b.token, foreign)).status).toBe(403);
+    expect((await post(b.modelSwitchEndpoint!(), b.token, '{nope')).status).toBe(400);
+    expect(errors.map(({ kind }) => kind)).toEqual(['auth', 'unknown-session', 'malformed']);
+    expect(responder).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 while nothing serves it, and 500 when what serves it fails', async () => {
+    const { bridge: b } = await startBridge();
+    expect((await post(b.modelSwitchEndpoint!(), b.token, JSON.stringify(poll))).status).toBe(404);
+    b.serveModelSwitch!(() => Promise.reject(new Error('gone')));
+    expect((await post(b.modelSwitchEndpoint!(), b.token, JSON.stringify(poll))).status).toBe(500);
+  });
+
+  it('tells its responder when Claude lets the connection go', async () => {
+    const { bridge: b } = await startBridge();
+    let connection: AbortSignal | undefined;
+    b.serveModelSwitch!((_body, closed) => {
+      connection = closed;
+      return new Promise(() => undefined);
+    });
+    const claude = new AbortController();
+    const response = fetch(b.modelSwitchEndpoint!(), {
+      method: 'POST',
+      headers: { authorization: `Bearer ${b.token}` },
+      body: JSON.stringify(poll),
+      signal: claude.signal,
+    }).catch(() => 'aborted');
+    await vi.waitFor(() => expect(connection?.aborted).toBe(false));
+    claude.abort();
+    await vi.waitFor(() => expect(connection?.aborted).toBe(true));
+    await expect(response).resolves.toBe('aborted');
+  });
+
+  it('leaves a releasing close nothing to wait out once the request is answered', async () => {
+    const { bridge: b } = await startBridge();
+    let answer!: (value: object) => void;
+    b.serveModelSwitch!(() => new Promise((resolve) => (answer = resolve)));
+    const response = post(b.modelSwitchEndpoint!(), b.token, JSON.stringify(poll));
+    await vi.waitFor(() => expect(answer).toBeDefined());
+    const started = performance.now();
+    answer({});
+    await b.dispose({ drain: true });
+    bridge = null;
+    expect(performance.now() - started).toBeLessThan(250);
+    expect(await (await response).json()).toEqual({});
   });
 });

@@ -1,135 +1,283 @@
-import { describe, expect, it } from 'vitest';
-import type { TerminalAutomationOperation, TerminalAutomationResult } from '@vibefield/puppeteer-core';
-import { CLAUDE_COMMAND_SETTLE_MS, createClaudeModelSwitch } from './model-switch.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AgentModelSwitchReceipt, AgentModelSwitchRequest } from '@vibefield/puppeteer-core';
+import type { ModelSwitchAnswer, ModelSwitchOutcome } from '../launch/model-switch-mod.js';
+import {
+  CLAUDE_MODEL_SWITCH_ANSWER_MS,
+  CLAUDE_MODEL_SWITCH_HOLD_MS,
+  CLAUDE_MODEL_SWITCH_LAPSE_MS,
+  CLAUDE_MODEL_SWITCH_SHOWN_MS,
+  createClaudeModelSwitch,
+} from './model-switch.js';
 
-function terminal(results: TerminalAutomationResult[] = []) {
-  const log: (TerminalAutomationOperation | { slept: number })[] = [];
+const model = (modelId: string): AgentModelSwitchRequest => ({ kind: 'model', modelId });
+const effort = (value: string): AgentModelSwitchRequest => ({ kind: 'control', controlId: 'effort', value });
+
+/** One switch, with the test as the mod that asks it. */
+function claude() {
   let blocked: string | undefined;
-  let disposed = false;
-  const service = createClaudeModelSwitch({
-    automate: async (operation) => {
-      log.push(operation);
-      return results.shift() ?? { accepted: true };
-    },
-    isDisposed: () => disposed,
+  let nonces = 0;
+  const offered: boolean[] = [];
+  const modelSwitch = createClaudeModelSwitch({
     blocked: () => blocked,
-    sleep: async (ms) => {
-      log.push({ slept: ms });
-    },
+    onOfferChange: () => offered.push(modelSwitch.service() !== undefined),
   });
   return {
-    log,
-    service,
+    modelSwitch,
+    /** Whether the switch was offered, each time it was said to have changed. */
+    offered,
     block: (reason: string | undefined) => (blocked = reason),
-    dispose: () => (disposed = true),
+    submit: (request: AgentModelSwitchRequest): Promise<AgentModelSwitchReceipt> =>
+      modelSwitch.service()!.submit(request),
+    /** One request of the mod's, saying how the last change went when there was one. */
+    poll: (outcome?: ModelSwitchOutcome) => {
+      nonces += 1;
+      const nonce = `nonce-${nonces}`;
+      const connection = new AbortController();
+      const answer = modelSwitch.answer(
+        { session_id: 'session', nonce, ...(outcome === undefined ? {} : { outcome }) },
+        connection.signal,
+      );
+      let answered: ModelSwitchAnswer | undefined;
+      void answer.then((value) => (answered = value));
+      return { nonce, answer, close: () => connection.abort(), answered: () => answered };
+    },
   };
 }
 
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
 describe('createClaudeModelSwitch', () => {
-  it('offers the model and the effort, and says Claude keeps a switch as its default', () => {
-    expect(terminal().service.offer).toEqual({ model: true, controls: ['effort'], persistence: 'default' });
+  it('is offered once the mod is heard, and says Claude keeps a switch as its default', () => {
+    const { modelSwitch, offered, poll } = claude();
+    expect(modelSwitch.service()).toBeUndefined();
+    poll();
+    expect(modelSwitch.service()?.offer).toEqual({ model: true, controls: ['effort'], persistence: 'default' });
+    expect(offered).toEqual([true]);
   });
 
-  it("types Claude's own model command, waits for the picker, then presses Enter once", async () => {
-    const claude = terminal();
-    await expect(claude.service.submit({ kind: 'model', modelId: 'sonnet[1m]' })).resolves.toEqual({ status: 'sent' });
-    expect(claude.log).toEqual([
-      { kind: 'text', text: '/model sonnet[1m]' },
-      { slept: CLAUDE_COMMAND_SETTLE_MS },
-      { kind: 'text', text: '\r' },
-    ]);
+  it('answers the open request with the change, and `sent` only once Claude took it', async () => {
+    const { submit, poll } = claude();
+    const open = poll();
+    const receipt = submit(model('sonnet[1m]'));
+    const settled = vi.fn();
+    void receipt.then(settled);
+    await expect(open.answer).resolves.toEqual({ ask: { model: 'sonnet[1m]' } });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(settled).not.toHaveBeenCalled();
+    poll({ nonce: open.nonce, took: true });
+    await expect(receipt).resolves.toEqual({ status: 'sent' });
   });
 
-  it("types Claude's own effort command for the effort control", async () => {
-    const claude = terminal();
-    await expect(claude.service.submit({ kind: 'control', controlId: 'effort', value: 'xhigh' })).resolves.toEqual({
-      status: 'sent',
+  it('gives a change to the next request when none is open', async () => {
+    const { submit, poll } = claude();
+    const first = poll();
+    first.close();
+    const receipt = submit(model('opus'));
+    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_ANSWER_MS - 100);
+    const second = poll();
+    await expect(second.answer).resolves.toEqual({ ask: { model: 'opus' } });
+    poll({ nonce: second.nonce, took: true });
+    await expect(receipt).resolves.toEqual({ status: 'sent' });
+    expect(first.answered()).toEqual({});
+  });
+
+  it('says an effort is sent once the status line shows it, before or after Claude answered the command', async () => {
+    const { modelSwitch, submit, poll } = claude();
+    modelSwitch.effortShown('high');
+    const first = poll();
+    const after = submit(effort('low'));
+    await expect(first.answer).resolves.toEqual({ ask: { effort: 'low' } });
+    const second = poll({ nonce: first.nonce, took: true });
+    const settled = vi.fn();
+    void after.then(settled);
+    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_SHOWN_MS - 1);
+    expect(settled).not.toHaveBeenCalled();
+    modelSwitch.effortShown('low');
+    await expect(after).resolves.toEqual({ status: 'sent' });
+
+    const before = submit(effort('max'));
+    await second.answer;
+    modelSwitch.effortShown('max');
+    poll({ nonce: second.nonce, took: true });
+    await expect(before).resolves.toEqual({ status: 'sent' });
+  });
+
+  it('says so when Claude ran the effort command and shows another level, or none', async () => {
+    const { modelSwitch, submit, poll } = claude();
+    let open = poll();
+    for (const [shown, reason] of [
+      [undefined, 'Claude Code shows no effort level'],
+      ['high', 'Claude Code still shows effort high'],
+      [null, 'Claude Code shows no effort level'],
+    ] as const) {
+      if (shown !== undefined) modelSwitch.effortShown(shown);
+      const receipt = submit(effort('low'));
+      await open.answer;
+      open = poll({ nonce: open.nonce, took: true });
+      await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_SHOWN_MS);
+      await expect(receipt).resolves.toEqual({ status: 'rejected', reason });
+    }
+  });
+
+  it("carries Claude Code's refusal as one clause", async () => {
+    const { submit, poll } = claude();
+    let open = poll();
+    for (const [reason, said] of [
+      ['takes one of: default,\n  sonnet.', 'takes one of: default, sonnet'],
+      ['HooksError: puppeteer-model-switch: $.command.run: no command named /effort', 'no command named /effort'],
+      ['working', 'working'],
+      ['x'.repeat(400), 'x'.repeat(300)],
+      ['  ', 'Claude Code gave no reason'],
+      [undefined, 'Claude Code gave no reason'],
+    ] as const) {
+      const receipt = submit(model('opus'));
+      await open.answer;
+      open = poll({ nonce: open.nonce, took: false, reason });
+      await expect(receipt).resolves.toEqual({ status: 'rejected', reason: said });
+    }
+  });
+
+  it('takes a change back when no request came for it', async () => {
+    const { submit, poll } = claude();
+    poll().close();
+    const receipt = submit(model('opus'));
+    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_ANSWER_MS);
+    await expect(receipt).resolves.toEqual({
+      status: 'rejected',
+      reason: 'Claude Code is not listening for a change now',
     });
-    expect(claude.log[0]).toEqual({ kind: 'text', text: '/effort xhigh' });
+    const late = poll();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(late.answered()).toBeUndefined();
   });
 
-  it('types nothing for a word that is not a model, a level, or a control it knows', async () => {
+  it('says a change that was handed over and not answered may still be made, and takes its late answer for no other', async () => {
+    const { submit, poll } = claude();
+    const open = poll();
+    const receipt = submit(model('opus'));
+    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_ANSWER_MS);
+    await expect(receipt).resolves.toEqual({
+      status: 'rejected',
+      reason: 'Claude Code did not answer in time, and may still make the change',
+    });
+    const second = submit(model('haiku'));
+    const settled = vi.fn();
+    void second.then(settled);
+    const late = poll({ nonce: open.nonce, took: true });
+    await expect(late.answer).resolves.toEqual({ ask: { model: 'haiku' } });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(settled).not.toHaveBeenCalled();
+    poll({ nonce: late.nonce, took: true });
+    await expect(second).resolves.toEqual({ status: 'sent' });
+  });
+
+  it('asks for one change at a time', async () => {
+    const { submit, poll } = claude();
+    const open = poll();
+    const first = submit(model('opus'));
+    await expect(submit(effort('low'))).resolves.toEqual({
+      status: 'rejected',
+      reason: 'another model switch is active',
+    });
+    poll({ nonce: open.nonce, took: true });
+    await expect(first).resolves.toEqual({ status: 'sent' });
+  });
+
+  it('asks for the model whatever stands in the session, and for the effort only with nothing in its way', async () => {
+    const { modelSwitch, submit, poll, block } = claude();
+    const open = poll();
+    expect(modelSwitch.service()!.takesWhileBusy!(model('opus'))).toBe(true);
+    expect(modelSwitch.service()!.takesWhileBusy!(effort('low'))).toBe(false);
+    block('native permission dialog pending');
+    await expect(submit(effort('low'))).resolves.toEqual({
+      status: 'rejected',
+      reason: 'native permission dialog pending',
+    });
+    expect(open.answered()).toBeUndefined();
+    const receipt = submit(model('opus'));
+    await expect(open.answer).resolves.toEqual({ ask: { model: 'opus' } });
+    poll({ nonce: open.nonce, took: true });
+    await expect(receipt).resolves.toEqual({ status: 'sent' });
+  });
+
+  it('asks nothing for a word that is not a model, a level, or a control it knows', async () => {
+    const { submit, poll } = claude();
+    const open = poll();
     const refused = {
       status: 'rejected',
       reason: 'not a model or an effort level Claude can be asked for',
       retryable: false,
     };
-    const claude = terminal();
     for (const modelId of ['', 'opus\r/exit', 'opus now', '-opus', 'opus;ls'])
-      await expect(claude.service.submit({ kind: 'model', modelId })).resolves.toEqual(refused);
-    for (const value of ['', 'High', 'status', 'ultracode', 'high\r', 'max on'])
-      await expect(claude.service.submit({ kind: 'control', controlId: 'effort', value })).resolves.toEqual(refused);
-    await expect(claude.service.submit({ kind: 'control', controlId: 'thinking', value: 'on' })).resolves.toEqual(
-      refused,
-    );
-    expect(claude.log).toEqual([]);
+      await expect(submit(model(modelId))).resolves.toEqual(refused);
+    for (const value of ['', 'High', 'status', 'ultracode', 'auto', 'unset', 'high\r', 'max on'])
+      await expect(submit(effort(value))).resolves.toEqual(refused);
+    await expect(submit({ kind: 'control', controlId: 'thinking', value: 'on' })).resolves.toEqual(refused);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(open.answered()).toBeUndefined();
   });
 
-  it('types nothing while a prompt is in flight or a native dialog is up, and says which', async () => {
-    const claude = terminal();
-    claude.block('native permission dialog pending');
-    await expect(claude.service.submit({ kind: 'model', modelId: 'opus' })).resolves.toEqual({
-      status: 'rejected',
-      reason: 'native permission dialog pending',
-    });
-    expect(claude.log).toEqual([]);
-    claude.block(undefined);
-    await expect(claude.service.submit({ kind: 'model', modelId: 'opus' })).resolves.toEqual({ status: 'sent' });
+  it('holds a request, ends it empty, and stops offering once the mod has not come back', async () => {
+    const { modelSwitch, offered, poll } = claude();
+    const open = poll();
+    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_HOLD_MS - 1);
+    expect(open.answered()).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(open.answered()).toEqual({});
+    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_LAPSE_MS - 1);
+    poll().close();
+    await vi.advanceTimersByTimeAsync(CLAUDE_MODEL_SWITCH_LAPSE_MS - 1);
+    expect(offered).toEqual([true]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(modelSwitch.service()).toBeUndefined();
+    poll();
+    expect(offered).toEqual([true, false, true]);
   });
 
-  it("carries the host's refusal of the command, and presses no Enter after it", async () => {
-    const claude = terminal([{ accepted: false, reason: 'human-input-conflict' }]);
-    await expect(claude.service.submit({ kind: 'model', modelId: 'opus' })).resolves.toEqual({
-      status: 'rejected',
-      reason: 'human-input-conflict',
-    });
-    expect(claude.log).toEqual([{ kind: 'text', text: '/model opus' }]);
+  it('answers the newest request: Claude Code loads a changed mod again and may leave the older one asking', async () => {
+    const { submit, poll } = claude();
+    const older = poll();
+    const newer = poll();
+    await expect(older.answer).resolves.toEqual({});
+    // The older one's connection ending says nothing of the newer.
+    older.close();
+    void submit(model('opus'));
+    await expect(newer.answer).resolves.toEqual({ ask: { model: 'opus' } });
   });
 
-  it('says a typed command whose Enter was refused cannot be retried', async () => {
-    const claude = terminal([{ accepted: true }, { accepted: false, reason: 'human-input-conflict' }]);
-    await expect(claude.service.submit({ kind: 'model', modelId: 'opus' })).resolves.toEqual({
-      status: 'rejected',
-      reason: 'the command was typed and its Enter was refused: human-input-conflict',
-      retryable: false,
-    });
+  it('answers what is not a request of the mod with nothing, and offers nothing for it', async () => {
+    const { modelSwitch, offered } = claude();
+    const { signal } = new AbortController();
+    for (const nonce of [undefined, 7, '', 'two\nlines', 'x'.repeat(129)])
+      await expect(modelSwitch.answer({ session_id: 'session', nonce }, signal)).resolves.toEqual({});
+    await expect(modelSwitch.answer({ nonce: 'gone' }, AbortSignal.abort())).resolves.toEqual({});
+    expect(offered).toEqual([]);
   });
 
-  it('refuses a second switch while the first is between its command and its Enter', async () => {
-    let release!: () => void;
-    const operations: TerminalAutomationOperation[] = [];
-    const service = createClaudeModelSwitch({
-      automate: async (operation) => {
-        operations.push(operation);
-        return { accepted: true };
-      },
-      isDisposed: () => false,
-      blocked: () => undefined,
-      sleep: () => new Promise<void>((resolve) => (release = resolve)),
-    });
-    const first = service.submit({ kind: 'model', modelId: 'opus' });
-    await Promise.resolve();
-    await Promise.resolve();
-    await expect(service.submit({ kind: 'control', controlId: 'effort', value: 'low' })).resolves.toEqual({
-      status: 'rejected',
-      reason: 'another model switch is active',
-    });
-    release();
-    await expect(first).resolves.toEqual({ status: 'sent' });
-    expect(operations).toEqual([
-      { kind: 'text', text: '/model opus' },
-      { kind: 'text', text: '\r' },
-    ]);
-  });
+  it('ends whatever is open when the binding goes, offers nothing more, and leaves no timer', async () => {
+    const { modelSwitch, offered, poll } = claude();
+    const held = poll();
+    const unasked = modelSwitch.service()!;
+    modelSwitch.dispose();
+    await expect(held.answer).resolves.toEqual({});
+    expect(modelSwitch.service()).toBeUndefined();
+    const gone = { status: 'rejected', reason: 'the agent binding is disposed', retryable: false };
+    await expect(unasked.submit(model('opus'))).resolves.toEqual(gone);
+    await expect(poll().answer).resolves.toEqual({});
+    expect(offered).toEqual([true]);
+    expect(vi.getTimerCount()).toBe(0);
 
-  it('types nothing once the binding is disposed', async () => {
-    const claude = terminal();
-    claude.dispose();
-    await expect(claude.service.submit({ kind: 'model', modelId: 'opus' })).resolves.toEqual({
-      status: 'rejected',
-      reason: 'the agent binding is disposed',
-      retryable: false,
-    });
-    expect(claude.log).toEqual([]);
+    for (const request of [model('opus'), effort('low')]) {
+      const other = claude();
+      const open = other.poll();
+      const waiting = other.submit(request);
+      await open.answer;
+      if (request.kind === 'control') other.poll({ nonce: open.nonce, took: true });
+      await vi.advanceTimersByTimeAsync(0);
+      other.modelSwitch.dispose();
+      await expect(waiting).resolves.toEqual(gone);
+      expect(vi.getTimerCount()).toBe(0);
+    }
   });
 });

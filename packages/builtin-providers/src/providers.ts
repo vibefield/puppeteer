@@ -325,7 +325,8 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
       : createClaudeLaunchPreflight((file, args) => defaultClaudeExec(file, args, { env: serviceEnvironment }), {
           identify: (executable) => identifyClaudeExecutable(executable, serviceEnvironment),
         });
-  const preflightOption = claudePreflight === undefined ? {} : { preflight: claudePreflight };
+  // Under a named environment, that preflight, and whatever else Claude Code is run for beside a launch.
+  const claudeBesideLaunch = claudePreflight === undefined ? {} : { preflight: claudePreflight, serviceEnvironment };
   const resolved = {
     claude: executables.claude ?? process.env.PUPPETEER_CLAUDE_BIN,
     codex: executables.codex ?? process.env.PUPPETEER_CODEX_BIN,
@@ -538,7 +539,7 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
         const { executable, providerVersion } = await claudeLaunchFor(resume, title, launch, briefing);
         return createClaudeSession({
           ...pickAgentBriefing(briefing),
-          ...preflightOption,
+          ...claudeBesideLaunch,
           cwd,
           resume,
           title,
@@ -643,7 +644,7 @@ export function createBuiltinProviders(options: BuiltinProviderOptions = {}): Ag
         );
         const prepared = await prepareClaudeTuiSession({
           ...settled.briefing,
-          ...preflightOption,
+          ...claudeBesideLaunch,
           ...(briefingRefusal === undefined ? {} : { briefingRefusal }),
           cwd,
           resume,

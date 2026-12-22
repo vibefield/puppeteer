@@ -37,6 +37,7 @@ import { CLAUDE_FORWARDER_SOURCE } from '../generated/forwarder-source.js';
 import { CLAUDE_BRIEFING_CAPABILITIES, prepareClaudeBriefing } from './briefing.js';
 import { claudeConfigDirectory, claudeConfigRoot } from './config-root.js';
 import { CLAUDE_STATUS_LINE_FORWARDER_WORD, CLAUDE_STATUS_LINE_SUBAGENT } from './forwarder.js';
+import { stageClaudeModelSwitchMod } from './model-switch-staging.js';
 import { generateHookSettings } from './settings.js';
 import { readClaudeHookSwitches, type ClaudeHookSwitches } from './hook-switches.js';
 import {
@@ -141,6 +142,17 @@ export interface PrepareClaudeSessionOptions extends AgentRunBriefing {
    * keeps an attach record, which is how an attach finds the spool. Absent = `claude.hook.v1`, and no spool.
    */
   hookSpool?: boolean | undefined;
+  /**
+   * Load the model-switch mod (`model-switch-mod.ts`), which asks this host at `endpoint`. It is left out, and the
+   * launch goes ahead, where this Claude Code would not start with it: `run` runs the launch's own Claude Code under
+   * the environment it is handed, over the host's own.
+   */
+  modelSwitch?:
+    | {
+        endpoint: string;
+        run(executable: string, args: string[], env: Readonly<Record<string, string>>): Promise<unknown>;
+      }
+    | undefined;
 }
 
 /** DESIGN §11 PreparedNativeSession, narrowed to what this adapter fills. */
@@ -155,6 +167,8 @@ export interface PreparedClaudeSession {
   forwarderPath?: string | undefined;
   /** Where the command hooks keep a start no bridge took ({@link PrepareClaudeSessionOptions.hookSpool}). */
   hookSpool?: string | undefined;
+  /** The folder of the model-switch mod the launch names; absent when it goes ahead without one. */
+  modelSwitchMod?: string | undefined;
   filesToCleanup: string[];
   /** What of the briefing went unapplied under `briefingRefusal: 'withhold'`. */
   briefingWithheld?: readonly AgentBriefingWithheld[] | undefined;
@@ -453,6 +467,23 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
     if (forwarderPath !== undefined) await writeFile(forwarderPath, CLAUDE_FORWARDER_SOURCE, 'utf8');
     await writeFile(settingsPath, JSON.stringify(settings, null, 2), 'utf8');
     const preparedBriefing = await prepareClaudeBriefing(briefing, dir, briefingFiles);
+    // What Claude Code itself reads of the environment, before this launch's own channels are added to it.
+    const env = {
+      ...(options.env ?? {}),
+      ...preparedBriefing.env,
+      ...(claudeConfigDir ? { CLAUDE_CONFIG_DIR: claudeConfigDir } : {}),
+    };
+    const modelSwitch = options.modelSwitch;
+    const modelSwitchFolder = join(dir, `${sessionId}.model-switch`);
+    const modelSwitchMod =
+      modelSwitch !== undefined &&
+      (await stageClaudeModelSwitchMod({
+        directory: modelSwitchFolder,
+        endpoint: modelSwitch.endpoint,
+        run: (args) => modelSwitch.run(executable, args, env),
+      }))
+        ? modelSwitchFolder
+        : undefined;
 
     // --resume and --session-id are mutually exclusive: resume continues an
     // existing id, so passing --session-id would fight it. --settings composes
@@ -468,6 +499,7 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
     if (options.settingSources !== undefined) {
       args.push('--setting-sources', options.settingSources.join(','));
     }
+    if (modelSwitchMod !== undefined) args.push('--plugin-dir', modelSwitchMod);
     args.push('--settings', settingsPath);
     if (options.permissionMode !== null) args.push('--permission-mode', options.permissionMode ?? 'default');
     args.push(...(options.carriedArgs ?? []), ...preparedBriefing.args);
@@ -479,8 +511,7 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
       args: runner && scriptExecutable ? [...runner.args, executable, ...args] : args,
       cwd: options.cwd,
       env: {
-        ...(options.env ?? {}),
-        ...preparedBriefing.env,
+        ...env,
         [options.tokenEnvVar]: options.token,
         ...(options.otelLogsEndpoint
           ? {
@@ -492,7 +523,6 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
               OTEL_LOGS_EXPORT_INTERVAL: '1000',
             }
           : {}),
-        ...(claudeConfigDir ? { CLAUDE_CONFIG_DIR: claudeConfigDir } : {}),
         // What the runner needs to run a script (Electron as Node), wherever it runs one.
         ...runner?.env,
         ...(options.statusLineEndpoint
@@ -512,10 +542,12 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
       settingsPath,
       forwarderPath,
       ...(hookSpool === undefined ? {} : { hookSpool }),
+      ...(modelSwitchMod === undefined ? {} : { modelSwitchMod }),
       filesToCleanup: [
         settingsPath,
         ...(forwarderPath === undefined ? [] : [forwarderPath]),
         ...(hookSpool === undefined ? [] : [hookSpool]),
+        ...(modelSwitchMod === undefined ? [] : [modelSwitchMod]),
         ...briefingFiles,
         ...(ownsDir ? [dir] : []),
       ],

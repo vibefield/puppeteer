@@ -191,7 +191,8 @@ export class Agent {
 
   /**
    * What this agent's adapter can change on the running session: its model, some of its controls, and how far the
-   * agent keeps a change. Undefined while the adapter names no switch, and then a host offers none.
+   * agent keeps a change. Undefined while the adapter names no switch, and then a host offers none. It can come and
+   * go while the agent runs; the monitor moves when it does, so a host that reads it with each state holds it.
    */
   get modelSwitch(): AgentModelSwitchOffer | undefined {
     return internals(this).adapter.services.modelSwitch?.offer;
@@ -199,10 +200,11 @@ export class Agent {
 
   /**
    * Ask the adapter to change the running agent's model or one control. An adapter that names no switch is refused,
-   * never given a guessed command. The request is sent only to an agent this runtime has SEEN idle: a working agent
-   * may queue it behind its turn or read it as prose, a blocked one is showing a dialog the text would land in, and
-   * an adapter that cannot see turns reads idle for want of evidence, which is no witness that the input is free.
-   * `sent` is the terminal's answer, never the agent's: what it serves next is its own model and effort evidence.
+   * never given a guessed command. A request the agent does not take whatever it is doing
+   * (`AgentModelSwitchService.takesWhileBusy`) is sent only to an agent this runtime has SEEN idle: a working agent
+   * may queue it behind its turn, a blocked one waits on its person, and an adapter that cannot see turns reads idle
+   * for want of evidence, which is no witness that it is. `sent` says the agent took the request: what it serves next
+   * is its own model and effort evidence.
    */
   switchModel(request: AgentModelSwitchRequest): Promise<AgentModelSwitchReceipt> {
     const service = internals(this).adapter.services.modelSwitch;
@@ -213,10 +215,12 @@ export class Agent {
         retryable: false,
       });
     }
-    if (!observesTurns(this.observationLevel)) {
-      return Promise.resolve({ status: 'rejected', reason: "the agent's turns are not observed" });
+    if (service.takesWhileBusy?.(request) !== true) {
+      if (!observesTurns(this.observationLevel)) {
+        return Promise.resolve({ status: 'rejected', reason: "the agent's turns are not observed" });
+      }
+      if (this.status !== 'idle') return Promise.resolve({ status: 'rejected', reason: this.status });
     }
-    if (this.status !== 'idle') return Promise.resolve({ status: 'rejected', reason: this.status });
     return service.submit(request);
   }
 

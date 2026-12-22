@@ -21,6 +21,8 @@ export interface ClaudeLiveModelRequest {
 export interface ClaudeLiveModelProvider {
   readonly baseUrl: string;
   readonly requests: ClaudeLiveModelRequest[];
+  /** Answer no turn from here on until the returned function is called: Claude stays in the one it is in. */
+  holdTurns(): () => void;
   close(): Promise<void>;
 }
 
@@ -204,6 +206,7 @@ export function isolatedClaudeLiveEnvironment(
 export async function startClaudeLoopbackProvider(): Promise<ClaudeLiveModelProvider> {
   const requests: ClaudeLiveModelRequest[] = [];
   let requestNumber = 0;
+  let held: Promise<void> = Promise.resolve();
   const server = createServer((request, response) => {
     let raw = '';
     request.setEncoding('utf8');
@@ -233,7 +236,7 @@ export async function startClaudeLoopbackProvider(): Promise<ClaudeLiveModelProv
         return;
       }
 
-      requestNumber += 1;
+      const number = ++requestNumber;
       const requestedModel =
         body &&
         typeof body === 'object' &&
@@ -245,10 +248,12 @@ export async function startClaudeLoopbackProvider(): Promise<ClaudeLiveModelProv
       // A non-streaming request (2.1.308's `/model` validation is one) gets one JSON message, as
       // the Messages API answers it.
       if ((body as { stream?: unknown } | null)?.stream !== true) {
-        jsonMessage(response, requestNumber, requestedModel, text);
+        jsonMessage(response, number, requestedModel, text);
         return;
       }
-      streamMessage(response, requestNumber, requestedModel, text);
+      const answer = () => streamMessage(response, number, requestedModel, text);
+      if (kind === 'turn') void held.then(answer);
+      else answer();
     });
   });
   await new Promise<void>((resolve, reject) => {
@@ -260,6 +265,11 @@ export async function startClaudeLoopbackProvider(): Promise<ClaudeLiveModelProv
   return {
     baseUrl: `http://127.0.0.1:${address.port}`,
     requests,
+    holdTurns: () => {
+      let release: () => void = () => undefined;
+      held = new Promise((resolve) => (release = resolve));
+      return release;
+    },
     close: () =>
       new Promise<void>((resolve, reject) => {
         server.closeAllConnections();
