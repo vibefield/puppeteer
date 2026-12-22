@@ -19,6 +19,7 @@
  *   CLAUDE_NATIVE_TUI_LIVE=1 PUPPETEER_CLAUDE_BIN=/absolute/path/to/claude pnpm test
  */
 
+import { execFileSync } from 'node:child_process';
 import { globSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -62,6 +63,9 @@ async function startLane(context: TestContext, executable: string) {
   mkdirSync(cwd, { recursive: true });
   const provider = await startClaudeLoopbackProvider();
   const environment = isolatedClaudeLiveEnvironment(root, configDir, cwd, provider.baseUrl);
+  // macOS looks a new program over at its first run, for seconds on a busy machine. Claude Code runs this one as it
+  // starts, and a launch waits five seconds for its check of the mod.
+  if (process.platform === 'darwin') execFileSync(join(root, 'bin', 'security'));
   const host = new ClaudeLivePtyHost();
   const detection = await detectClaude({ executable, exec: isolatedClaudeExec(environment) });
   if (!supportsClaudeSessionMod(detection.version)) {
