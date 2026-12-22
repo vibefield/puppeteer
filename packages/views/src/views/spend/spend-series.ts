@@ -21,14 +21,14 @@ import type {
 // The meter at a bucket's start is the total less every bucket that began at
 // or after it: that is the agent's actual meter, whose head is the live total
 // its row prints. It climbs across a bucket that holds spend and stands still
-// between two. The chart draws what each spent IN THE WINDOW (James,
-// 2026-10-03; the totals lay nearly flat on one scale): the meter less what it
-// read where the window begins for it — the window's start, or its birth — so
-// every line starts at $0 and the busy ones climb. A row with no series spent
-// nothing in the window: its line lies at $0. Another desktop's row has no
-// window spend (SV-D2): no line, no dot; its row keeps its total. Nothing is
-// kept between models and nothing is persisted. An agent whose provider
-// reports no cost is never a line (SV-D5): it is named apart.
+// between two. The chart draws what each spent IN THE WINDOW (the totals lay
+// nearly flat on one scale): the meter less what it read where the window
+// begins for it — the window's start, or its birth — so every line starts at
+// $0 and the busy ones climb. A row with no series spent nothing in the
+// window: its line lies at $0. Another desktop's row has no window spend
+// (SV-D2): no line, no dot; its row keeps its total. Nothing is kept between
+// models and nothing is persisted. An agent whose provider reports no cost is
+// never a line (SV-D5): it is named apart.
 //
 // A row's meter is read back through its buckets once per row object, so a
 // model that moved nothing keeps every meter (MV-D21, M64); only the head

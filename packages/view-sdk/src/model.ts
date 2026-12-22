@@ -485,7 +485,7 @@ export interface MonitorPastSnapshot {
   readonly ended: readonly MonitorEndedRow[];
 }
 
-/* Spend over a window (capability `spend`, MV-D4). Read from the sessions' record by the backend at each ask, joined
+/* Spend over a window (capability `spend`). Read from the sessions' record by the backend at each ask, joined
  * with the model there, and held nowhere, as the past is. */
 
 /** The windows a view may ask for: the last ten minutes, the last hour, since local midnight, the last seven days. */
