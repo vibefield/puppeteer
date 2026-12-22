@@ -27,11 +27,13 @@ const fakes = vi.hoisted(() => {
     serverReady: vi.fn(),
     spawnServer: vi.fn(),
     transport: {},
+    connect: vi.fn(),
     tapReady: vi.fn(),
     tapDispose: vi.fn(),
     tapClientMessage: undefined as ((message: unknown) => void) | undefined,
     tapServerReader: undefined as { waiting(): boolean; message(message: unknown): void } | undefined,
     tapAmends: undefined as ((message: unknown) => unknown) | undefined,
+    tapEndpoint: vi.fn(),
   };
 });
 
@@ -44,7 +46,7 @@ vi.mock('../transport/app-server-process.js', () => ({
 }));
 
 vi.mock('../transport/ws-transport.js', () => ({
-  connectAppServerEndpoint: vi.fn(() => fakes.transport),
+  connectAppServerEndpoint: fakes.connect,
   appServerRemoteAddress: vi.fn((endpoint: { kind: string; path?: string; url?: string }) =>
     endpoint.kind === 'unix' ? `unix://${endpoint.path}` : endpoint.url,
   ),
@@ -59,7 +61,7 @@ vi.mock('../transport/ws-transport.js', () => ({
       fakes.tapServerReader = onServerMessage;
       fakes.tapAmends = amendClientMessage;
       return {
-        endpoint: () => ({ kind: 'unix', path: '/tmp/codex-tap.sock' }),
+        endpoint: fakes.tapEndpoint,
         ready: fakes.tapReady,
         dispose: fakes.tapDispose,
       };
@@ -101,6 +103,8 @@ describe('Codex TUI preparation', () => {
     fakes.tapReady.mockResolvedValue(undefined);
     fakes.tapDispose.mockResolvedValue(undefined);
     fakes.observerDispose.mockResolvedValue(undefined);
+    fakes.connect.mockImplementation(() => fakes.transport);
+    fakes.tapEndpoint.mockReturnValue({ kind: 'unix', path: '/tmp/codex-tap.sock' });
     const exited = new Promise((resolve) => (fakes.serverExits = resolve));
     fakes.spawnServer.mockReturnValue({
       exited,
@@ -542,6 +546,32 @@ describe('Codex TUI preparation', () => {
     });
   });
 
+  describe('the door of its app-server', () => {
+    it('is reached past a proxy that the environment of the TUI names', async () => {
+      const env = { CODEX_HOME: '/profiles/work', NO_PROXY: 'corp.example' };
+      const launch = async () => (await prepareCodexTuiSession({ cwd: '/work', host: host(), env })).launch;
+      await expect(launch()).resolves.toMatchObject({ env });
+      fakes.tapEndpoint.mockReturnValue({ kind: 'websocket', url: 'ws://127.0.0.1:4501' });
+      const { args, env: given } = await launch();
+      expect(args).toContain('ws://127.0.0.1:4501');
+      expect(given).toEqual({ CODEX_HOME: '/profiles/work', NO_PROXY: 'corp.example,127.0.0.1' });
+    });
+
+    it('is not dialled once the app-server is gone, as another program may listen there', async () => {
+      const session = await createCodexTuiSession({ cwd: '/work', host: host() });
+      await tick();
+      fakes.connect.mockClear();
+      fakes.serverExits({ code: 1, signal: null });
+      await tick();
+      await expect(session.services.modelSwitch!.submit({ kind: 'model', modelId: 'gpt-other' })).resolves.toEqual({
+        status: 'rejected',
+        reason: "Codex's app-server exited (code 1). Resume this session to go on.",
+      });
+      expect(fakes.connect).not.toHaveBeenCalled();
+      await session.dispose();
+    });
+  });
+
   it('settles a prompt still waiting for its record as uncertain when the session is disposed', async () => {
     const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });
     const session = await prepared.adopt('pane');
@@ -710,9 +740,11 @@ describe('Codex TUI preparation', () => {
         'must not carry the remote transport',
       );
     }
-    await expect(
-      prepareCodexTuiSession({ ...base, appServerArguments: ['--listen=ws://127.0.0.1:1'] }),
-    ).rejects.toThrow('must not carry the listener');
+    for (const argument of ['--listen=ws://127.0.0.1:1', '--ws-auth', '--ws-token-sha256=00', '--ws-token-file']) {
+      await expect(prepareCodexTuiSession({ ...base, appServerArguments: [argument] })).rejects.toThrow(
+        'must not carry the listener',
+      );
+    }
     expect(fakes.spawnServer).not.toHaveBeenCalled();
   });
 

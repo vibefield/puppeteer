@@ -1,10 +1,10 @@
 /**
- * The codex imposter on a unix socket — the transport every REAL codex session
+ * The codex imposter on a socket — the transport every REAL codex session
  * uses (docs/archive/IMPOSTER.md §9.3, CODEX-SURFACE-FINDINGS §8).
  *
  * `conformance.codex.test.ts` drives the same persona over stdio NDJSON, which
- * is the path almost nothing takes: `adapter-codex` runs
- * `codex app-server --listen unix://<sock>` and speaks WebSocket to it for
+ * is the path almost nothing takes: `adapter-codex` runs `codex app-server` on
+ * a loopback port, tells it to ask for a word, and speaks WebSocket to it for
  * every session it owns. Until this file existed, the imposter's coverage was
  * inverted — thorough on the rare transport, absent on the load-bearing one —
  * and that hole is why godview refused to let `ai --codex` into a pane at all.
@@ -26,7 +26,6 @@ import {
   connectAppServerEndpoint,
   createCodexSession,
   spawnAppServer,
-  type AppServerHandle,
   type CodexSession,
 } from '@vibefield/puppeteer-adapter-codex';
 
@@ -57,12 +56,6 @@ async function waitFor(predicate: () => boolean, label: string, timeoutMs = 1500
   throw new Error(`timed out waiting for ${label}`);
 }
 
-function unixEndpoint(server: AppServerHandle): { readonly kind: 'unix'; readonly path: string } {
-  const endpoint = server.endpoint();
-  if (endpoint.kind !== 'unix') throw new Error(`expected a Unix app-server endpoint, received ${endpoint.kind}`);
-  return endpoint;
-}
-
 /** A `codex`-named symlink to `ai`, which is all an app has to do to reach it. */
 function codexShim(): string {
   const directory = realpathSync(mkdtempSync(join(tmpdir(), 'puppeteer-codex-shim-')));
@@ -73,20 +66,19 @@ function codexShim(): string {
   return shim;
 }
 
-// Symlinks need privileges on Windows, and the socket transport is POSIX-only
-// on this side too (§11.4). The stdio conformance suite covers both platforms.
-describe.skipIf(process.platform === 'win32')('the codex imposter, served over a unix socket', () => {
+// Symlinks need privileges on Windows. The stdio conformance suite covers both platforms.
+describe.skipIf(process.platform === 'win32')('the codex imposter, served over a socket', () => {
   it('answers the adapter’s own transport, spawned exactly as it spawns the vendor', async () => {
     const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'puppeteer-codex-socket-')));
     temporaries.add(cwd);
 
-    // The adapter's spawn helper, unmodified: it appends
-    // `app-server --listen unix://<sock>` and waits for the socket file.
+    // The adapter's spawn helper, unmodified: it appends the listener and the
+    // digest of the word to ask for, and reads the port the start line says.
     const server = spawnAppServer({ executable: codexShim() });
     disposers.add(() => server.dispose());
     await server.ready();
-    const endpoint = unixEndpoint(server);
-    expect(existsSync(endpoint.path)).toBe(true);
+    const endpoint = server.endpoint();
+    expect(endpoint).toMatchObject({ kind: 'websocket', token: expect.anything() });
 
     const events: AdapterEventCandidate[] = [];
     session = await createCodexSession({ cwd, transport: connectAppServerEndpoint(endpoint) });
@@ -114,14 +106,15 @@ describe.skipIf(process.platform === 'win32')('the codex imposter, served over a
     const server = spawnAppServer({ executable: codexShim() });
     disposers.add(() => server.dispose());
     await server.ready();
-    const endpoint = unixEndpoint(server);
+    const endpoint = server.endpoint();
 
     session = await createCodexSession({ cwd, transport: connectAppServerEndpoint(endpoint) });
     const owned = session.sessionId;
 
-    // A second connection to the same server, exactly as `codex resume <id>
-    // --remote` makes. It must not disturb the first: a server that could only
-    // hold one client would drop the controller the moment the pane attached.
+    // A second connection to the same server, exactly as the relay makes one
+    // for `codex resume <id> --remote`. It must not disturb the first: a server
+    // that could only hold one client would drop the controller the moment the
+    // pane attached.
     const second = connectAppServerEndpoint(endpoint);
     const replies: unknown[] = [];
     second.onMessage((message) => replies.push(message));
@@ -132,10 +125,14 @@ describe.skipIf(process.platform === 'win32')('the codex imposter, served over a
     expect(session.sessionId).toBe(owned);
   });
 
-  it('removes its socket on the way out, so a stale file cannot report ready', async () => {
-    const server = spawnAppServer({ executable: codexShim() });
+  it('serves a unix socket too, and removes it on the way out, so a stale file cannot report ready', async () => {
+    const server = spawnAppServer({ executable: codexShim(), transport: 'unix' });
+    disposers.add(() => server.dispose());
     await server.ready();
-    const path = unixEndpoint(server).path;
+    const endpoint = server.endpoint();
+    if (endpoint.kind !== 'unix') throw new Error(`expected a unix endpoint, received ${endpoint.kind}`);
+    const { path } = endpoint;
+    expect(existsSync(path)).toBe(true);
     await server.dispose();
     // A file left behind by a dead imposter would stay at the path and refuse
     // every connection, so a closed server must not leave its socket behind.

@@ -1,16 +1,19 @@
 import { rm } from 'node:fs/promises';
-import { createConnection, createServer } from 'node:net';
+import { createHash } from 'node:crypto';
+import { createConnection, createServer, type Socket } from 'node:net';
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  connectAppServerEndpoint,
   createUnixWebSocketTapProxy,
   createWebSocketTapProxy,
   wsOverTcpTransport,
   wsOverUnixTransport,
+  type AppServerEndpoint,
 } from './ws-transport.js';
-import { defaultAppServerTransportKind } from './app-server-process.js';
+import { AppServerToken } from './app-server-token.js';
 
 function frame(opcode: number, payload: Buffer, options: { fin?: boolean; masked?: boolean } = {}): Buffer {
   const fin = options.fin ?? true;
@@ -28,14 +31,6 @@ function frame(opcode: number, payload: Buffer, options: { fin?: boolean; masked
 // loopback WebSocket there. Keep the POSIX-specific checks and exercise the
 // endpoint-neutral TCP path on every platform below.
 const posix = process.platform !== 'win32';
-
-describe('Codex app-server endpoint selection', () => {
-  it('uses UDS on POSIX and loopback WebSocket on Windows', () => {
-    expect(defaultAppServerTransportKind('darwin')).toBe('unix');
-    expect(defaultAppServerTransportKind('linux')).toBe('unix');
-    expect(defaultAppServerTransportKind('win32')).toBe('websocket');
-  });
-});
 
 describe.skipIf(!posix)('createUnixWebSocketTapProxy', () => {
   it('forwards bytes unchanged while observing a masked TUI thread/resume request', async () => {
@@ -339,5 +334,138 @@ describe('wsOverTcpTransport', () => {
 
     await transport.close();
     await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+});
+
+describe("the door of a run's app-server", () => {
+  const UPGRADED = 'HTTP/1.1 101 Switching Protocols';
+  const ASKED_WHO = 'HTTP/1.1 401 Unauthorized';
+  const closers: Array<() => Promise<unknown>> = [];
+  afterEach(async () => {
+    for (const close of closers.splice(0).reverse()) await close();
+  });
+
+  /** A listener in the app-server's manner: it lets in who brings the word its command line shows the digest of. */
+  async function appServer(token: AppServerToken) {
+    const requests: string[] = [];
+    const inside = new Set<Socket>();
+    const server = createServer((socket) => {
+      socket.on('error', () => undefined);
+      let request = '';
+      socket.on('data', (chunk) => {
+        if (inside.has(socket)) return void socket.write(frame(0x1, Buffer.from('{"id":1,"result":"served"}')));
+        request += chunk.toString('latin1');
+        const end = request.indexOf('\r\n\r\n');
+        if (end < 0) return;
+        requests.push(request.slice(0, end));
+        const word = /^authorization: Bearer (.+)$/im.exec(requests.at(-1)!)?.[1] ?? '';
+        if (createHash('sha256').update(word).digest('hex') !== token.digest)
+          return void socket.end(`${ASKED_WHO}\r\nContent-Length: 0\r\n\r\n`);
+        inside.add(socket);
+        socket.once('close', () => inside.delete(socket));
+        socket.write(`${UPGRADED}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n`);
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const close = (): Promise<unknown> => {
+      for (const socket of inside) socket.destroy();
+      return new Promise((resolve) => server.close(resolve));
+    };
+    closers.push(close);
+    const { port } = server.address() as { port: number };
+    const endpoint: AppServerEndpoint = { kind: 'websocket', url: `ws://127.0.0.1:${port}`, token };
+    return { endpoint, requests, inside, close };
+  }
+
+  /** A bare connection to a door, which says nothing yet. */
+  function dial(door: AppServerEndpoint): Socket {
+    const { hostname, port } = new URL(door.kind === 'unix' ? 'ws://localhost:1' : door.url);
+    const socket = createConnection(
+      door.kind === 'unix' ? { path: door.path } : { host: hostname, port: Number(port) },
+    );
+    socket.on('error', () => undefined);
+    closers.push(async () => socket.destroy());
+    return socket;
+  }
+
+  /** Someone who asks at a door as a WebSocket client does: how they are answered, and what they get if they are in. */
+  async function arrive(door: AppServerEndpoint, headers: readonly string[] = []) {
+    const socket = dial(door);
+    let heard = '';
+    const gone = new Promise<void>((resolve) => socket.once('close', () => resolve()));
+    const status = new Promise<string>((resolve) => {
+      socket.on('data', (chunk) => {
+        heard += chunk.toString('latin1');
+        if (heard.includes('\r\n\r\n')) resolve(heard.split('\r\n')[0]!);
+      });
+      void gone.then(() => resolve('hung up'));
+    });
+    const request = ['GET / HTTP/1.1', 'Host: localhost', 'Connection: Upgrade', 'Upgrade: websocket', ...headers];
+    socket.write(`${request.join('\r\n')}\r\n\r\n`);
+    return {
+      status: await status,
+      socket,
+      gone,
+      heard: () => heard,
+      /** Whether the app-server answers a message sent now. */
+      async served(): Promise<boolean> {
+        const before = heard.length;
+        socket.write(frame(0x1, Buffer.from('{"id":1}'), { masked: true }));
+        await vi.waitFor(() => expect(heard.slice(before)).toContain('served'));
+        return true;
+      },
+    };
+  }
+  const answered = (door: AppServerEndpoint, headers?: readonly string[]): Promise<string> =>
+    arrive(door, headers).then(({ status }) => status);
+
+  /** A run's app-server and the relay in front of it. */
+  async function run() {
+    const token = new AppServerToken();
+    const server = await appServer(token);
+    const relay = createWebSocketTapProxy(server.endpoint, () => undefined);
+    await relay.ready();
+    closers.push(() => relay.dispose());
+    return { token, server, door: relay.endpoint() };
+  }
+
+  it('is opened by the word alone, which every connection of ours brings', async () => {
+    const { token, server } = await run();
+    await expect(answered(server.endpoint)).resolves.toBe(ASKED_WHO);
+    await expect(answered(server.endpoint, [`Authorization: Bearer ${token.digest}`])).resolves.toBe(ASKED_WHO);
+
+    const ours = connectAppServerEndpoint(server.endpoint);
+    const answers: unknown[] = [];
+    ours.onMessage((message) => answers.push(message));
+    ours.send({ id: 1 });
+    await vi.waitFor(() => expect(answers).toEqual([{ id: 1, result: 'served' }]));
+    await ours.close();
+  });
+
+  it('is opened for the TUI by the relay, and the TUI never learns the word', async () => {
+    const { token, server, door } = await run();
+    const word = token.bearer().replace('Bearer ', '');
+    const tui = await arrive(door, ['Authorization: Bearer its-own', 'X-Codex-App-Server-Compression: zstd-stream-v1']);
+    expect(tui.status).toBe(UPGRADED);
+    await expect(tui.served()).resolves.toBe(true);
+    expect(tui.heard()).not.toContain(word);
+    // One word, ours. And no offer of a compression, under which the relay could read nothing.
+    expect(server.requests[0]!.match(/^authorization:.*$/gim)).toEqual([`Authorization: ${token.bearer()}`]);
+    expect(server.requests[0]).not.toMatch(/compression/i);
+  });
+
+  it('lets go of a guest it cannot bring to the app-server', async () => {
+    const { server, door } = await run();
+    await server.close();
+    for (let time = 1; time <= 2; time += 1) await expect(answered(door)).resolves.toBe('hung up');
+  });
+
+  it('hangs up on a request that does not end', async () => {
+    const { door } = await run();
+    const endless = dial(door);
+    const gone = new Promise<void>((resolve) => endless.once('close', () => resolve()));
+    endless.write(`GET / HTTP/1.1\r\nX: ${'x'.repeat(70 * 1024)}`);
+    await gone;
+    await expect(answered(door)).resolves.toBe(UPGRADED);
   });
 });

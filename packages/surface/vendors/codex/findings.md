@@ -217,7 +217,7 @@ Drove `codex app-server` (stdio JSON-RPC) end-to-end against live Codex, read-on
 
 Resolves §6 deferral #3, live against codex 0.144.2. Versioned method probes are retained under `packages/surface/vendors/codex/probes/codex@0.144.2/`.
 
-**The socket transport is WebSocket, not NDJSON — on BOTH unix and TCP.** `codex app-server --listen` accepts `stdio://` (NDJSON), `unix://<sock>`, and `ws://IP:PORT`. Every _socket_ transport (unix **and** TCP) frames JSON-RPC as **WebSocket**; only `stdio://` is NDJSON. Raw NDJSON/`Content-Length` to a socket gets silence (it's waiting for a WS upgrade). **WebSocket-over-UDS is verified** (`c6-ws-uds` probe: `HTTP/1.1 101 Switching Protocols` over the unix socket, then `initialize`/`thread/start`). **UDS is the preferred C6 transport** — no port allocation/collision, filesystem-permission scoped, not network-exposed. Gotchas: `--listen unix://` needs a **real path** (macOS `/tmp` is a symlink → the app-server's `lstat` rejects it with "not a directory"); the server logs "binds localhost only" and exposes `/readyz` + `/healthz`. **Localhost/UDS needs NO auth token** (the `--remote-auth-token-env` bearer is for remote/pairing access). Client note: Node's **built-in `WebSocket` is TCP-only**, so WS-over-UDS needs either the `ws` package (`ws+unix://`) or a ~70-line hand-rolled WS client (the probe proves it's small).
+**The socket transport is WebSocket, not NDJSON — on BOTH unix and TCP.** `codex app-server --listen` accepts `stdio://` (NDJSON), `unix://<sock>`, and `ws://IP:PORT`. Every _socket_ transport (unix **and** TCP) frames JSON-RPC as **WebSocket**; only `stdio://` is NDJSON. Raw NDJSON/`Content-Length` to a socket gets silence (it's waiting for a WS upgrade). **WebSocket-over-UDS is verified** (`c6-ws-uds` probe: `HTTP/1.1 101 Switching Protocols` over the unix socket, then `initialize`/`thread/start`). **UDS is the preferred C6 transport** — no port allocation/collision, filesystem-permission scoped, not network-exposed (corrected 2026-12-22: the adapter listens on loopback, where Codex can ask who connects; see C13). Gotchas: `--listen unix://` needs a **real path** (macOS `/tmp` is a symlink → the app-server's `lstat` rejects it with "not a directory"); the server logs "binds localhost only" and exposes `/readyz` + `/healthz`. **Localhost/UDS needs NO auth token** (the `--remote-auth-token-env` bearer is for remote/pairing access; corrected 2026-12-22: Codex asks for none there by itself, and that leaves it open to every program of the user, C13). Client note: Node's **built-in `WebSocket` is TCP-only**, so WS-over-UDS needs either the `ws` package (`ws+unix://`) or a ~70-line hand-rolled WS client (the probe proves it's small).
 
 **Same JSON-RPC over WS.** `initialize → thread/start → notifications` behave exactly as stdio. `thread/list` → `{ data: [...] }`; `thread/read` → `{ thread: {...} }` (incl. the rollout path).
 
@@ -229,7 +229,7 @@ Resolves §6 deferral #3, live against codex 0.144.2. Versioned method probes ar
 
 **Materialization caveat (found building the observer):** a thread has **no rollout until its first user message** — `thread/resume`/`thread/read` right after `thread/started` error with "no rollout found" / "not materialized yet; includeTurns unavailable before first user message". So the observer **retries `thread/resume`** after `thread/started` until the first turn materializes the thread (a moment later), then observes forward. `thread/started` **does** broadcast to other connections (verified), so discovery is fine; only the resume must wait for materialization.
 
-**C6 verdict: GO, now implemented.** `adapter-codex` owns the private app-server process, endpoint selection, controller connection, real TUI launch, and shutdown ordering. POSIX keeps the filesystem-scoped WS-over-UDS path. Windows uses Codex's supported ephemeral loopback listener (`ws://127.0.0.1:0`), parses the bound address from the startup banner, and routes both controller and TUI through it. The resume-picker observation proxy mirrors either endpoint kind. §6 #3 is resolved without leaking a platform choice to consumers.
+**C6 verdict: GO, now implemented.** `adapter-codex` owns the private app-server process, endpoint selection, controller connection, real TUI launch, and shutdown ordering. POSIX keeps the filesystem-scoped WS-over-UDS path (until 2026-12-22; since then every platform listens as Windows does, C13). Windows uses Codex's supported ephemeral loopback listener (`ws://127.0.0.1:0`), parses the bound address from the startup banner, and routes both controller and TUI through it. The resume-picker observation proxy mirrors either endpoint kind. §6 #3 is resolved without leaking a platform choice to consumers.
 
 The 0.150.0 exact-artifact proof adds two lifecycle details absent from the early
 C6 probe: disposal waits for the private app-server process to exit before a
@@ -1392,3 +1392,37 @@ joined it. The message is the thread's when a `userMessage` item with its `clien
   where the composer attaches a pasted one that stands alone.
 - The record keeps the text exactly, control characters too. The TUI takes those out as it draws since 0.144.0; 0.143.0
   does not (source).
+
+# C13 — Who reaches a run's app-server at 0.179.0, 2026-12-22
+
+What keeps another program of the same user out of the adapter's private app-server. Such a program reads the address on
+the TUI's command line, and once connected it can use the run's tools under the run's name, read the conversation and
+start a turn in it. Measured as C11 was, with the installed 0.179.0 program. "Source" is the tagged public source.
+
+## What the app-server asks
+
+- `--ws-auth capability-token --ws-token-sha256 <hex>` makes it ask for a token whose SHA-256 is that digest. The digest
+  form came with 0.121.0 (source). A client brings the token as `Authorization: Bearer <token>` in its upgrade request.
+- No token, another one, or the digest in its place is answered 401. Once a client is in, nothing is asked again and
+  nothing expires (source).
+- **Only the `ws://` listener asks.** The `unix://` one is started without these settings and does not say so (source,
+  0.166.0 to 0.179.0; not measured).
+- A request with an `Origin` header is refused with 403. `/readyz` and `/healthz` answer without a token (source).
+- An `app-server` that does not know an option exits with code 2, and one told to ask without a digest with code 1.
+- In all else a `ws://` client is to it what a `unix://` one is (source). Only the unix listener takes a lock while the
+  databases of its `CODEX_HOME` are brought up to date, but eight `ws://` ones started together on a new home all served.
+
+## What the TUI does
+
+- It takes a token only from an environment variable (`--remote-auth-token-env`), and another program of the user can
+  read that. The address it takes is `ws://host:port` without a path, or `unix://PATH`, so no secret fits there either.
+- It keeps to one connection for as long as it runs. Before 0.167.0 its `/resume` list opened a second one (source).
+- A `codex resume` that begins with the list opens a connection for the list, closes it, and opens another for the
+  conversation 7 ms later.
+- When the connection drops it comes back by itself: at once, then after 1, 2, 4 and each further 8 s, for two minutes
+  (source). It was back after 5 to 189 ms. Refused, it says "Reconnecting to server…" and goes on trying.
+- At its start a refusal ends it. It prints the HTTP status and exits with code 1.
+- It goes to a `ws://` address through the proxy that `HTTP_PROXY` or `ALL_PROXY` names, on this machine too, unless
+  `NO_PROXY` exempts it. The websocket library Codex is built with has done so since at least 0.90.0 (source).
+- It offers `x-codex-app-server-compression: zstd-stream-v1` each time. The app-server takes that up only with the
+  feature `app_server_websocket_compression`, which is off by default. Then a relay between the two can read nothing.

@@ -4,12 +4,15 @@
  * The app-server's socket transports (unix AND tcp) frame JSON-RPC as
  * WebSocket; only stdio:// is NDJSON (CODEX-SURFACE-FINDINGS §8). For the
  * desktop host we run one private app-server and connect a controller over it.
- * POSIX uses a Unix socket (no port, filesystem-scoped); Windows uses an
- * ephemeral loopback WebSocket because Codex does not expose a named-pipe
- * listener. The same small RFC-6455 client handles both byte transports and is
- * exposed as a `Transport`, so `createCodexSession` stays endpoint-agnostic.
+ * It listens on an ephemeral loopback port, where Codex can ask who connects;
+ * its unix listener never does (findings C13), so one that a host asks for is
+ * open to every program of this user. The same small RFC-6455 client handles
+ * both byte transports and is exposed as a `Transport`, so `createCodexSession`
+ * stays endpoint-agnostic.
  *
- * Localhost/UDS needs no auth token (the bearer is for remote/pairing).
+ * Any program of the same user can reach a loopback port, so each connection
+ * brings the app-server's word (`app-server-token.ts`). Codex's own TUI cannot
+ * be handed it unseen, so the TUI comes in through the relay below, which adds it.
  */
 
 import net from 'node:net';
@@ -18,6 +21,7 @@ import { realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Transport } from './app-server-client.js';
+import type { AppServerToken } from './app-server-token.js';
 
 // ─── RFC 6455 framing ──────────────────────────────────────────────────────
 
@@ -158,6 +162,7 @@ export interface WsUnixTransportOptions {
 interface RawWebSocketTransportOptions {
   host: string;
   requestTarget?: string;
+  token?: AppServerToken | undefined;
 }
 
 /**
@@ -170,8 +175,8 @@ export function wsOverUnixTransport(socketPath: string, opts: WsUnixTransportOpt
   return websocketTransport(net.connect(socketPath), { host: opts.host ?? 'localhost' });
 }
 
-/** Connect to a TCP WebSocket endpoint exposed by a loopback app-server. */
-export function wsOverTcpTransport(remoteAddress: string): Transport {
+/** Connect to a TCP WebSocket endpoint exposed by a loopback app-server, with the word it asks for. */
+export function wsOverTcpTransport(remoteAddress: string, token?: AppServerToken): Transport {
   const endpoint = new URL(remoteAddress);
   if (endpoint.protocol !== 'ws:') throw new Error(`expected a ws:// app-server endpoint, got ${remoteAddress}`);
   if (endpoint.username || endpoint.password)
@@ -181,6 +186,7 @@ export function wsOverTcpTransport(remoteAddress: string): Transport {
   return websocketTransport(net.connect({ host: hostname, port }), {
     host: endpoint.host,
     requestTarget: `${endpoint.pathname}${endpoint.search}`,
+    token,
   });
 }
 
@@ -233,6 +239,7 @@ function websocketTransport(sock: net.Socket, opts: RawWebSocketTransportOptions
         `Upgrade: websocket\r\n` +
         `Connection: Upgrade\r\n` +
         `Sec-WebSocket-Key: ${key}\r\n` +
+        (opts.token ? `Authorization: ${opts.token.bearer()}\r\n` : '') +
         `Sec-WebSocket-Version: 13\r\n\r\n`,
     );
   });
@@ -285,14 +292,22 @@ function websocketTransport(sock: net.Socket, opts: RawWebSocketTransportOptions
 }
 
 export type AppServerEndpoint =
-  { readonly kind: 'unix'; readonly path: string } | { readonly kind: 'websocket'; readonly url: string };
+  | { readonly kind: 'unix'; readonly path: string }
+  | {
+      readonly kind: 'websocket';
+      readonly url: string;
+      /** The word the app-server there asks for. Who holds the endpoint holds the word, so no connection goes without. */
+      readonly token?: AppServerToken | undefined;
+    };
 
 export function appServerRemoteAddress(endpoint: AppServerEndpoint): string {
   return endpoint.kind === 'unix' ? `unix://${endpoint.path}` : endpoint.url;
 }
 
 export function connectAppServerEndpoint(endpoint: AppServerEndpoint): Transport {
-  return endpoint.kind === 'unix' ? wsOverUnixTransport(endpoint.path) : wsOverTcpTransport(endpoint.url);
+  return endpoint.kind === 'unix'
+    ? wsOverUnixTransport(endpoint.path)
+    : wsOverTcpTransport(endpoint.url, endpoint.token);
 }
 
 function connectEndpoint(endpoint: AppServerEndpoint): net.Socket {
@@ -401,15 +416,45 @@ function createTapAmender(
   };
 }
 
+const MAX_UPGRADE_BYTES = 16 * 1024;
+
+/** Hands over an arrival's upgrade request once it is whole, with what came after it. One that grows too long is cut. */
+function readUpgrade(arrival: net.Socket, whole: (request: string, rest: Buffer) => void): void {
+  let came = Buffer.alloc(0);
+  const read = (chunk: Buffer): void => {
+    came = Buffer.concat([came, chunk]);
+    const end = came.indexOf('\r\n\r\n');
+    if (end < 0) {
+      if (came.length > MAX_UPGRADE_BYTES) arrival.destroy();
+      return;
+    }
+    arrival.off('data', read);
+    whole(came.subarray(0, end).toString('latin1'), came.subarray(end + 4));
+  };
+  arrival.on('data', read);
+}
+
+/**
+ * The TUI's request as it goes on: with the app-server's word in the place of any it brought, and without its offer to
+ * compress, under which a tap could read no message.
+ */
+function admitted(request: string, token: AppServerToken | undefined): string {
+  const [line, ...headers] = request
+    .split('\r\n')
+    .filter((header) => !/^(?:authorization|x-codex-app-server-compression):/i.test(header));
+  return [line, ...headers, ...(token ? [`Authorization: ${token.bearer()}`] : []), '', ''].join('\r\n');
+}
+
 let tapCounter = 0;
 
 /**
- * Transparent local proxy for a native Codex TUI connection. Bytes remain
- * untouched both ways; client WebSocket text frames are decoded to learn what
- * the TUI asks for (the thread a native resume picker selected, a thread it
- * starts, resumes or forks), and server frames, when a reader is given, to
- * hear the answer that names the thread. The proxy mirrors the upstream
- * endpoint kind, so it works over both POSIX UDS and Windows loopback.
+ * The relay a native Codex TUI connects to: the TUI cannot be handed the
+ * app-server's word unseen, so the relay adds it. Everything after the upgrade
+ * is untouched both ways; client WebSocket text frames are decoded to learn
+ * what the TUI asks for (the thread a native resume picker selected, a thread
+ * it starts, resumes or forks), and server frames, when a reader is given, to
+ * hear the answer that names the thread. The relay mirrors the upstream
+ * endpoint's kind.
  *
  * `amendClientMessage`, when it is given, is asked about every client message
  * before it goes on. What it answers goes in the message's place; undefined
@@ -441,9 +486,8 @@ export function createWebSocketTapProxy(
     sockets.add(socket);
     socket.once('close', () => sockets.delete(socket));
   };
-  const server = net.createServer((downstream) => {
+  const relay = (downstream: net.Socket, request: string, rest: Buffer): void => {
     const upstream = connectEndpoint(upstreamEndpoint);
-    track(downstream);
     track(upstream);
     const amendClient = amendClientMessage && createTapAmender(onClientMessage, amendClientMessage);
     const readClient = createTapReader(onClientMessage);
@@ -459,22 +503,26 @@ export function createWebSocketTapProxy(
       downstream.write(chunk);
       readServer?.(chunk);
     });
-    downstream.on('data', (chunk) => {
+    const fromClient = (chunk: Buffer): void => {
       if (amendClient) {
         upstream.write(amendClient(chunk));
         return;
       }
       upstream.write(chunk);
       readClient(chunk);
-    });
-    const close = (): void => {
-      downstream.destroy();
-      upstream.destroy();
     };
+    const token = upstreamEndpoint.kind === 'websocket' ? upstreamEndpoint.token : undefined;
+    fromClient(Buffer.concat([Buffer.from(admitted(request, token), 'latin1'), rest]));
+    downstream.on('data', fromClient);
     downstream.on('close', () => upstream.destroy());
-    downstream.on('error', close);
     upstream.on('close', () => downstream.destroy());
-    upstream.on('error', close);
+    upstream.on('error', () => downstream.destroy());
+  };
+
+  const server = net.createServer((arrival) => {
+    track(arrival);
+    arrival.on('error', () => arrival.destroy());
+    readUpgrade(arrival, (request, rest) => relay(arrival, request, rest));
   });
   server.on('error', (error) => {
     if (readySettled) return;

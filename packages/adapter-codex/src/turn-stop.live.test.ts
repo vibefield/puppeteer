@@ -31,7 +31,6 @@ describe.runIf(live)('Codex turn stop through the real app-server and native TUI
         host,
         env: profile.environment,
         appServerEnv: profile.environment,
-        appServerTransport: process.env.CODEX_NATIVE_TUI_TRANSPORT === 'websocket' ? 'websocket' : undefined,
         model: CODEX_LIVE_MODEL,
         sandbox: 'read-only',
         approvalPolicy: 'never',

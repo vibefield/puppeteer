@@ -76,13 +76,13 @@ describe.skipIf(process.platform === 'win32')('the codex recipe against `ai`', (
     // socket the adapter opened itself.
     expect(prepared.sessionId).toMatch(/^[0-9a-f-]{36}$/);
 
-    // The pane will run this verbatim. `resume <id> --remote unix://…` is the
+    // The pane will run this verbatim. `resume <id> --remote <address>` is the
     // form that joins the OWNED thread; a bare `--remote` would create a second
     // one on the first keystroke and observe nothing (tui-session.ts).
     expect(prepared.launch.args.slice(-2)[0]).toBe('--remote');
     expect(prepared.launch.args).toContain('resume');
     expect(prepared.launch.args).toContain(prepared.sessionId);
-    expect(prepared.launch.args.at(-1)).toMatch(/^unix:\/\//);
+    expect(prepared.launch.args.at(-1)).toMatch(/^(?:unix|ws):\/\//);
   });
 
   it('fails rather than hangs when the persona cannot reach the app-server', async () => {

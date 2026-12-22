@@ -7075,12 +7075,12 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
           </div>
           <pre class="flow">
 // Official getting-started + remote TUI
-codex app-server --listen unix://&lt;sock&gt;
+codex app-server --listen ws://127.0.0.1:0 --ws-auth capability-token --ws-token-sha256 &lt;digest&gt;
   → initialize { clientInfo.name: "puppeteer", ... }
   → initialized
   → thread/start | thread/resume
   → thread/inject_items { items: [] }
-  → host: codex resume &lt;id&gt; --remote …
+  → host: codex resume &lt;id&gt; --remote ws://127.0.0.1:&lt;relay&gt; (the adapter's tap, which adds the token)
   → notifications → CodexNotificationNormalizer
   → approval ServerRequests → interaction:* (observer: the TUI asks, serverRequest/resolved settles; driver: default deny)
   → submitPrompt → turn/start (+ clientUserMessageId when set)</pre>

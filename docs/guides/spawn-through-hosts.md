@@ -695,8 +695,9 @@ metadata: observer readiness does not await them. A late catalog enriches curren
 without restoring stale identities, replaying usage, or publishing after transport closure/disposal.
 Fresh owned threads avoid empty history/context-log reads; resumed or externally discovered threads
 retain their history replay barrier. Native empty-inject materialization remains required before a
-fresh thread can be resumed. Server stderr activity checks whether the Unix socket actually exists;
-the 50 ms polling fallback still covers silent startup. No startup polling or socket checks
+fresh thread can be resumed. The app-server is ready when its startup banner names its loopback address.
+On a Unix socket (`appServerTransport: 'unix'`), server stderr activity checks whether the socket actually
+exists; the 50 ms polling fallback still covers silent startup. No startup polling or socket checks
 continue after readiness. A 10 ms polling experiment did not resolve a gain above its native null
 control, so it was not retained.
 

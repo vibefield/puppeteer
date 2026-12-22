@@ -3,7 +3,7 @@
  * `AgentAdapterBinding` (the host integration, lifted out of the app).
  *
  * A Codex TUI session is three things the adapter owns end to end:
- *   1. a private `codex app-server` on a local platform endpoint (backing service),
+ *   1. a private `codex app-server` that lets in this recipe alone (backing service),
  *   2. a controller-owned thread on that server — `thread/start` (or resume of
  *      a known id) plus empty `inject_items` so the rollout materializes without
  *      a user prompt or model turn (probe 2026-07-15),
@@ -25,6 +25,10 @@
  * The thread's model and effort are changed on the app-server, never typed: a
  * third connection, opted into the experimental API, asks for the change and
  * hears every one made (`services/model-switch.ts`).
+ *
+ * Whoever reaches the app-server can use the run's tools and prompt it, so it
+ * asks for a word (`transport/app-server-token.ts`), and the TUI, which cannot
+ * be told the word unseen, comes in through the recipe's relay, which adds it.
  */
 
 import {
@@ -61,6 +65,7 @@ import {
   appServerRemoteAddress,
   connectAppServerEndpoint,
   createWebSocketTapProxy,
+  type AppServerEndpoint,
   type WebSocketTapProxy,
   type WebSocketTapServerReader,
 } from '../transport/ws-transport.js';
@@ -79,7 +84,7 @@ export interface CreateCodexTuiSessionOptions extends AgentTuiSessionOptions, Ag
    * supplies both when the complete recipe must share a profile or persona.
    */
   appServerEnv?: Record<string, string> | undefined;
-  /** Override the private app-server endpoint kind (normally selected by platform). */
+  /** Override the private app-server endpoint kind. A Unix socket is open to every program of this user. */
   appServerTransport?: AppServerTransportKind | undefined;
   /** Choose which thread to attach to when several appear (passive observer only). */
   selectThread?: ((threadId: string) => boolean) | undefined;
@@ -274,7 +279,21 @@ export function codexBriefedMoves(
 }
 
 const OWNED_TUI_ARGUMENTS = ['--remote', '--remote-auth-token-env', '--'];
-const OWNED_APP_SERVER_ARGUMENTS = ['--listen', '--stdio'];
+const OWNED_APP_SERVER_ARGUMENTS = ['--listen', '--stdio', '--ws-auth', '--ws-token-file', '--ws-token-sha256'];
+
+/**
+ * The TUI's environment. Codex goes through a proxy its environment names even to this machine, and one that was typed
+ * in a shell keeps the shell's, so the relay is exempt (2026-12-22). In the TUI this takes the place of the shell's own
+ * exemptions, which the recipe cannot know.
+ */
+function tuiEnvironment(
+  env: Record<string, string> | undefined,
+  relay: AppServerEndpoint,
+): Record<string, string> | undefined {
+  if (relay.kind === 'unix') return env;
+  const exempt = [env?.NO_PROXY ?? env?.no_proxy, new URL(relay.url).hostname];
+  return { ...env, NO_PROXY: exempt.filter(Boolean).join(',') };
+}
 
 function owns(argument: string, owned: readonly string[]): boolean {
   return owned.some((name) => argument === name || argument.startsWith(`${name}=`));
@@ -426,7 +445,8 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     await server.dispose();
     throw error;
   }
-  const remoteAddr = appServerRemoteAddress(tap.endpoint());
+  const relay = tap.endpoint();
+  const remoteAddr = appServerRemoteAddress(relay);
   // `resume <thread>` first (clap's SESSION_ID), then the adapter's `--remote <addr>`,
   // then what was typed, and the prompt last behind `--` (clap's PROMPT) — a variadic
   // like `--image` can take neither the address nor the prompt.
@@ -435,11 +455,12 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     ? [...opts.resumeInvocation, '--remote', remoteAddr, ...carried]
     : ['resume', threadId, '--remote', remoteAddr, ...carried];
 
+  const env = tuiEnvironment(opts.env, relay);
   const launch: TerminalSpec = {
     command: executable,
     args,
     cwd: opts.cwd,
-    ...(opts.env ? { env: { ...opts.env } } : {}),
+    ...(env ? { env: { ...env } } : {}),
   };
   let adoptedRuntimeSessionId: string | undefined;
   let adoptedSession: CodexTuiSession | undefined;
@@ -455,7 +476,11 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
   const echoes = new CodexPromptEchoes(observer.events);
   // Its own connection to the app-server itself, never through the picker's tap: the tap reads the TUI's requests.
   const modelSwitch = createCodexModelSwitch({
-    connect: () => connectAppServerEndpoint(serverEndpoint),
+    connect: () => {
+      // Whatever listens at its address now is another program.
+      if (serverGone !== undefined) throw new Error(serverGone);
+      return connectAppServerEndpoint(serverEndpoint);
+    },
     threadId: () => observer.sessionId,
     isDisposed: () => disposed,
     onSettings: (params) => observer.settingsUpdated(params),
