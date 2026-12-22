@@ -182,6 +182,27 @@ export interface CodexObserver {
   dispose(): Promise<void>;
 }
 
+interface CodexRunningTurn {
+  readonly id: string;
+  readonly items: readonly unknown[];
+}
+
+/**
+ * The turn a thread was running when it was resumed, from the resume's answer and the history read after it. Codex
+ * lists every unfinished turn of a thread that is active as `inProgress`, one a killed session left behind too, so only
+ * the last can be running; on a thread that is not active it lists them as `interrupted`.
+ */
+function runningTurn(
+  resumed: Record<string, unknown> | undefined,
+  turns: readonly unknown[],
+): CodexRunningTurn | undefined {
+  if (str(rec(rec(resumed?.thread)?.status)?.type) !== 'active') return undefined;
+  const last = rec(turns.at(-1));
+  const id = str(last?.id);
+  if (!last || !id || last.status !== 'inProgress') return undefined;
+  return { ...last, id, items: Array.isArray(last.items) ? last.items : [] };
+}
+
 /** A resume's overrides after its preflight. The directory rides only for a briefing, so it leaves with the last field. */
 function settledResumeOverrides(
   overrides: CodexResumeOverrides,
@@ -358,7 +379,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
       const turn = rec(value);
       const turnId = str(turn?.id);
       const status = str(turn?.status);
-      // A turn still in progress is left to the live stream; one already replayed is not replayed twice.
+      // A turn still in progress is no history: `sayRunning` says its start. One already replayed is not replayed twice.
       if (!turn || !turnId || status === 'inProgress' || replayedTurnIds.has(turnId)) continue;
       replayedTurnIds.add(turnId);
       consumeNotification('turn/started', { threadId: sessionId, turn }, true);
@@ -372,6 +393,20 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
       consumeNotification('turn/completed', { threadId: sessionId, turn }, true);
     }
     return replayedTurnIds;
+  }
+
+  /**
+   * The start of the turn a thread was already running when it was joined, as the live stream would have said it: a
+   * `/new` thread can be resumed only once its first prompt runs. What the turn did before the join stays unsaid.
+   */
+  function sayRunning(turn: CodexRunningTurn): void {
+    const heard = queuedLiveNotifications.some(
+      ({ method, params }) => method === 'turn/started' && notificationTurnId(params) === turn.id,
+    );
+    if (heard) return;
+    consumeNotification('turn/started', { threadId: sessionId, turn });
+    const prompt = turn.items.find((item) => str(rec(item)?.type) === 'userMessage');
+    if (prompt) consumeNotification('item/completed', { threadId: sessionId, turnId: turn.id, item: prompt });
   }
 
   /**
@@ -415,6 +450,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
         applyEnvironmentFromResponse(resumed, undefined, undefined, configured);
         let turns = turnsOf(resumed);
         let incomplete: { readonly reason: string } | undefined;
+        let running: CodexRunningTurn | undefined;
         if (!fresh) {
           // Never throws: history enrichment must never prevent live resume attachment.
           const read = await history.read(threadId, resumed);
@@ -422,6 +458,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
           turns = read.turns;
           incomplete = read.incomplete;
           threadPath = read.path ?? threadPath;
+          // A history that is not whole keeps its oldest turns, so its last one says nothing about now.
+          running = incomplete ? undefined : runningTurn(resumed, turns);
         }
         // A thread this connection just created has no prior turns or usage.
         // Existing and externally discovered threads retain the replay barrier.
@@ -474,6 +512,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
             apply(contextWindow, 'native-log', { path: threadPath, bootstrap: 'rollout-token-count' });
           }
           historyReplayed = true;
+          if (running) sayRunning(running);
           // Keep live traffic behind the replay barrier, including traffic
           // received between attachment and the first runtime subscription.
           // A completed turn already in the history read must not be reduced twice.

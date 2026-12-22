@@ -1888,3 +1888,85 @@ describe('the row of a run whose turn was interrupted', () => {
     await one.end();
   });
 });
+
+describe('a turn that was already running when its thread was joined', () => {
+  // A `/new` thread can be resumed only once its first prompt runs, so that turn's start is never heard live.
+  const userMessage = {
+    type: 'userMessage',
+    id: 'u-now',
+    clientId: 'c-1',
+    content: [{ type: 'text', text: 'the first words', text_elements: [] }],
+  };
+  const running = {
+    thread: {
+      id: 'th-new',
+      status: { type: 'active', activeFlags: [] },
+      turns: [
+        { id: 't-cut', status: 'inProgress', items: [{ ...userMessage, id: 'u-cut' }] },
+        { id: 't-now', status: 'inProgress', items: [userMessage] },
+      ],
+    },
+  };
+  const live = (method: string, params: Record<string, unknown>) => ({
+    jsonrpc: '2.0',
+    method,
+    params: { threadId: 'th-new', ...params },
+  });
+  const turnsOfRun = (projection: ReturnType<typeof projectAgentEvents>) =>
+    projection.envelopes
+      .filter(({ event }) => event.type.startsWith('turn:'))
+      .map(({ event, replay }) => ({ ...event, ...(replay ? { replay } : {}) }));
+  const started = { type: 'turn:started', turnId: 't-now', prompt: 'the first words' };
+
+  it.each(['paginated', 'gated'] as const)('is said as started, now and with its prompt (%s)', async (server) => {
+    const t = controllable(0, running, { server });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([started]);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('working');
+    t.deliver(live('turn/completed', { turn: { id: 't-now', items: [], status: 'interrupted', error: null } }));
+    expect(turnsOfRun(projection)).toEqual([
+      started,
+      { type: 'turn:completed', turnId: 't-now', outcome: 'interrupted' },
+    ]);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('idle');
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('is said once when its start was heard while the history was read', async () => {
+    const t = controllable(0, running, { deferRead: true });
+    const creating = createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    await vi.waitFor(() => expect(t.historyRequested()).toBe(true));
+    t.deliver(live('turn/started', { turn: { id: 't-now', items: [], status: 'inProgress' } }));
+    t.deliver(live('item/completed', { turnId: 't-now', item: userMessage }));
+    t.releaseRead();
+    const obs = await creating;
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([started]);
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('is said before the end that was heard while the history was read', async () => {
+    const t = controllable(0, running, { deferRead: true });
+    const creating = createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    await vi.waitFor(() => expect(t.historyRequested()).toBe(true));
+    t.deliver(live('turn/completed', { turn: { id: 't-now', items: [], status: 'completed', error: null } }));
+    t.releaseRead();
+    const obs = await creating;
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([started, { type: 'turn:completed', turnId: 't-now' }]);
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('is not said of a thread nothing runs on', async () => {
+    const t = controllable(0, { thread: { ...running.thread, status: { type: 'idle' } } });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([]);
+    projection.dispose();
+    await obs.dispose();
+  });
+});
