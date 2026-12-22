@@ -73,6 +73,12 @@ const CLIENT_INFO = { name: 'puppeteer-observer', version: PUPPETEER_VERSION } a
 /** The first 0.x release whose TUI asks for a reasoning summary with the turns it starts. */
 const CODEX_TUI_SUMMARY_SINCE = 174;
 
+/**
+ * The first 0.x release whose TUI keeps to one connection for as long as it runs. An older one reads its list of
+ * conversations over a second (read at the tags, 0.166.0 and 0.167.0).
+ */
+const CODEX_ONE_CONNECTION_SINCE = 167;
+
 /** Empty inject materializes a rollout without a model turn (probe 3). */
 const MATERIALIZE_ITEMS = [{ type: 'text', text: '' }] as const;
 
@@ -171,6 +177,8 @@ export interface CodexObserver {
   readonly briefing?: AgentRunBriefing | undefined;
   /** Fields the preflight withheld under `briefingRefusal: 'withhold'`. */
   readonly briefingWithheld?: readonly AgentBriefingWithheld[] | undefined;
+  /** Whether a TUI of this Codex has one connection at a time, so that anyone who comes beside it is somebody else. */
+  readonly oneConnection: boolean;
   /** Fires once a thread is picked up and its live stream is open. */
   onThread(listener: (info: CodexThreadInfo) => void): () => void;
   /**
@@ -302,6 +310,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   });
   let takesPrompts = false;
   let asksForSummary = false;
+  let oneConnection = false;
   /** Where the observed thread runs, and on whose models, as its last answer said. */
   let threadCwd: string | undefined;
   let threadProvider: string | undefined;
@@ -788,6 +797,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     stopsByTurnId = codexServerAtLeast(initialized, CODEX_TURN_STOP_SINCE);
     takesPrompts = codexServerAtLeast(initialized, CODEX_HAND_OVER_SINCE);
     asksForSummary = codexServerAtLeast(initialized, CODEX_TUI_SUMMARY_SINCE);
+    oneConnection = codexServerAtLeast(initialized, CODEX_ONE_CONNECTION_SINCE);
     const { settled } = await withholdUntilAccepted(
       { briefing: pickAgentBriefing(opts.start ?? opts.resumeOverrides ?? {}), withheld: [] },
       opts.briefingRefusal,
@@ -902,6 +912,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     threadPath: () => threadPath,
     briefing,
     briefingWithheld,
+    oneConnection,
     events: {
       onCandidate(listener) {
         const unsubscribe = events.onCandidate(listener);

@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type {
-  AdapterEventCandidate,
-  AgentHost,
-  AgentRunBriefing,
-  AgentTurnStopService,
+import {
+  AdapterEventCandidateSchema,
+  type AdapterEventCandidate,
+  type AgentHost,
+  type AgentRunBriefing,
+  type AgentTurnStopService,
 } from '@vibefield/puppeteer-core';
 
 const fakes = vi.hoisted(() => {
@@ -29,10 +30,12 @@ const fakes = vi.hoisted(() => {
     transport: {},
     connect: vi.fn(),
     tapReady: vi.fn(),
+    tapShut: vi.fn(),
     tapDispose: vi.fn(),
     tapClientMessage: undefined as ((message: unknown) => void) | undefined,
     tapServerReader: undefined as { waiting(): boolean; message(message: unknown): void } | undefined,
     tapAmends: undefined as ((message: unknown) => unknown) | undefined,
+    tapDoor: undefined as { onGuest?: (nth: number) => void; onTurnedAway?: () => void; open?: boolean } | undefined,
     tapEndpoint: vi.fn(),
   };
 });
@@ -56,13 +59,16 @@ vi.mock('../transport/ws-transport.js', () => ({
       onClientMessage: (message: unknown) => void,
       onServerMessage?: { waiting(): boolean; message(message: unknown): void },
       amendClientMessage?: (message: unknown) => unknown,
+      door?: { onGuest?: (nth: number) => void; onTurnedAway?: () => void; open?: boolean },
     ) => {
       fakes.tapClientMessage = onClientMessage;
       fakes.tapServerReader = onServerMessage;
       fakes.tapAmends = amendClientMessage;
+      fakes.tapDoor = door;
       return {
         endpoint: fakes.tapEndpoint,
         ready: fakes.tapReady,
+        shut: fakes.tapShut,
         dispose: fakes.tapDispose,
       };
     },
@@ -547,6 +553,70 @@ describe('Codex TUI preparation', () => {
   });
 
   describe('the door of its app-server', () => {
+    const asks = { kind: 'websocket', url: 'ws://127.0.0.1:4500', token: {} };
+
+    /** A run on such a Codex, and what the session says of its door as a runtime hears it. */
+    async function run(endpoint: object, observer: object, launch: object = {}) {
+      fakes.spawnServer.mockReturnValue({ ...fakes.spawnServer(), endpoint: () => endpoint });
+      fakes.createObserver.mockResolvedValue({ ...(await fakes.createObserver()), ...observer });
+      const session = await createCodexTuiSession({ cwd: '/work', host: host(), ...launch });
+      const said: AdapterEventCandidate[] = [];
+      session.events.onCandidate((candidate) => {
+        expect(AdapterEventCandidateSchema.safeParse(candidate)).toMatchObject({ success: true });
+        said.push(candidate);
+      });
+      return { session, said };
+    }
+    const diagnostic = (code: string) => ({
+      event: { type: 'adapter:native-event', adapter: 'codex', diagnostic: { code, message: expect.any(String) } },
+    });
+
+    it('takes one guest, where Codex asks who connects and its TUI keeps to one connection', async () => {
+      const { session, said } = await run(asks, { oneConnection: true });
+      expect(fakes.tapDoor?.open).toBe(false);
+      expect(said).toEqual([]);
+      await session.dispose();
+    });
+
+    it.each([
+      ['a TUI that opens a second connection of its own', asks, { oneConnection: false }],
+      ['an app-server that asks nobody', { kind: 'unix', path: '/tmp/codex.sock' }, { oneConnection: true }],
+    ])('stays open for %s, and the run says so', async (_, endpoint, observer) => {
+      const { session, said } = await run(endpoint, observer);
+      expect(fakes.tapDoor?.open).toBe(true);
+      expect(said).toMatchObject([diagnostic('codex-door-open')]);
+      await session.dispose();
+    });
+
+    it.each([
+      ['a thread', {}, {}],
+      ['a picker that has not chosen', { sessionId: undefined }, { resumeInvocation: ['resume'] }],
+    ])('says that another program was turned away, in a run on %s', async (_, observer, launch) => {
+      const { session, said } = await run(asks, { oneConnection: true, ...observer }, launch);
+      fakes.tapDoor!.onTurnedAway!();
+      expect(said).toMatchObject([{ sessionId: session.sessionId, ...diagnostic('codex-door-refused') }]);
+      // The id of a picker that has not chosen names no thread of Codex's.
+      expect(said[0]).not.toHaveProperty('nativeSessionId');
+      await session.dispose();
+    });
+
+    it.each([
+      ['the thread it was launched for', undefined, 1],
+      ['the latest conversation', ['resume', '--last'], 1],
+      // The TUI closes the connection it lists on, and opens another for what the person chose.
+      ['a conversation chosen from its list', ['resume', '--all'], 2],
+    ])('says once that somebody came in after a guest that left, in a run on %s', async (_, resumeInvocation, own) => {
+      const { session, said } = await run(asks, { oneConnection: true }, { resumeInvocation });
+      const guest = fakes.tapDoor!.onGuest!;
+      for (let nth = 1; nth <= own; nth += 1) guest(nth);
+      expect(said).toEqual([]);
+      for (const nth of [own + 1, own + 2]) {
+        guest(nth);
+        expect(said).toMatchObject([diagnostic('codex-door-again')]);
+      }
+      await session.dispose();
+    });
+
     it('is reached past a proxy that the environment of the TUI names', async () => {
       const env = { CODEX_HOME: '/profiles/work', NO_PROXY: 'corp.example' };
       const launch = async () => (await prepareCodexTuiSession({ cwd: '/work', host: host(), env })).launch;
@@ -557,12 +627,13 @@ describe('Codex TUI preparation', () => {
       expect(given).toEqual({ CODEX_HOME: '/profiles/work', NO_PROXY: 'corp.example,127.0.0.1' });
     });
 
-    it('is not dialled once the app-server is gone, as another program may listen there', async () => {
-      const session = await createCodexTuiSession({ cwd: '/work', host: host() });
+    it('is shut once the app-server is gone, whose address nothing dials again', async () => {
+      const { session } = await run(asks, { oneConnection: true });
       await tick();
       fakes.connect.mockClear();
       fakes.serverExits({ code: 1, signal: null });
       await tick();
+      expect(fakes.tapShut).toHaveBeenCalledOnce();
       await expect(session.services.modelSwitch!.submit({ kind: 'model', modelId: 'gpt-other' })).resolves.toEqual({
         status: 'rejected',
         reason: "Codex's app-server exited (code 1). Resume this session to go on.",

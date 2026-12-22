@@ -2304,6 +2304,17 @@ describe('the turn stop of an observed thread', () => {
   });
 });
 
+it.each([
+  ['puppeteer/0.166.0 (test)', false],
+  ['puppeteer/0.167.0 (test)', true],
+  [null, false],
+])('says whether the TUI of %s keeps to one connection', async (userAgent, oneConnection) => {
+  const t = controllable(0, {}, { userAgent });
+  const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+  expect(obs.oneConnection).toBe(oneConnection);
+  await obs.dispose();
+});
+
 describe('an app-server that is gone', () => {
   const REASON = "Codex's app-server exited (SIGKILL)";
   const say = (method: string, params: Record<string, unknown>) => ({

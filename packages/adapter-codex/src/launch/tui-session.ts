@@ -28,11 +28,16 @@
  *
  * Whoever reaches the app-server can use the run's tools and prompt it, so it
  * asks for a word (`transport/app-server-token.ts`), and the TUI, which cannot
- * be told the word unseen, comes in through the recipe's relay, which adds it.
+ * be told the word unseen, comes in through the recipe's relay. That is the
+ * door: it lets in one guest at a time, and the session says when it had to
+ * turn somebody away, when somebody came in after a guest that left, and when
+ * this Codex is too old for such a door.
  */
 
 import {
   announceRunHelper,
+  BufferedAdapterEventSource,
+  createAdapterEventCandidate,
   pickAgentBriefing,
   settleAgentBriefing,
   withAgentBriefing,
@@ -42,9 +47,11 @@ import {
 import { bringsToolServers, CODEX_BRIEFING_CAPABILITIES, codexBriefingParams } from './briefing.js';
 import { CodexPromptEchoes } from './prompt-echo.js';
 import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import type {
   AgentHost,
   AgentAdapterBinding,
+  AgentAdapterEventSource,
   AgentTuiSessionOptions,
   PromptReceipt,
   PromptSubmission,
@@ -281,6 +288,29 @@ export function codexBriefedMoves(
 const OWNED_TUI_ARGUMENTS = ['--remote', '--remote-auth-token-env', '--'];
 const OWNED_APP_SERVER_ARGUMENTS = ['--listen', '--stdio', '--ws-auth', '--ws-token-file', '--ws-token-sha256'];
 
+/** What a run says of its door, by the event's native type. */
+const DOOR_WORDS = {
+  'app-server.door.open': {
+    code: 'codex-door-open',
+    message:
+      "Any program of this user can use this run's Codex, its tools and its conversation. " +
+      'Codex 0.167.0 or newer keeps other programs out, but not on a unix socket.',
+  },
+  'app-server.door.refused': {
+    code: 'codex-door-refused',
+    message:
+      "Another program asked to use this run's Codex and was refused. If it was Codex's own screen that could not " +
+      'connect, another program was there before it: start the session again.',
+  },
+  'app-server.door.again': {
+    code: 'codex-door-again',
+    message:
+      "A new connection to this run's Codex took the place of one that had ended. Codex's own screen does that when " +
+      'its connection breaks. Right after the start it can mean that another program was in before the screen: start ' +
+      'the session again.',
+  },
+} as const;
+
 /**
  * The TUI's environment. Codex goes through a proxy its environment names even to this machine, and one that was typed
  * in a shell keeps the shell's, so the relay is exempt (2026-12-22). In the TUI this takes the place of the shell's own
@@ -427,6 +457,31 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     throw new Error('codex TUI session: observer returned no thread id');
   }
 
+  // What the recipe says of the run itself. The observer's events are its thread's, and a picker has none yet.
+  const runEvents = new BufferedAdapterEventSource();
+  const sayOfDoor = (nativeType: keyof typeof DOOR_WORDS): void =>
+    runEvents.emit(
+      createAdapterEventCandidate({
+        sessionId: observer.sessionId ?? threadId,
+        timestamp: new Date().toISOString(),
+        monotonicTime: performance.now(),
+        source: 'runtime',
+        confidence: 'authoritative',
+        event: { type: 'adapter:native-event', adapter: 'codex', nativeType, diagnostic: DOOR_WORDS[nativeType] },
+      }),
+    );
+  const events: AgentAdapterEventSource = {
+    onCandidate(listener) {
+      const leave = [observer.events.onCandidate(listener), runEvents.onCandidate(listener)];
+      return () => leave.forEach((unsubscribe) => unsubscribe());
+    },
+  };
+  const asksWho = serverEndpoint.kind === 'websocket' && serverEndpoint.token !== undefined;
+  const open = !(asksWho && observer.oneConnection);
+  if (open) sayOfDoor('app-server.door.open');
+  // With its list of conversations the TUI closes the connection it lists on, and opens another for the one chosen.
+  const ownConnections = opts.resumeInvocation && !opts.resumeInvocation.includes('--last') ? 2 : 1;
+
   // Always join the owned/resumed thread — never bare `--remote` (that creates
   // a second, unmaterialized thread on first keystroke). The TUI joins through a
   // tap, which hears the thread it moves to (`codexThreadMoves`) and, in a briefed
@@ -436,6 +491,13 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     moves.clientMessage,
     moves.serverReader,
     codexBriefedMoves(observer.briefing ?? {}, () => observer.sessionId),
+    {
+      open,
+      onGuest: (nth) => {
+        if (nth === ownConnections + 1) sayOfDoor('app-server.door.again');
+      },
+      onTurnedAway: () => sayOfDoor('app-server.door.refused'),
+    },
   );
   try {
     await tap.ready();
@@ -469,6 +531,7 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
   let serverGone: string | undefined;
   void server.exited.then(({ code, signal }) => {
     if (disposed) return;
+    tap.shut();
     serverGone = `Codex's app-server exited (${signal ?? `code ${code}`}). Resume this session to go on.`;
     observer.serverGone(serverGone);
     tuiOpened();
@@ -502,6 +565,7 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     echoes.dispose();
     await modelSwitch.dispose();
     await observer.dispose().catch(() => undefined);
+    runEvents.close();
     await tap.dispose();
     await server.dispose();
   }
@@ -533,7 +597,7 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
         runtimeSessionId,
         observationLevel: () => observer.observationLevel(),
         threadPath: () => observer.threadPath(),
-        events: observer.events,
+        events,
         services: {
           prompt: {
             async submit(submission: PromptSubmission): Promise<PromptReceipt> {

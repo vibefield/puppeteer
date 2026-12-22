@@ -323,7 +323,25 @@ export interface WebSocketTapProxy {
   /** Available after `ready()`; the native TUI connects to this endpoint. */
   endpoint(): AppServerEndpoint;
   ready(): Promise<void>;
+  /**
+   * Let nobody in any more, and keep the address: once the app-server is gone, another program could listen where it
+   * was, or where the relay is, and answer the TUI that comes back in its name.
+   */
+  shut(): void;
   dispose(): Promise<void>;
+}
+
+/** Whom the relay lets in. */
+export interface WebSocketTapDoor {
+  /** Hears of each guest that is let in, by its number. Every one but the first came after another had left. */
+  onGuest?: ((nth: number) => void) | undefined;
+  /** Hears once for each guest that somebody else came while it was in, and was turned away. */
+  onTurnedAway?: (() => void) | undefined;
+  /**
+   * Let in every client that comes, beside those that are in. The address is then a unix socket where there is one,
+   * which only this user's programs reach.
+   */
+  open?: boolean | undefined;
 }
 
 /**
@@ -417,6 +435,8 @@ function createTapAmender(
 }
 
 const MAX_UPGRADE_BYTES = 16 * 1024;
+/** The answer to whoever is not let in. Codex's TUI prints the status and ends, or tries again if it was in before. */
+const TURNED_AWAY = 'HTTP/1.1 409 Conflict\r\nContent-Length: 0\r\nConnection: close\r\n\r\n';
 
 /** Hands over an arrival's upgrade request once it is whole, with what came after it. One that grows too long is cut. */
 function readUpgrade(arrival: net.Socket, whole: (request: string, rest: Buffer) => void): void {
@@ -434,6 +454,10 @@ function readUpgrade(arrival: net.Socket, whole: (request: string, rest: Buffer)
   arrival.on('data', read);
 }
 
+/** Whether a request can be the TUI's. A web page names its origin, and what asks for no WebSocket is no client. */
+const asksAsTui = (request: string): boolean =>
+  /^upgrade:[ \t]*websocket[ \t]*$/im.test(request) && !/^origin:/im.test(request);
+
 /**
  * The TUI's request as it goes on: with the app-server's word in the place of any it brought, and without its offer to
  * compress, under which a tap could read no message.
@@ -448,13 +472,22 @@ function admitted(request: string, token: AppServerToken | undefined): string {
 let tapCounter = 0;
 
 /**
- * The relay a native Codex TUI connects to: the TUI cannot be handed the
- * app-server's word unseen, so the relay adds it. Everything after the upgrade
- * is untouched both ways; client WebSocket text frames are decoded to learn
- * what the TUI asks for (the thread a native resume picker selected, a thread
- * it starts, resumes or forks), and server frames, when a reader is given, to
- * hear the answer that names the thread. The relay mirrors the upstream
- * endpoint's kind.
+ * The relay a native Codex TUI connects to, and the door of the app-server
+ * behind it: the TUI cannot be handed the app-server's word unseen, so the
+ * relay adds it. It lets in one guest at a time. Whoever else comes is turned
+ * away before a byte of theirs reaches the app-server, and once the guest has
+ * left, one more is let in: the TUI comes back by itself when its connection
+ * breaks, and one started with its list of conversations closes a first
+ * connection before it opens the next. The relay cannot tell the TUI from
+ * another program that came before it. While that one is in, the TUI is turned
+ * away and ends, which ends the run, and `onTurnedAway` is what says why. Once
+ * it has left, the TUI is let in after it, and `onGuest` counts them.
+ *
+ * Everything after the upgrade is untouched both ways; client WebSocket text
+ * frames are decoded to learn what the TUI asks for (the thread a native resume
+ * picker selected, a thread it starts, resumes or forks), and server frames,
+ * when a reader is given, to hear the answer that names the thread. The relay
+ * mirrors the upstream endpoint's kind, but for an open door (`WebSocketTapDoor`).
  *
  * `amendClientMessage`, when it is given, is asked about every client message
  * before it goes on. What it answers goes in the message's place; undefined
@@ -465,9 +498,10 @@ export function createWebSocketTapProxy(
   onClientMessage: (message: unknown) => void,
   onServerMessage?: WebSocketTapServerReader,
   amendClientMessage?: (message: unknown) => unknown,
+  door: WebSocketTapDoor = {},
 ): WebSocketTapProxy {
   const socketPath =
-    upstreamEndpoint.kind === 'unix'
+    upstreamEndpoint.kind === 'unix' || (door.open && process.platform !== 'win32')
       ? join(realpathSync(tmpdir()), `cx-tap-${process.pid}-${tapCounter++}.sock`)
       : undefined;
   let localEndpoint: AppServerEndpoint | undefined = socketPath ? { kind: 'unix', path: socketPath } : undefined;
@@ -519,10 +553,33 @@ export function createWebSocketTapProxy(
     upstream.on('error', () => downstream.destroy());
   };
 
+  let shut = false;
+  let guest: net.Socket | undefined;
+  let guests = 0;
+  let toldOfOthers = false;
+  const admit = (arrival: net.Socket, request: string): boolean => {
+    if (shut || !asksAsTui(request)) return false;
+    if (door.open) return true;
+    if (guest && !guest.destroyed) {
+      if (!toldOfOthers) door.onTurnedAway?.();
+      toldOfOthers = true;
+      return false;
+    }
+    guest = arrival;
+    guests += 1;
+    toldOfOthers = false;
+    door.onGuest?.(guests);
+    return true;
+  };
   const server = net.createServer((arrival) => {
     track(arrival);
     arrival.on('error', () => arrival.destroy());
-    readUpgrade(arrival, (request, rest) => relay(arrival, request, rest));
+    // Whoever hangs up is gone at once, and a guest's place is free.
+    arrival.on('end', () => arrival.destroy());
+    readUpgrade(arrival, (request, rest) => {
+      if (admit(arrival, request)) relay(arrival, request, rest);
+      else arrival.end(TURNED_AWAY);
+    });
   });
   server.on('error', (error) => {
     if (readySettled) return;
@@ -552,6 +609,9 @@ export function createWebSocketTapProxy(
       return localEndpoint;
     },
     ready: () => readyPromise,
+    shut() {
+      shut = true;
+    },
     dispose() {
       if (disposal) return disposal;
       for (const socket of sockets) socket.destroy();

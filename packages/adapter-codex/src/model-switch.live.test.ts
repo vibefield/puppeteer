@@ -12,10 +12,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AgentEventEnvelope } from '@vibefield/puppeteer-core';
 import { projectAgentEvents } from '@vibefield/puppeteer-testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createCodexTuiSession } from './launch/tui-session.js';
 import { AppServerClient } from './transport/app-server-client.js';
-import { connectAppServerEndpoint, type AppServerEndpoint } from './transport/ws-transport.js';
+import type { AppServerHandle } from './transport/app-server-process.js';
+import { connectAppServerEndpoint } from './transport/ws-transport.js';
 import { CODEX_LIVE_MODEL, CODEX_LIVE_RESPONSE_MARKER } from './test-support/live-model.js';
 import { createCodexLiveProfile, requireCodexLiveExecutable } from './test-support/live-profile.js';
 import { CodexLivePtyHost, waitFor } from './test-support/live-pty-host.js';
@@ -46,13 +47,19 @@ function configuredModel(codexHome: string): string[] {
     .filter((line) => /^\s*model(?:_reasoning_effort)?\s*=/u.test(line));
 }
 
-/** The private app-server's endpoint, from the address the recipe handed its TUI. */
-function endpointOf(args: readonly string[]): AppServerEndpoint {
-  const address = args[args.indexOf('--remote') + 1] ?? '';
-  return address.startsWith('unix://')
-    ? { kind: 'unix', path: address.slice('unix://'.length) }
-    : { kind: 'websocket', url: address };
-}
+/** The app-servers the recipe started. Its relay lets in the TUI alone, so another client needs the server's own word. */
+const servers = vi.hoisted((): AppServerHandle[] => []);
+vi.mock('./transport/app-server-process.js', async (original) => {
+  const real = await original<typeof import('./transport/app-server-process.js')>();
+  return {
+    ...real,
+    spawnAppServer(options: Parameters<typeof real.spawnAppServer>[0]) {
+      const server = real.spawnAppServer(options);
+      servers.push(server);
+      return server;
+    },
+  };
+});
 
 describe.runIf(live)('Codex model switch through the real app-server and native TUI (live)', () => {
   it('changes the thread, is observed, serves the next turn, and writes no configuration', async () => {
@@ -110,7 +117,7 @@ describe.runIf(live)('Codex model switch through the real app-server and native 
 
       // A change made by another client of the same app-server, as the TUI's own picker is, is observed too.
       const before = modelUpdates(envelopes).length;
-      other = new AppServerClient(connectAppServerEndpoint(endpointOf(host.launches[0]!.args)));
+      other = new AppServerClient(connectAppServerEndpoint(servers[0]!.endpoint()));
       await other.request('initialize', {
         clientInfo: { name: 'puppeteer-live-other', version: '0' },
         capabilities: { experimentalApi: true },

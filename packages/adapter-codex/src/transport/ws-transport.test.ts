@@ -339,6 +339,7 @@ describe('wsOverTcpTransport', () => {
 
 describe("the door of a run's app-server", () => {
   const UPGRADED = 'HTTP/1.1 101 Switching Protocols';
+  const TURNED_AWAY = 'HTTP/1.1 409 Conflict';
   const ASKED_WHO = 'HTTP/1.1 401 Unauthorized';
   const closers: Array<() => Promise<unknown>> = [];
   afterEach(async () => {
@@ -420,13 +421,19 @@ describe("the door of a run's app-server", () => {
     arrive(door, headers).then(({ status }) => status);
 
   /** A run's app-server and the relay in front of it. */
-  async function run() {
+  async function run(options: { open?: boolean } = {}) {
     const token = new AppServerToken();
     const server = await appServer(token);
-    const relay = createWebSocketTapProxy(server.endpoint, () => undefined);
+    const onGuest = vi.fn();
+    const onTurnedAway = vi.fn();
+    const relay = createWebSocketTapProxy(server.endpoint, () => undefined, undefined, undefined, {
+      onGuest,
+      onTurnedAway,
+      ...options,
+    });
     await relay.ready();
     closers.push(() => relay.dispose());
-    return { token, server, door: relay.endpoint() };
+    return { token, server, relay, door: relay.endpoint(), onGuest, onTurnedAway };
   }
 
   it('is opened by the word alone, which every connection of ours brings', async () => {
@@ -454,11 +461,72 @@ describe("the door of a run's app-server", () => {
     expect(server.requests[0]).not.toMatch(/compression/i);
   });
 
+  it('turns away whoever comes while the TUI is in, and says so once', async () => {
+    const { server, door, onTurnedAway } = await run();
+    const tui = await arrive(door);
+    for (let knock = 0; knock < 3; knock += 1) await expect(answered(door)).resolves.toBe(TURNED_AWAY);
+    expect(server.requests).toHaveLength(1);
+    expect(onTurnedAway).toHaveBeenCalledOnce();
+    await expect(tui.served()).resolves.toBe(true);
+  });
+
+  it('turns the TUI away when a stranger came before it, and says so', async () => {
+    const { server, door, onTurnedAway } = await run();
+    await expect(answered(door, ['User-Agent: a-stranger'])).resolves.toBe(UPGRADED);
+    expect(onTurnedAway).not.toHaveBeenCalled();
+    await expect(answered(door)).resolves.toBe(TURNED_AWAY);
+    expect(onTurnedAway).toHaveBeenCalledOnce();
+    expect(server.requests).toHaveLength(1);
+  });
+
+  it('lets the TUI in again after its connection dropped, counted, and nobody beside it', async () => {
+    const { server, door, onGuest, onTurnedAway } = await run();
+    for (let time = 1; time <= 3; time += 1) {
+      const tui = await arrive(door);
+      expect(tui.status).toBe(UPGRADED);
+      await expect(answered(door)).resolves.toBe(TURNED_AWAY);
+      expect(onGuest.mock.lastCall).toEqual([time]);
+      expect(onTurnedAway).toHaveBeenCalledTimes(time);
+      // From either end: the TUI leaves, or the app-server lets go of it.
+      if (time === 1) tui.socket.end();
+      else for (const socket of server.inside) socket.destroy();
+      await tui.gone;
+      await vi.waitFor(() => expect(server.inside.size).toBe(0));
+    }
+    await expect(answered(door)).resolves.toBe(UPGRADED);
+  });
+
+  it('gives the place of a guest that hung up to the next, whatever was still on its way to it', async () => {
+    const { server, door } = await run();
+    const { socket } = await arrive(door);
+    socket.pause();
+    for (const upstream of server.inside) upstream.write(Buffer.alloc(16 * 1024 * 1024));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    socket.end();
+    await vi.waitFor(async () => expect(await answered(door)).toBe(UPGRADED));
+  });
+
   it('lets go of a guest it cannot bring to the app-server', async () => {
     const { server, door } = await run();
     await server.close();
     for (let time = 1; time <= 2; time += 1) await expect(answered(door)).resolves.toBe('hung up');
   });
+
+  it.each([[{}], [{ open: true }]])(
+    'takes neither a web page, a plain request nor a caller who says nothing for the TUI (%j)',
+    async (options) => {
+      const { server, door, onTurnedAway } = await run(options);
+      dial(door).write('GET / HTTP/1.1\r\n');
+      await expect(answered(door, ['Origin: https://example.com'])).resolves.toBe(TURNED_AWAY);
+      const plain = dial(door);
+      const answer = new Promise<string>((resolve) => plain.once('data', (chunk) => resolve(chunk.toString('latin1'))));
+      plain.write('GET /readyz HTTP/1.1\r\nHost: localhost\r\n\r\n');
+      expect((await answer).split('\r\n')[0]).toBe(TURNED_AWAY);
+      expect(server.requests).toEqual([]);
+      await expect(answered(door)).resolves.toBe(UPGRADED);
+      expect(onTurnedAway).not.toHaveBeenCalled();
+    },
+  );
 
   it('hangs up on a request that does not end', async () => {
     const { door } = await run();
@@ -467,5 +535,31 @@ describe("the door of a run's app-server", () => {
     endless.write(`GET / HTTP/1.1\r\nX: ${'x'.repeat(70 * 1024)}`);
     await gone;
     await expect(answered(door)).resolves.toBe(UPGRADED);
+  });
+
+  it('lets nobody in once it is shut, and keeps its address, so that no other program can answer there', async () => {
+    const { server, relay, door } = await run();
+    const tui = await arrive(door);
+    relay.shut();
+    for (const socket of server.inside) socket.destroy();
+    await tui.gone;
+    await expect(answered(door)).resolves.toBe(TURNED_AWAY);
+    expect(server.requests).toHaveLength(1);
+    const other = createServer();
+    const taken = new Promise<string | undefined>((resolve) => {
+      other.once('error', (error: NodeJS.ErrnoException) => resolve(error.code));
+      const port = Number(new URL(door.kind === 'unix' ? 'ws://localhost' : door.url).port);
+      other.listen(port, '127.0.0.1', () => other.close(() => resolve('bound')));
+    });
+    await expect(taken).resolves.toBe('EADDRINUSE');
+  });
+
+  it('stays open where it is told to, on an address only this user reaches', async () => {
+    const { door, onTurnedAway } = await run({ open: true });
+    expect(door.kind).toBe(process.platform === 'win32' ? 'websocket' : 'unix');
+    const tui = await arrive(door);
+    const list = await arrive(door);
+    for (const guest of [list, tui]) await expect(guest.served()).resolves.toBe(true);
+    expect(onTurnedAway).not.toHaveBeenCalled();
   });
 });

@@ -461,6 +461,17 @@ recipe of the run it asked for, and nothing of any other run.
   its choosing elsewhere, then or later. A same-user writer can still write under the root.
   A refused path is said once, as `adapter:native-event` `transcript-path.refused`, and is never published.
   <!-- rv-el7-limits (4), ruled at its lean, A (James, 2026-11-06): recorded, with the pin landed in code -->
+- **A Codex run's app-server lets in who brings its token, and Codex's TUI comes in through a relay.** Whoever reaches
+  that server can use the run's tools under its name, read the conversation and start a turn in it. It listens on
+  127.0.0.1 and asks for a token of its own, which stays in the host's process: the command line shows only the digest.
+  The TUI could be handed a token only in its environment, which other processes of the user can read, so the adapter's
+  relay adds it, and lets in one guest at a time. The relay cannot tell the TUI from a process that came before it.
+  What it cannot keep out it says, as `adapter:native-event` with a `diagnostic` the host can show:
+  `codex-door-refused` (somebody was turned away; if that was the TUI, it ends, and the run with it),
+  `codex-door-again` (somebody came in after a guest that had left: the TUI after its connection broke, or after a
+  stranger), and `codex-door-open` (nobody is turned away: a Codex before 0.167.0, or a Unix socket the host asked for).
+  When the host dies, the relay's port is free, and the TUI dials it for two more minutes: a process that binds it in
+  that window answers the TUI in Codex's name. A host that comes back should end or replace such a TUI first.
 - **A hook endpoint the host holds is free while the host is down.** Claude's decision-capable hooks (`PreToolUse`,
   `PermissionRequest`, `Stop`, `UserPromptSubmit`) post to a loopback port its settings fix for the process's life,
   and Claude honours a decision any 2xx answer carries. The listener is the host's: through a restart, a replace or a
