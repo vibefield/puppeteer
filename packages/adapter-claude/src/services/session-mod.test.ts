@@ -48,6 +48,16 @@ describe('createClaudeSessionMod', () => {
     ]);
   });
 
+  it('hands on what the window holds as it came', async () => {
+    const { mod, poll } = host();
+    const { nonce } = poll();
+    const reply = mod.ask({ context: true });
+    await settled();
+    const context = { rawMaxTokens: 400_000, categories: [], memoryFiles: [], skills: [], mcpTools: [] };
+    poll({ nonce, took: true, context });
+    await expect(reply).resolves.toEqual({ took: true, context });
+  });
+
   it('has a draft put back that was set aside too late, before it asks for anything else', async () => {
     const { mod, poll } = host();
     const open = poll();

@@ -26,6 +26,8 @@ export type SessionModReply =
       took: true;
       /** A draft was set aside, and the mod waits to hear what became of the words it made way for. */
       aside?: true;
+      /** What the window holds, when that was asked: as it came, for the asker to check (`context.ts`). */
+      context?: unknown;
     }
   | {
       took: false;
@@ -120,7 +122,7 @@ export function createClaudeSessionMod(options: ClaudeSessionModOptions): Claude
       const waiting = asked?.nonce !== undefined && asked.nonce === outcome?.nonce ? asked : undefined;
       waiting?.end(
         outcome?.took === true
-          ? { took: true, ...(aside ? { aside } : {}) }
+          ? { took: true, ...(aside ? { aside } : {}), ...(outcome.context ? { context: outcome.context } : {}) }
           : { took: false, reason: clause(outcome?.reason) },
       );
       open?.end({});

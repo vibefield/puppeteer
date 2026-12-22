@@ -227,6 +227,45 @@ describe('the model switch of a session', () => {
   });
 });
 
+describe('what the window of a session holds', () => {
+  it('is read from Claude Code by its mod while the mod is heard, with a draft in the prompt and in a turn', async () => {
+    const { session, prepared, automations } = await launch();
+    expect(session.services.context).toBeUndefined();
+    const claude = await run(prepared);
+    claude.status = 'busy';
+    claude.prompt = { text: 'half a draft', cursor: 6 };
+    await offered(session);
+    const receipt = await session.services.context!.read();
+    expect(receipt).toMatchObject({ status: 'read', reading: { usedTokens: 25_038, windowTokens: 400_000 } });
+    expect(claude.fills).toEqual([]);
+    expect(automations).toEqual([]);
+
+    await session.dispose();
+    expect(session.services.context).toBeUndefined();
+  });
+
+  it('is read with more tools than the bridge keeps the names of', async () => {
+    const { session, prepared } = await launch();
+    const claude = await run(prepared);
+    const mcpTools = Array.from({ length: 5_000 }, (_, index) => ({
+      name: `mcp__eager__a_tool_with_a_rather_long_name_${index}`,
+      tokens: 100,
+      isLoaded: true,
+    }));
+    const { tokens, breakdown } = claude.usage.context;
+    claude.usage = { context: { tokens, breakdown: { ...breakdown!, mcpTools } } };
+    await offered(session);
+    const receipt = await session.services.context!.read();
+    if (receipt.status !== 'read') throw new Error(receipt.reason);
+    const [system, mcp, ...rest] = receipt.reading.parts;
+    expect([system, ...rest].map((part) => part!.tokens)).toEqual([15_465, 2_206, 1_514, 4_799]);
+    expect(mcp!.tokens).toBe(1_054);
+    const named = mcp!.entries.find(({ name }) => name === 'eager')!.holds!.length;
+    expect(named).toBeGreaterThan(1_000);
+    expect(named).toBeLessThan(5_000);
+  });
+});
+
 describe('a message to a session with something half written in its prompt', () => {
   const DRAFT = { text: 'half a draft', cursor: 6 };
 

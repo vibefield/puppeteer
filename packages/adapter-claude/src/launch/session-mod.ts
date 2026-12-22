@@ -10,9 +10,9 @@
  * reads no file, and there is nothing of it for another program to call.
  *
  * It takes whoever answers at that port for the host, as Claude's hooks do there: the bearer says who asks, never who
- * answers. So an answer can ask for a model, for an effort, or for the draft to be set aside for a moment, and for
- * nothing else (docs/guides/spawn-through-hosts.md, §8). It never carries words for Claude, and what a draft says
- * never leaves Claude Code.
+ * answers. So an answer can ask for a model, for an effort, for the draft to be set aside for a moment, or for what the
+ * context window holds, in numbers and names, and for nothing else (docs/guides/spawn-through-hosts.md, §8). It never
+ * carries words for Claude, and no words of a draft or of the conversation leave Claude Code this way.
  *
  * Self-contained by design: no import, no Node, no DOM. It is transpiled into the text a launch stages
  * (`generated/session-mod-source.ts`) and imported by tests. A mod staged by one build is answered by a later one once
@@ -20,7 +20,7 @@
  * change is a new version.
  */
 
-/** One thing the host asks for: exactly one of the three. */
+/** One thing the host asks for: exactly one of the four. */
 export interface SessionModAsk {
   /** A row of Claude Code's own model setting (`sonnet`, `opus[1m]`, `default`). */
   model?: string | undefined;
@@ -31,6 +31,42 @@ export interface SessionModAsk {
    * and after it what became of the words, `sent` (they went in) or `back` (they did not).
    */
   draft?: 'aside' | 'sent' | 'back' | undefined;
+  /** What the context window holds. */
+  context?: true | undefined;
+}
+
+/**
+ * What the context window holds, by Claude Code's own names for it: the figures of its `/context` that the host folds
+ * (`services/context.ts`), and nothing else of that answer, most of which is the grid that screen draws.
+ */
+export interface SessionModContext {
+  /** What the model counted at its last answer. Absent before its first, and after a `/clear` or a compaction. */
+  tokens?: number | undefined;
+  /** The window the percent of the status line is a share of too: up to where Claude Code compacts, or all there is. */
+  rawMaxTokens: number;
+  autoCompactThreshold?: number | undefined;
+  /** The rows, each by its id. */
+  categories: Array<{ id?: string | undefined; tokens: number }>;
+  /** The messages by kind, where Claude Code divides them. */
+  messageBreakdown?:
+    | {
+        toolCallTokens: number;
+        toolResultTokens: number;
+        assistantMessageTokens: number;
+        userMessageTokens: number;
+        attachmentsByType: Array<{ name: string; tokens: number }>;
+      }
+    | undefined;
+  memoryFiles: Array<{ path: string; type: string; tokens: number }>;
+  skills: Array<{ name: string; source: string; pluginName?: string | undefined; tokens: number }>;
+  /** Absent where Claude Code does not let a mod read them. */
+  servers?: Array<{ name: string; state: string }> | undefined;
+  /**
+   * Each by its whole name (`mcp__linear__create_issue`), with no tokens where only that stands in the window until
+   * the tool is asked for. Last, as the one list that can be very long: the bridge keeps the beginning of a body that
+   * is too large.
+   */
+  mcpTools: Array<{ name: string; tokens?: number | undefined }>;
 }
 
 /** How an ask went, carried by the request after the one that brought it. */
@@ -42,6 +78,8 @@ export interface SessionModOutcome {
   reason?: string | undefined;
   /** A draft was set aside, and waits to hear what became of the host's words. */
   aside?: true | undefined;
+  /** What the window holds, when that was asked. */
+  context?: SessionModContext | undefined;
 }
 
 /** One request of the mod's. `session_id` is what the bridge knows a session by, as on its other routes. */
@@ -90,6 +128,21 @@ export interface ClaudeMod {
   session: {
     id(): Promise<string>;
     info(): Promise<{ state?: { status?: string | undefined } | null | undefined }>;
+    /** Estimated where Claude Code runs, with no request. The breakdown is absent where no session is bound yet. */
+    usage(query: { breakdown: 'summary' }): Promise<{
+      context: {
+        tokens?: number | undefined;
+        breakdown?:
+          | (Omit<SessionModContext, 'tokens' | 'skills' | 'servers' | 'mcpTools'> & {
+              skills?: { skillFrontmatter: SessionModContext['skills'] } | undefined;
+              mcpTools: Array<{ name: string; tokens: number; isLoaded: boolean }>;
+            })
+          | undefined;
+      };
+    }>;
+  };
+  state: {
+    get(ref: { plugin: 'engine'; key: 'servers' }): Promise<{ value?: SessionModContext['servers'] }>;
   };
   config: { set(change: { key: string; value: string }): Promise<{ deny?: string | undefined }> };
   command: { run(command: { command: string; args: string }): Promise<unknown> };
@@ -292,6 +345,42 @@ async function promptEmptied($: ClaudeMod, prompt: Prompt): Promise<void> {
   if (prompt.held.heard) await putBack($, prompt, prompt.held);
 }
 
+/** What the window holds, by Claude Code's own figures: each list cut to the fields the host reads. */
+async function readWindow($: ClaudeMod): Promise<Result> {
+  const [{ context }, servers] = await Promise.all([
+    $.session.usage({ breakdown: 'summary' }),
+    $.state.get({ plugin: 'engine', key: 'servers' }).catch(() => undefined),
+  ]);
+  const window = context.breakdown;
+  if (window === undefined) return refused('Claude Code gives no figures for the session');
+  const messages = window.messageBreakdown;
+  return {
+    took: true,
+    context: {
+      tokens: context.tokens,
+      rawMaxTokens: window.rawMaxTokens,
+      autoCompactThreshold: window.autoCompactThreshold,
+      categories: window.categories.map(({ id, tokens }) => ({ id, tokens })),
+      messageBreakdown: messages && {
+        toolCallTokens: messages.toolCallTokens,
+        toolResultTokens: messages.toolResultTokens,
+        assistantMessageTokens: messages.assistantMessageTokens,
+        userMessageTokens: messages.userMessageTokens,
+        attachmentsByType: messages.attachmentsByType.map(({ name, tokens }) => ({ name, tokens })),
+      },
+      memoryFiles: window.memoryFiles.map(({ path, type, tokens }) => ({ path, type, tokens })),
+      skills: (window.skills?.skillFrontmatter ?? []).map(({ name, source, pluginName, tokens }) => ({
+        name,
+        source,
+        pluginName,
+        tokens,
+      })),
+      servers: servers?.value?.map(({ name, state }) => ({ name, state })),
+      mcpTools: window.mcpTools.map(({ name, tokens, isLoaded }) => ({ name, tokens: isLoaded ? tokens : undefined })),
+    },
+  };
+}
+
 /**
  * The one thing an ask names. The model is a setting, written whatever the session is doing: a turn's next request
  * already carries it. The effort has no setting a mod can write, only its command, which Claude Code queues until the
@@ -308,6 +397,7 @@ async function act($: ClaudeMod, prompt: Prompt, ask: SessionModAsk): Promise<Re
     await hearOfWords($, prompt, ask.draft);
     return { took: true };
   }
+  if (ask.context === true) return readWindow($);
   if (typeof ask.effort !== 'string') return refused('the ask names no change');
   const status = (await $.session.info()).state?.status;
   if (status === 'busy') return refused('working');

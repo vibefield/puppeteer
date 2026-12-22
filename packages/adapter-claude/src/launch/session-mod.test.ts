@@ -58,6 +58,13 @@ function session(env?: Record<string, string | undefined>) {
   };
 }
 
+/** Every field a value has, once: `servers[].name`. */
+function fields(value: unknown, at = ''): string[] {
+  if (Array.isArray(value)) return [...new Set(value.flatMap((one) => fields(one, `${at}[]`)))];
+  if (typeof value !== 'object' || value === null) return [at];
+  return Object.entries(value).flatMap(([name, one]) => fields(one, at ? `${at}.${name}` : name));
+}
+
 beforeEach(() => vi.stubGlobal('SESSION_MOD_ENDPOINT', ENDPOINT));
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -131,6 +138,79 @@ describe('the session mod', () => {
     third.answer({ ask: {} });
     expect((await request()).poll.outcome).toMatchObject({ took: false, reason: 'the ask names no change' });
     expect(claude.did).toEqual([]);
+  });
+
+  it('says what the window holds, in the middle of a turn too: these figures and names, and nothing else', async () => {
+    const { claude, request } = session();
+    await claude.start(register);
+    claude.status = 'busy';
+    claude.prompt = { text: 'half a draft', cursor: 4 };
+    const { tokens, breakdown } = claude.usage.context;
+    const memoryFiles = breakdown!.memoryFiles.map((file) => ({ ...file, text: 'what a later one might add' }));
+    claude.usage = { context: { tokens, breakdown: { ...breakdown!, memoryFiles } } };
+    const { poll, answer } = await request();
+    answer({ ask: { context: true } });
+    const { outcome } = (await request()).poll;
+    expect(outcome).toMatchObject({
+      nonce: poll.nonce,
+      took: true,
+      context: { tokens: 25_038, rawMaxTokens: 400_000 },
+    });
+    expect(fields(outcome!.context)).toEqual([
+      'tokens',
+      'rawMaxTokens',
+      'autoCompactThreshold',
+      'categories[].id',
+      'categories[].tokens',
+      'messageBreakdown.toolCallTokens',
+      'messageBreakdown.toolResultTokens',
+      'messageBreakdown.assistantMessageTokens',
+      'messageBreakdown.userMessageTokens',
+      'messageBreakdown.attachmentsByType[].name',
+      'messageBreakdown.attachmentsByType[].tokens',
+      'memoryFiles[].path',
+      'memoryFiles[].type',
+      'memoryFiles[].tokens',
+      'skills[].name',
+      'skills[].source',
+      'skills[].tokens',
+      'skills[].pluginName',
+      'servers[].name',
+      'servers[].state',
+      // The bridge keeps the beginning of a body that is too large.
+      'mcpTools[].name',
+      'mcpTools[].tokens',
+    ]);
+    // What a tool would take once it is asked for is not in the window yet.
+    expect(outcome!.context!.mcpTools).toContainEqual({ name: 'mcp__eager__eager_read', tokens: 88 });
+    expect(outcome!.context!.mcpTools).toContainEqual({ name: 'mcp__probe__probe_read' });
+    expect(claude.fills).toEqual([]);
+    expect(claude.did).toEqual([]);
+  });
+
+  it('leaves out what Claude Code does not say of the window, and says so where it says nothing', async () => {
+    const { claude, request } = session();
+    await claude.start(register);
+    const { categories, rawMaxTokens } = claude.usage.context.breakdown!;
+    claude.servers = undefined;
+    claude.usage = { context: { breakdown: { categories, rawMaxTokens, memoryFiles: [], mcpTools: [] } } };
+    const first = await request();
+    first.answer({ ask: { context: true } });
+    const second = await request();
+    expect(Object.keys(second.poll.outcome!.context!)).toEqual([
+      'rawMaxTokens',
+      'categories',
+      'memoryFiles',
+      'skills',
+      'mcpTools',
+    ]);
+    claude.usage = { context: {} };
+    second.answer({ ask: { context: true } });
+    expect((await request()).poll.outcome).toEqual({
+      nonce: second.poll.nonce,
+      took: false,
+      reason: 'Claude Code gives no figures for the session',
+    });
   });
 
   it('asks again while no host answers, and says how a change went until a host has heard it', async () => {
@@ -270,6 +350,19 @@ describe('what a person has half written', () => {
       expect(claude.sent).toEqual(['from the host']);
       expect(claude.prompt, first).toEqual({ text: DRAFT, cursor: 6 });
     }
+  });
+
+  it('stays aside while the host asks what the window holds, and is back once the words have left', async () => {
+    const { claude, requests, elapse, ask, message } = await drafting();
+    await ask('aside');
+    requests.at(-1)!.answer({ ask: { context: true } });
+    await elapse(0);
+    expect(requests.at(-1)!.poll.outcome).toMatchObject({ took: true, context: { tokens: 25_038 } });
+    expect(claude.prompt).toEqual({ text: '', cursor: 0 });
+    await message('from the host');
+    await ask('sent');
+    expect(claude.sent).toEqual(['from the host']);
+    expect(claude.prompt).toEqual({ text: DRAFT, cursor: 6 });
   });
 
   it('is back at any caret, with nothing before it or nothing after it', async () => {

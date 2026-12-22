@@ -37,7 +37,7 @@ const PLUGIN = {
   name: 'puppeteer-session',
   version: '1.0.0',
   description:
-    'Lets the app that started this session change its model and effort, and send it messages, without disturbing what is half typed in the prompt.',
+    'Lets the app that started this session change its model and effort, send it messages and see what fills its context window, without disturbing what is half typed in the prompt.',
   author: { name: 'puppeteer' },
 };
 

@@ -68,6 +68,7 @@ import { supportsClaudeSessionMod } from './launch/session-mod-staging.js';
 import { createClaudeSessionSelection, type ClaudeSessionSelection } from './observation/session-selection.js';
 import { takeClaudeHookSpool, type ClaudeSpooledStart } from './observation/hook-spool.js';
 import { createPromptInjector, type PromptInjector } from './services/prompt.js';
+import { createClaudeContext } from './services/context.js';
 import { createClaudeModelSwitch } from './services/model-switch.js';
 import { createClaudeSessionMod } from './services/session-mod.js';
 import { createClaudeTurnStop } from './services/turn-stop.js';
@@ -702,6 +703,7 @@ function createClaudeObservation(
             ? 'native question dialog pending'
             : undefined,
   });
+  const context = createClaudeContext(sessionMod);
   bridge.serveSessionMod?.((poll, closed) => sessionMod.answer(poll, closed));
 
   function leaveSessionMod(): void {
@@ -1451,6 +1453,9 @@ function createClaudeObservation(
           }),
           get modelSwitch() {
             return modelSwitch.service();
+          },
+          get context() {
+            return sessionMod.heard() ? context : undefined;
           },
         },
         pollTranscript: async () => {
