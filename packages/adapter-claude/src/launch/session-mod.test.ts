@@ -525,6 +525,15 @@ describe('Ultracode', () => {
     expect(next()!.ultracode).toBe(true);
   });
 
+  it('takes a row without a text as nothing, and fails at none', async () => {
+    const { claude, elapse, told } = await begun((session) => (session.settings = { ultracode: true }));
+    const text = `<local-command-stdout>${ULTRACODE_PRINTS.off}</local-command-stdout>`;
+    for (const message of [undefined, {}, { content: [] }, { content: [{ type: 'image' }] }, { content: text }])
+      await expect(claude.append(message)).resolves.toBeDefined();
+    await elapse(5_000);
+    expect(told()).toEqual([]);
+  });
+
   it('is not known once a command of the person’s printed nothing, as in a turn, until it is said', async () => {
     const { claude, elapse, told } = await begun();
     const said = () => told().map(({ poll }) => poll.ultracode);

@@ -184,7 +184,7 @@ interface ClaudeModOn {
   (
     event: 'session.append',
     match: { door: 'command' },
-    hook: Hook<{ message: { content: ReadonlyArray<{ text?: string | undefined }> } }>,
+    hook: Hook<{ message?: { content?: ReadonlyArray<{ text?: string | undefined }> | undefined } | undefined }>,
   ): unknown;
   (
     event: 'session.append',
@@ -622,7 +622,7 @@ export const register = (on: ClaudeModOn): void => {
   });
   on('session.append', { door: 'command' }, async ($, event, next) => {
     const appended = await next(event);
-    commandWrote(ultracode, event.message.content[0]?.text);
+    commandWrote(ultracode, event.message?.content?.[0]?.text);
     return appended;
   });
   on(

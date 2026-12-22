@@ -154,8 +154,12 @@ export class FakeClaudeSession {
   }
 
   async row(text: string): Promise<void> {
-    const message = { type: 'user', role: 'user', content: [{ type: 'text', text }] };
-    await this.raise('session.append', { door: 'command' }, { door: 'command', message });
+    await this.append({ type: 'user', role: 'user', content: [{ type: 'text', text }] });
+  }
+
+  /** What a command puts into the conversation, whatever it is; fails where the mod's hook does. */
+  append(message: unknown): Promise<unknown> {
+    return this.raise('session.append', { door: 'command' }, { door: 'command', message });
   }
 
   /** The note Claude Code gives the model, or a subagent, with the first message after Ultracode was turned. */
