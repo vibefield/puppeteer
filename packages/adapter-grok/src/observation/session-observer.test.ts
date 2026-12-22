@@ -11,16 +11,29 @@ import { grokUpdatesPath, latestGrokSessionId } from './session-discovery.js';
 
 const temporaryDirectories: string[] = [];
 
-it('uses the native model cache for live context before the first signals snapshot', async () => {
+it.each([
+  { size: 'the model’s own', summary: {}, capacityTokens: 256_000 },
+  { size: 'the one picked for the session', summary: { context_window: 500_000 }, capacityTokens: 500_000 },
+  {
+    size: 'the model’s own over a pick it does not offer',
+    summary: { context_window: 1_000_000 },
+    capacityTokens: 256_000,
+  },
+])('knows the window before the first signals snapshot: $size', async ({ summary, capacityTokens }) => {
   const directory = await mkdtemp(join(tmpdir(), 'puppeteer-grok-initial-context-'));
   temporaryDirectories.push(directory);
   const updatesPath = grokUpdatesPath('/repo', 'session', directory);
   await mkdir(dirname(updatesPath), { recursive: true });
   await writeFile(
     join(directory, 'models_cache.json'),
-    JSON.stringify({ models: { 'grok-4.6': { context_window: 500_000 } } }),
+    JSON.stringify({
+      models: { 'grok-4.7': { info: { context_window: 256_000, context_windows: [256_000, 500_000] } } },
+    }),
   );
-  await writeFile(join(dirname(updatesPath), 'summary.json'), JSON.stringify({ current_model_id: 'grok-4.6' }));
+  await writeFile(
+    join(dirname(updatesPath), 'summary.json'),
+    JSON.stringify({ current_model_id: 'grok-4.7', ...summary }),
+  );
   await writeFile(
     updatesPath,
     JSON.stringify({
@@ -40,7 +53,7 @@ it('uses the native model cache for live context before the first signals snapsh
     await observer.poll();
     expect(received).toContainEqual(
       expect.objectContaining({
-        event: { type: 'context-window:updated', usedTokens: 1_897, capacityTokens: 500_000 },
+        event: { type: 'context-window:updated', usedTokens: 1_897, capacityTokens },
         timestamp: '2026-09-11T23:05:27.000Z',
       }),
     );

@@ -445,12 +445,16 @@ export function createGrokSessionObserver(
           const needsCapacity = contextCapacity === undefined || lastModelId !== undefined;
           lastModelId = modelId;
           // Fresh sessions do not have signals.json until their first turn
-          // finishes. Grok's own model cache supplies capacity in the meantime.
+          // finishes. Grok's own model cache supplies capacity in the meantime:
+          // the size picked for the session where the model offers it, or else
+          // the model's own.
           try {
             const cache = JSON.parse(
               await readFile(options.modelsCachePath ?? join(dirname(sessionsRoot), 'models_cache.json'), 'utf8'),
             );
-            const capacity = cache?.models?.[modelId]?.context_window;
+            const model = cache?.models?.[modelId]?.info;
+            const picked = summary.context_window;
+            const capacity = model?.context_windows?.includes(picked) ? picked : model?.context_window;
             if (needsCapacity && typeof capacity === 'number' && Number.isFinite(capacity) && capacity > 0)
               contextCapacity = capacity;
           } catch {
