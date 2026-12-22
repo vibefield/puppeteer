@@ -1,10 +1,10 @@
 /**
- * WebSocket-over-unix-socket transport for the app-server channel
- * (docs/archive/IMPOSTER.md §9.3).
+ * WebSocket transport for the app-server channel, on a unix socket or a loopback
+ * port (docs/archive/IMPOSTER.md §9.3).
  *
  * Codex frames JSON-RPC as WebSocket on every socket transport; ONLY stdio is
  * NDJSON (CODEX-SURFACE-FINDINGS §8). Since `adapter-codex` runs
- * `codex app-server --listen unix://<sock>` for every real session and talks to
+ * `codex app-server --listen <address>` for every real session and talks to
  * it over exactly this, an imposter that spoke stdio alone had a hole where the
  * adapter carries the most weight — and could not stand in for codex inside a
  * pane at all.
@@ -15,12 +15,11 @@
  * table and one op timeline behind both. Framing lives here and nowhere else.
  *
  * Hand-rolled for the same reason the adapter's client half is: node's built-in
- * WebSocket is TCP-only, and a unix socket is the whole point (no port, no
- * network exposure, filesystem-scoped).
+ * WebSocket is TCP-only and has no server half.
  */
 
-import { createHash, randomBytes } from 'node:crypto';
-import { connect, createServer, type Server, type Socket } from 'node:net';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { connect, createServer, type AddressInfo, type Server, type Socket } from 'node:net';
 import { rmSync } from 'node:fs';
 import { PassThrough, Writable, type Readable } from 'node:stream';
 
@@ -167,15 +166,43 @@ export interface WebSocketConnection {
   close(): void;
 }
 
-export interface UnixWebSocketServerOptions {
-  socketPath: string;
+/** Where an app-server listens or is reached. Port 0 asks the system for a free one. */
+export type WebSocketAddress = { path: string } | { host: string; port: number };
+
+/** `unix:///path/to.sock` or `ws://127.0.0.1:4500`; undefined for anything else. */
+export function webSocketAddress(url: string): WebSocketAddress | undefined {
+  const path = /^unix:\/\/(.+)$/i.exec(url)?.[1];
+  if (path !== undefined) return { path };
+  const [, host, port] = /^ws:\/\/([^/:]+):(\d{1,5})\/?$/i.exec(url) ?? [];
+  return host === undefined || port === undefined ? undefined : { host, port: Number(port) };
+}
+
+export interface WebSocketServerOptions {
+  address: WebSocketAddress;
+  /**
+   * SHA-256 of the bearer token a client must bring, in hex. The vendor asks for
+   * it on a port alone and starts its unix listener without it, and so does this.
+   */
+  tokenDigest?: string | undefined;
   onConnection(connection: WebSocketConnection): void;
   log?(message: string): void;
 }
 
-export interface UnixWebSocketServer {
-  socketPath: string;
+export interface WebSocketServer {
+  /** The address a client is given, with the port the system chose. */
+  url: string;
   close(): Promise<void>;
+}
+
+const refusal = (status: string, body = ''): string =>
+  `HTTP/1.1 ${status}\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`;
+
+/** What keeps this request out, in the vendor's own words, or undefined when it brings the token. */
+function unauthorized(request: string, tokenDigest: string): string | undefined {
+  const token = /\r\nauthorization:[ \t]*bearer[ \t]+([^\r\n]+)/i.exec(request)?.[1]?.trim();
+  if (!token) return 'missing websocket bearer token';
+  const brought = createHash('sha256').update(token).digest();
+  return timingSafeEqual(brought, Buffer.from(tokenDigest, 'hex')) ? undefined : 'invalid websocket bearer token';
 }
 
 function handshakeResponse(request: string): string | undefined {
@@ -193,7 +220,7 @@ function handshakeResponse(request: string): string | undefined {
   );
 }
 
-function serveConnection(socket: Socket, options: UnixWebSocketServerOptions): void {
+function serveConnection(socket: Socket, options: WebSocketServerOptions): void {
   const log = options.log ?? ((): void => {});
   const decoder = new FrameDecoder(true);
   const input = new PassThrough();
@@ -230,9 +257,18 @@ function serveConnection(socket: Socket, options: UnixWebSocketServerOptions): v
         if (headers.length > 16 * 1024) shutdown();
         return;
       }
-      const response = handshakeResponse(headers.slice(0, end + 4));
+      const request = headers.slice(0, end + 4);
+      const kept =
+        options.tokenDigest === undefined || 'path' in options.address
+          ? undefined
+          : unauthorized(request, options.tokenDigest);
+      if (kept !== undefined) {
+        socket.end(refusal('401 Unauthorized', kept));
+        return;
+      }
+      const response = handshakeResponse(request);
       if (!response) {
-        socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+        socket.end(refusal('400 Bad Request'));
         return;
       }
       const remainder = Buffer.from(headers.slice(end + 4), 'binary');
@@ -274,8 +310,8 @@ function serveConnection(socket: Socket, options: UnixWebSocketServerOptions): v
 }
 
 /**
- * Connect to an app-server on a unix socket, as the vendor's own TUI does when
- * it is handed `--remote unix://…`.
+ * Connect to an app-server, as the vendor's own TUI does when it is handed
+ * `--remote <address>`.
  *
  * The imposter needs this to ATTACH: a pane running `ai --codex resume <id>
  * --remote …` owns no session of its own, it joins one someone else owns. The
@@ -284,8 +320,8 @@ function serveConnection(socket: Socket, options: UnixWebSocketServerOptions): v
  * conformance suite a mirror — both sides would agree by construction, and
  * agreeing is the thing under test.
  */
-export async function connectUnixWebSocket(socketPath: string): Promise<WebSocketConnection> {
-  const socket = connect(socketPath);
+export async function connectWebSocket(address: WebSocketAddress): Promise<WebSocketConnection> {
+  const socket = connect(address);
   const decoder = new FrameDecoder(false);
   const input = new PassThrough();
   let closed = false;
@@ -363,12 +399,13 @@ export async function connectUnixWebSocket(socketPath: string): Promise<WebSocke
 }
 
 /**
- * Listen for app-server clients on a unix socket.
+ * Listen for app-server clients.
  *
- * The socket file is removed on close, so that a stopped server leaves no
+ * A unix socket's file is removed on close, so that a stopped server leaves no
  * file at the path that nothing listens on.
  */
-export async function listenUnixWebSocket(options: UnixWebSocketServerOptions): Promise<UnixWebSocketServer> {
+export async function listenWebSocket(options: WebSocketServerOptions): Promise<WebSocketServer> {
+  const { address } = options;
   // Tracked so `close()` can end them. `Server.close()` stops accepting and
   // then waits for existing connections, which on a long-lived app-server means
   // waiting forever — the controller and the TUI have no reason to hang up just
@@ -382,18 +419,19 @@ export async function listenUnixWebSocket(options: UnixWebSocketServerOptions): 
   await new Promise<void>((resolve, reject) => {
     const onError = (error: Error): void => reject(error);
     server.once('error', onError);
-    server.listen(options.socketPath, () => {
+    server.listen(address, () => {
       server.off('error', onError);
       resolve();
     });
   });
   return {
-    socketPath: options.socketPath,
+    url:
+      'path' in address ? `unix://${address.path}` : `ws://${address.host}:${(server.address() as AddressInfo).port}`,
     close: () =>
       new Promise<void>((resolve) => {
         server.close(() => {
           try {
-            rmSync(options.socketPath, { force: true });
+            if ('path' in address) rmSync(address.path, { force: true });
           } catch {
             // Losing the race to remove it is not a failure worth reporting.
           }

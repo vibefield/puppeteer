@@ -1,7 +1,12 @@
 {
   "$server": {
     "command": "app-server",
-    "listen": { "flag": "--listen", "transports": ["unix"] },
+    "listen": {
+      "flag": "--listen",
+      "transports": ["unix", "ws"],
+      "readiness": "codex app-server (WebSockets)\n  listening on: $url",
+      "auth": { "flag": "--ws-auth", "mode": "capability-token", "digestFlag": "--ws-token-sha256" }
+    },
     "notification": { "emittedAtMs": "$nowMs" },
     "gate": { "until": "initialize", "error": { "code": -32600, "message": "Not initialized" } }
   },

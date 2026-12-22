@@ -103,8 +103,17 @@ export interface ServeServer {
    * `transports` names the address schemes this persona can actually be served
    * over; an address the imposter cannot honour is refused loudly rather than
    * silently falling back to stdio, which would look like it worked.
+   *
+   * `readiness` is what the vendor prints on stderr once its port is bound, with
+   * `$url` for the address: the one place a client of port 0 learns it. `auth` is
+   * how the vendor is told to ask who connects, by the digest of a token.
    */
-  listen?: { flag: string; transports: string[] };
+  listen?: {
+    flag: string;
+    transports: string[];
+    readiness?: string;
+    auth?: { flag: string; mode: string; digestFlag: string };
+  };
 }
 
 export interface ServeDocument {
