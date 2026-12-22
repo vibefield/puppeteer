@@ -888,6 +888,10 @@ describe('the spend view over a window its host lends', () => {
       expect(await read([held, gone], { truncated: true })).toBe('~$27.00+');
       // Nothing prices a session no row holds: it has no line, and nothing else says it is left out.
       expect(await read([held, gone, session('claude:unpriced', { coverage: 'unavailable' })])).toBe('~$27.00+');
+      // An agent nothing prices is named beside the number: its own session adds no plus.
+      const unpriced = recorded().find((agent) => agent.id === 'swarm-lab')!;
+      const its = session('grok:its', { id: 'swarm-lab', coverage: 'unavailable' });
+      expect(await read([held, gone, its], {}, [running(), unpriced])).toBe('~$27.00');
       // A run that went partly unpriced before the window is whole in it.
       expect(await read([held, gone], {}, [partly])).toBe('~$27.00');
     });

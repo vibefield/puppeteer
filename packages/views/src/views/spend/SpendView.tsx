@@ -510,10 +510,11 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
   const order = rows.map((row) => row.id);
 
   // The hero: what the rows had spent by the moment, a plus when some went unpriced or nobody recorded it, and the
-  // burn — exactly the sum of the rates they print (review must-fix 2). The agents nothing prices are named beside it.
+  // burn — exactly the sum of the rates they print (review must-fix 2). The agents nothing prices are named beside it;
+  // a session no row holds is not.
+  const unsaid = longer?.sessions.some(({ id, coverage }) => coverage === 'unavailable' && !names.has(id ?? ''));
   let spent = 0;
-  let partial =
-    longer?.truncated === true || longer?.sessions.some(({ coverage }) => coverage === 'unavailable') === true;
+  let partial = longer?.truncated === true || unsaid === true;
   let perMinute = 0;
   for (const row of [...rows, ...foot]) {
     if (row.state.key === 'before') continue;
