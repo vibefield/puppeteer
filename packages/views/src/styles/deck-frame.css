@@ -185,10 +185,12 @@
   overflow: visible;
 }
 
-/* and the pane's name gives way before them, by its end: a button cut to nothing can't be pressed */
+/* and the pane's name has what they leave, and gives way by its end: were it to share a lack of room with them, one
+   pixel of it would cut their words */
 .vf-pane-facts.is-host ~ .vf-pane-badge {
-  flex: 0 99 auto;
+  flex: 1 1 0;
   min-width: 52px;
+  max-width: max-content;
 }
 
 /* the readout: model · effort, lowercase. Its ink is 70% (50% until
