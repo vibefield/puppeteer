@@ -35,7 +35,7 @@ import {
   type AgentBriefingWithheld,
   type AgentRunBriefing,
 } from '@vibefield/puppeteer-core';
-import { CODEX_BRIEFING_CAPABILITIES } from './briefing.js';
+import { CODEX_BRIEFING_CAPABILITIES, codexBriefingParams } from './briefing.js';
 import { CodexPromptEchoes } from './prompt-echo.js';
 import { randomUUID } from 'node:crypto';
 import type {
@@ -140,6 +140,19 @@ const THREAD_MOVES: ReadonlyMap<string, CodexThreadMove> = new Map<string, Codex
 /** Requests awaiting their answer, at most; past it the oldest is forgotten. */
 const MAX_PENDING_MOVES = 32;
 
+/** Whether such a request takes the person there. */
+function movesPerson(move: CodexThreadMove, params: Record<string, unknown> | undefined): boolean {
+  // /side returns to a still-live parent without a thread/resume. The remote TUI
+  // forks an ephemeral user thread. Saved side chats have their own source.
+  if (move === 'fork') return params?.ephemeral !== true && params?.threadSource !== 'tui_side_chat';
+  // Codex 0.177.3 starts hidden threads to generate titles and recaps (findings C10).
+  // Their replies also name a new thread, but the user is still on the original turn.
+  if (move === 'new' && params?.ephemeral === true) {
+    return params.threadSource !== 'thread_title' && params.threadSource !== 'system';
+  }
+  return true;
+}
+
 const record = (value: unknown): Record<string, unknown> | undefined =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 
@@ -196,18 +209,7 @@ export function codexThreadMoves(
       const key = requestKey(request?.id);
       if (key === undefined) return;
       pending.delete(key);
-      // /side returns to a still-live parent without a thread/resume. The remote TUI
-      // forks an ephemeral user thread. Saved side chats have their own source.
-      if (move === 'fork' && (params?.ephemeral === true || params?.threadSource === 'tui_side_chat')) return;
-      // Codex 0.177.3 starts hidden threads to generate titles and recaps (findings C10).
-      // Their replies also name a new thread, but the user is still on the original turn.
-      if (
-        move === 'new' &&
-        params?.ephemeral === true &&
-        (params.threadSource === 'thread_title' || params.threadSource === 'system')
-      ) {
-        return;
-      }
+      if (!movesPerson(move, params)) return;
       pending.set(key, move);
       if (pending.size > MAX_PENDING_MOVES) pending.delete(pending.keys().next().value as string);
     },
@@ -232,6 +234,38 @@ export function codexThreadMoves(
         arrival = from !== undefined && at !== undefined && at !== from ? { at, from } : undefined;
       },
     },
+  };
+}
+
+/**
+ * Gives each thread the TUI opens the briefing the run's first one got. A `/new`, `/clear`, `/fork` or `/resume` typed
+ * in the pane names no tool server and no instructions, so its thread had neither (0.179.0, 2026-12-22). They ride the
+ * TUI's own request, thread-local as at the launch (`briefing.ts`), and what the TUI set itself stays. A request that
+ * goes on as it is gets undefined, and a briefing that gives Codex nothing has no such function at all.
+ */
+export function codexBriefedMoves(
+  briefing: AgentRunBriefing,
+  observed: () => string | undefined,
+): ((message: unknown) => unknown) | undefined {
+  const { config, developerInstructions } = codexBriefingParams(briefing);
+  if (config === undefined && developerInstructions === undefined) return undefined;
+  return (message) => {
+    const request = record(message);
+    const params = record(request?.params);
+    const move = typeof request?.method === 'string' ? THREAD_MOVES.get(request.method) : undefined;
+    if (move === undefined || params === undefined || !movesPerson(move, params)) return undefined;
+    // The thread the run is on has its briefing. The TUI joins it at the launch, and again when its connection broke.
+    if (move === 'resume' && params.threadId === observed()) return undefined;
+    return {
+      ...request,
+      params: {
+        ...params,
+        ...(config === undefined ? {} : { config: { ...config, ...record(params.config) } }),
+        ...(developerInstructions === undefined
+          ? {}
+          : { developerInstructions: params.developerInstructions ?? developerInstructions }),
+      },
+    };
   };
 }
 
@@ -372,8 +406,14 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
 
   // Always join the owned/resumed thread — never bare `--remote` (that creates
   // a second, unmaterialized thread on first keystroke). The TUI joins through a
-  // tap, which hears the thread it moves to (`codexThreadMoves`).
-  tap = createWebSocketTapProxy(serverEndpoint, moves.clientMessage, moves.serverReader);
+  // tap, which hears the thread it moves to (`codexThreadMoves`) and, in a briefed
+  // run, gives that thread the briefing too (`codexBriefedMoves`).
+  tap = createWebSocketTapProxy(
+    serverEndpoint,
+    moves.clientMessage,
+    moves.serverReader,
+    codexBriefedMoves(observer.briefing ?? {}, () => observer.sessionId),
+  );
   try {
     await tap.ready();
   } catch (error) {

@@ -161,6 +161,8 @@ export interface CodexObserver {
   observationLevel(): ObservationLevel;
   threadPath(): string | undefined;
   readonly events: AgentAdapterEventSource;
+  /** The run's briefing as the preflight left it, which the thread it launched with was started or resumed with. */
+  readonly briefing?: AgentRunBriefing | undefined;
   /** Fields the preflight withheld under `briefingRefusal: 'withhold'`. */
   readonly briefingWithheld?: readonly AgentBriefingWithheld[] | undefined;
   /** Fires once a thread is picked up and its live stream is open. */
@@ -258,6 +260,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
         }
       : {}),
   };
+  let briefing: AgentRunBriefing = {};
   let briefingWithheld: readonly AgentBriefingWithheld[] = [];
   const client = new AppServerClient(opts.transport);
   const history = new CodexThreadHistory(client);
@@ -763,6 +766,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
           (method, params) => client.request(method, params),
         ),
     );
+    briefing = settled.briefing;
     briefingWithheld = settled.withheld;
     opts = {
       ...opts,
@@ -863,6 +867,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     },
     observationLevel: () => observation,
     threadPath: () => threadPath,
+    briefing,
     briefingWithheld,
     events: {
       onCandidate(listener) {

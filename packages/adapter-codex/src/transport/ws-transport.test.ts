@@ -181,6 +181,95 @@ describe('createWebSocketTapProxy reading the answers', () => {
   });
 });
 
+describe('createWebSocketTapProxy changing a client message on its way', () => {
+  const UPGRADE = Buffer.from('GET / HTTP/1.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n');
+  const request = (id: number, method: string, params: object = {}) => ({ id, method, params });
+  const text = (message: unknown) => frame(0x1, Buffer.from(JSON.stringify(message)), { masked: true });
+  const PING = frame(0x9, Buffer.from('still here'), { masked: true });
+  const START = request(2, 'thread/start', { config: null });
+  // Longer than one frame length field, one socket read and one byte a letter.
+  const ANSWERED = { ...START, params: { config: { a: 1 }, developerInstructions: 'é'.repeat(70_000) } };
+
+  /** What reaches the server when the client writes `sent` in pieces that respect no frame's edges. */
+  async function arrivesAs(sent: Buffer, bytes: number): Promise<Buffer> {
+    const arrived: Buffer[] = [];
+    const upstream = createServer((socket) => socket.on('data', (chunk) => arrived.push(chunk)));
+    await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve));
+    const { port } = upstream.address() as { port: number };
+    const tap = createWebSocketTapProxy(
+      { kind: 'websocket', url: `ws://127.0.0.1:${port}` },
+      () => undefined,
+      undefined,
+      (message) => ((message as { method: string }).method === 'thread/start' ? ANSWERED : undefined),
+    );
+    await tap.ready();
+    const endpoint = tap.endpoint();
+    if (endpoint.kind !== 'websocket') throw new Error('tap did not bind TCP');
+    const client = createConnection({ host: '127.0.0.1', port: Number(new URL(endpoint.url).port) });
+    client.setNoDelay(true);
+    await new Promise<void>((resolve) => client.once('connect', resolve));
+    for (let at = 0; at < sent.length; at += 7) {
+      client.write(sent.subarray(at, at + 7));
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    try {
+      await vi.waitFor(() => expect(Buffer.concat(arrived).length).toBe(bytes));
+    } finally {
+      client.destroy();
+      await tap.dispose();
+      await new Promise<void>((resolve) => upstream.close(() => resolve()));
+    }
+    return Buffer.concat(arrived);
+  }
+
+  /** The bytes of one masked text frame that needs the 64-bit length, and the message in it. */
+  const LONG_FRAME = 14 + Buffer.byteLength(JSON.stringify(ANSWERED));
+  function longFrame(bytes: Buffer): unknown {
+    expect([bytes[0], bytes[1]]).toEqual([0x81, 0xff]);
+    expect(Number(bytes.readBigUInt64BE(2))).toBe(bytes.length - 14);
+    const mask = bytes.subarray(10, 14);
+    const payload = Buffer.from(bytes.subarray(14).map((byte, index) => byte ^ mask[index % 4]!));
+    return JSON.parse(payload.toString('utf8'));
+  }
+
+  it("sends what it is given in the message's place, and every other byte as it came", async () => {
+    const before = Buffer.concat([UPGRADE, text(request(1, 'thread/read')), PING]);
+    const after = Buffer.concat([text(request(3, 'turn/start')), PING]);
+    const arrived = await arrivesAs(
+      Buffer.concat([before, text(START), after]),
+      before.length + LONG_FRAME + after.length,
+    );
+    expect(arrived.subarray(0, before.length)).toEqual(before);
+    expect(longFrame(arrived.subarray(before.length, before.length + LONG_FRAME))).toEqual(ANSWERED);
+    expect(arrived.subarray(before.length + LONG_FRAME)).toEqual(after);
+  });
+
+  it('reads a message in fragments whole, and lets a control frame inside it go first', async () => {
+    const inTwo = (message: unknown): [Buffer, Buffer] => {
+      const whole = Buffer.from(JSON.stringify(message));
+      return [
+        frame(0x1, whole.subarray(0, 9), { fin: false, masked: true }),
+        frame(0x0, whole.subarray(9), { masked: true }),
+      ];
+    };
+    const [first, last] = inTwo(request(1, 'thread/read'));
+    const [begun, ended] = inTwo(START);
+    const before = Buffer.concat([UPGRADE, PING, first, last, PING]);
+    const arrived = await arrivesAs(
+      Buffer.concat([UPGRADE, first, PING, last, begun, PING, ended]),
+      before.length + LONG_FRAME,
+    );
+    expect(arrived.subarray(0, before.length)).toEqual(before);
+    expect(longFrame(arrived.subarray(before.length))).toEqual(ANSWERED);
+  });
+
+  it('passes everything on as it came once the framing is one it does not know', async () => {
+    const compressed = Buffer.from([0xc1, 0x82, 1, 2, 3, 4, 5, 6]);
+    const sent = Buffer.concat([UPGRADE, text(request(1, 'thread/read')), compressed, text(START), PING]);
+    expect(await arrivesAs(sent, sent.length)).toEqual(sent);
+  });
+});
+
 describe.skipIf(!posix)('wsOverUnixTransport', () => {
   it('reassembles fragmented app-server responses before parsing JSON', async () => {
     const socketPath = join(realpathSync(tmpdir()), `cx-fragmented-${process.pid}.sock`);

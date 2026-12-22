@@ -1495,6 +1495,7 @@ describe('observer run briefing', () => {
           { field: 'mcpServers', code: 'CONFLICTING_LAUNCH_FIELD' },
           { field: 'allowTools', code: 'CONFLICTING_LAUNCH_FIELD' },
         ]);
+        expect(observer.briefing).toEqual({ instructions: 'role' });
         expect(close).not.toHaveBeenCalled();
       } finally {
         await observer.dispose();
@@ -1513,6 +1514,7 @@ describe('observer run briefing', () => {
         const resume = server.calls().find((call) => call.method === 'thread/resume')!;
         expect(JSON.stringify(resume.params)).not.toContain('door');
         expect(observer.briefingWithheld).toEqual([{ field: 'mcpServers', code: 'CONFLICTING_LAUNCH_FIELD' }]);
+        expect(observer.briefing).toEqual({});
       } finally {
         await observer.dispose();
       }
@@ -1565,6 +1567,7 @@ describe('observer run briefing', () => {
       });
       try {
         expect(observer.briefingWithheld).toEqual([]);
+        expect(observer.briefing).toEqual({ mcpServers: servers });
         expect(JSON.stringify(server.calls().find((call) => call.method === 'thread/start')!.params)).toContain('door');
       } finally {
         await observer.dispose();

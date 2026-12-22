@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdapterEventCandidate, AgentHost, AgentTurnStopService } from '@vibefield/puppeteer-core';
+import type {
+  AdapterEventCandidate,
+  AgentHost,
+  AgentRunBriefing,
+  AgentTurnStopService,
+} from '@vibefield/puppeteer-core';
 
 const fakes = vi.hoisted(() => {
   const observerListeners = new Set<(candidate: AdapterEventCandidate) => void>();
@@ -26,6 +31,7 @@ const fakes = vi.hoisted(() => {
     tapDispose: vi.fn(),
     tapClientMessage: undefined as ((message: unknown) => void) | undefined,
     tapServerReader: undefined as { waiting(): boolean; message(message: unknown): void } | undefined,
+    tapAmends: undefined as ((message: unknown) => unknown) | undefined,
   };
 });
 
@@ -47,9 +53,11 @@ vi.mock('../transport/ws-transport.js', () => ({
       _upstream: { kind: string; path?: string; url?: string },
       onClientMessage: (message: unknown) => void,
       onServerMessage?: { waiting(): boolean; message(message: unknown): void },
+      amendClientMessage?: (message: unknown) => unknown,
     ) => {
       fakes.tapClientMessage = onClientMessage;
       fakes.tapServerReader = onServerMessage;
+      fakes.tapAmends = amendClientMessage;
       return {
         endpoint: () => ({ kind: 'unix', path: '/tmp/codex-tap.sock' }),
         ready: fakes.tapReady,
@@ -785,7 +793,7 @@ describe('Codex TUI preparation', () => {
 
   describe('the thread the TUI moves to', () => {
     /** An observer whose thread a test sets, as the real one does once it attaches. */
-    function movingObserver(initial: string | undefined) {
+    function movingObserver(initial: string | undefined, briefing?: AgentRunBriefing) {
       let observed = initial;
       const attachThread = vi.fn(async (threadId: string) => {
         observed = threadId;
@@ -795,6 +803,7 @@ describe('Codex TUI preparation', () => {
         get sessionId() {
           return observed;
         },
+        briefing,
         observationLevel: () => 'structured',
         threadPath: () => undefined,
         events: { onCandidate: fakes.observerOnCandidate },
@@ -886,6 +895,102 @@ describe('Codex TUI preparation', () => {
       asks(7, 'thread/archive', 'thread-taken');
       expect(moves().slice(2)).toEqual([['thread-taken', 'fork']]);
       await prepared.dispose();
+    });
+
+    describe('in a briefed run', () => {
+      const BRIEFING = {
+        mcpServers: { field: { command: 'door', env: { TOKEN: 'secret' } } },
+        allowTools: ['field/*'],
+        instructions: 'role',
+      };
+      const DOOR = {
+        'mcp_servers.field': {
+          command: 'door',
+          args: [],
+          env: { TOKEN: 'secret' },
+          enabled: true,
+          default_tools_approval_mode: 'approve',
+        },
+      };
+      const prepare = async (briefing: AgentRunBriefing, given: AgentRunBriefing = briefing) => {
+        movingObserver('thread-1', given);
+        const prepared = await prepareCodexTuiSession({
+          cwd: '/work',
+          host: host(),
+          ...briefing,
+          briefingRefusal: 'withhold',
+        });
+        return { prepared, sent: (message: object) => (fakes.tapAmends!(message) ?? message) as object };
+      };
+      /** What 0.179.0's TUI sends of its own at a `/new`: its launch overrides, and no instructions. */
+      const NEW = {
+        id: 12,
+        method: 'thread/start',
+        params: { config: { 'features.goals': false }, developerInstructions: null, threadSource: 'user' },
+      };
+
+      it('gives each thread the person goes to the tools and the instructions the first one got', async () => {
+        const { prepared, sent } = await prepare(BRIEFING);
+        expect(sent(NEW)).toEqual({
+          id: 12,
+          method: 'thread/start',
+          params: { config: { 'features.goals': false, ...DOOR }, developerInstructions: 'role', threadSource: 'user' },
+        });
+        const fork = { id: 13, method: 'thread/fork', params: { threadId: 'thread-1', threadSource: 'user' } };
+        expect(sent(fork)).toEqual({
+          ...fork,
+          params: { ...fork.params, config: DOOR, developerInstructions: 'role' },
+        });
+        const resume = { id: 14, method: 'thread/resume', params: { threadId: 'thread-old', config: null } };
+        expect(sent(resume)).toEqual({
+          ...resume,
+          params: { threadId: 'thread-old', config: DOOR, developerInstructions: 'role' },
+        });
+        await prepared.dispose();
+      });
+
+      it('touches no other request: its own thread, a side question, a title, a turn', async () => {
+        const { prepared } = await prepare(BRIEFING);
+        for (const [method, params] of [
+          // the TUI joining the run's thread at the launch, or again after its connection broke
+          ['thread/resume', { threadId: 'thread-1' }],
+          ['thread/fork', { threadId: 'thread-1', ephemeral: true, threadSource: 'user' }],
+          ['thread/fork', { threadId: 'thread-1', threadSource: 'tui_side_chat' }],
+          ['thread/start', { ephemeral: true, threadSource: 'thread_title' }],
+          ['thread/start', { ephemeral: true, threadSource: 'system' }],
+          ['turn/start', { threadId: 'thread-1', config: null }],
+        ] as const) {
+          expect(fakes.tapAmends!({ id: 1, method, params }), method).toBeUndefined();
+        }
+        expect(fakes.tapAmends!({ id: 1, result: { thread: { id: 'thread-2' } } })).toBeUndefined();
+        await prepared.dispose();
+      });
+
+      it('leaves what the TUI set itself', async () => {
+        const { prepared, sent } = await prepare(BRIEFING);
+        const own = {
+          ...NEW,
+          params: { config: { 'mcp_servers.field': 'its own' }, developerInstructions: 'its own' },
+        };
+        expect(sent(own)).toEqual(own);
+        await prepared.dispose();
+      });
+
+      it('gives nothing the launch went ahead without', async () => {
+        const { prepared, sent } = await prepare(BRIEFING, { instructions: 'role' });
+        expect(sent(NEW)).toEqual({ ...NEW, params: { ...NEW.params, developerInstructions: 'role' } });
+        await prepared.dispose();
+      });
+
+      it.each([
+        ['no briefing', {}, {}],
+        ['a briefing withheld whole', BRIEFING, {}],
+        ['a briefing that gives Codex nothing', { allowTools: [] }, { allowTools: [] }],
+      ])('does not even read for a run with %s', async (_, briefing, given) => {
+        const { prepared } = await prepare(briefing, given);
+        expect(fakes.tapAmends).toBeUndefined();
+        await prepared.dispose();
+      });
     });
 
     it('drops a request answered with an error, reads no other answer, and forgets the oldest of many', async () => {

@@ -54,6 +54,8 @@ function encodeFrame(opcode: number, payload: Buffer): Buffer {
 interface DecodedFrame {
   opcode: number;
   payload: Buffer;
+  /** The bytes it came in: its frame, or all the frames of a message sent in fragments. */
+  raw: Buffer;
 }
 
 /**
@@ -64,14 +66,14 @@ interface DecodedFrame {
 class FrameDecoder {
   private buf = Buffer.alloc(0);
   private fragmentedOpcode: number | undefined;
-  private fragmentedPayloads: Buffer[] = [];
+  private fragments: { payload: Buffer; raw: Buffer }[] = [];
   private fragmentedBytes = 0;
 
-  feed(chunk: Buffer): DecodedFrame[] {
+  /** The frames `chunk` completes, each as it is read. A framing error throws and leaves what is unread in `rest`. */
+  *feed(chunk: Buffer): Generator<DecodedFrame, void> {
     this.buf = Buffer.concat([this.buf, chunk]);
-    const frames: DecodedFrame[] = [];
     for (;;) {
-      if (this.buf.length < 2) break;
+      if (this.buf.length < 2) return;
       const first = this.buf[0]!;
       const b1 = this.buf[1]!;
       const fin = (first & 0x80) !== 0;
@@ -81,64 +83,68 @@ class FrameDecoder {
       let len = b1 & 0x7f;
       let off = 2;
       if (len === 126) {
-        if (this.buf.length < 4) break;
+        if (this.buf.length < 4) return;
         len = this.buf.readUInt16BE(2);
         off = 4;
       } else if (len === 127) {
-        if (this.buf.length < 10) break;
+        if (this.buf.length < 10) return;
         const wideLength = this.buf.readBigUInt64BE(2);
         if (wideLength > BigInt(MAX_MESSAGE_BYTES)) throw new Error('WebSocket frame exceeds message limit');
         len = Number(wideLength);
         off = 10;
       }
       if (len > MAX_MESSAGE_BYTES) throw new Error('WebSocket frame exceeds message limit');
-      if (opcode >= OP_CLOSE && (!fin || len > 125)) throw new Error('invalid fragmented WebSocket control frame');
+      if (opcode >= OP_CLOSE) {
+        if (!fin || len > 125) throw new Error('invalid fragmented WebSocket control frame');
+        if (opcode !== OP_CLOSE && opcode !== OP_PING && opcode !== OP_PONG) {
+          throw new Error(`unsupported WebSocket control opcode ${opcode}`);
+        }
+      } else if (opcode === OP_CONTINUATION) {
+        if (this.fragmentedOpcode === undefined) throw new Error('unexpected WebSocket continuation frame');
+        if (this.fragmentedBytes + len > MAX_MESSAGE_BYTES) throw new Error('WebSocket message exceeds message limit');
+      } else {
+        if (opcode !== OP_TEXT && opcode !== OP_BINARY) throw new Error(`unsupported WebSocket opcode ${opcode}`);
+        if (this.fragmentedOpcode !== undefined) throw new Error('new WebSocket data frame during fragmented message');
+      }
       let maskKey: Buffer | undefined;
       if (masked) {
-        if (this.buf.length < off + 4) break;
+        if (this.buf.length < off + 4) return;
         maskKey = this.buf.subarray(off, off + 4);
         off += 4;
       }
-      if (this.buf.length < off + len) break;
+      if (this.buf.length < off + len) return;
       let payload = this.buf.subarray(off, off + len);
       if (maskKey) {
         const u = Buffer.alloc(len);
         for (let i = 0; i < len; i++) u[i] = payload[i]! ^ maskKey[i % 4]!;
         payload = u;
       }
+      const raw = this.buf.subarray(0, off + len);
       this.buf = this.buf.subarray(off + len);
 
-      if (opcode >= OP_CLOSE) {
-        if (opcode !== OP_CLOSE && opcode !== OP_PING && opcode !== OP_PONG) {
-          throw new Error(`unsupported WebSocket control opcode ${opcode}`);
-        }
-        frames.push({ opcode, payload });
+      if (fin && opcode !== OP_CONTINUATION) {
+        yield { opcode, payload, raw };
         continue;
       }
-      if (opcode === OP_CONTINUATION) {
-        if (this.fragmentedOpcode === undefined) throw new Error('unexpected WebSocket continuation frame');
-        this.fragmentedPayloads.push(payload);
-        this.fragmentedBytes += payload.length;
-        if (this.fragmentedBytes > MAX_MESSAGE_BYTES) throw new Error('WebSocket message exceeds message limit');
-        if (fin) {
-          frames.push({ opcode: this.fragmentedOpcode, payload: Buffer.concat(this.fragmentedPayloads) });
-          this.fragmentedOpcode = undefined;
-          this.fragmentedPayloads = [];
-          this.fragmentedBytes = 0;
-        }
-        continue;
-      }
-      if (opcode !== OP_TEXT && opcode !== OP_BINARY) throw new Error(`unsupported WebSocket opcode ${opcode}`);
-      if (this.fragmentedOpcode !== undefined) throw new Error('new WebSocket data frame during fragmented message');
-      if (fin) {
-        frames.push({ opcode, payload });
-      } else {
-        this.fragmentedOpcode = opcode;
-        this.fragmentedPayloads = [payload];
-        this.fragmentedBytes = payload.length;
-      }
+      if (opcode !== OP_CONTINUATION) this.fragmentedOpcode = opcode;
+      this.fragments.push({ payload, raw });
+      this.fragmentedBytes += len;
+      if (!fin) continue;
+      const message: DecodedFrame = {
+        opcode: this.fragmentedOpcode!,
+        payload: Buffer.concat(this.fragments.map((fragment) => fragment.payload)),
+        raw: Buffer.concat(this.fragments.map((fragment) => fragment.raw)),
+      };
+      this.fragmentedOpcode = undefined;
+      this.fragments = [];
+      this.fragmentedBytes = 0;
+      yield message;
     }
-    return frames;
+  }
+
+  /** What has come and belongs to no message handed out. */
+  rest(): Buffer {
+    return Buffer.concat([...this.fragments.map((fragment) => fragment.raw), this.buf]);
   }
 }
 
@@ -315,24 +321,30 @@ export interface WebSocketTapServerReader {
   message(message: unknown): void;
 }
 
+/** What of each chunk comes after the upgrade's headers, and undefined until those are whole. */
+function pastUpgrade(): (chunk: Buffer) => Buffer | undefined {
+  let headers: Buffer | undefined = Buffer.alloc(0);
+  return (chunk) => {
+    if (headers === undefined) return chunk;
+    headers = Buffer.concat([headers, chunk]);
+    const end = headers.indexOf('\r\n\r\n');
+    if (end < 0) return undefined;
+    const framed = headers.subarray(end + 4);
+    headers = undefined;
+    return framed;
+  };
+}
+
 /** Text frames of one direction, decoded past the upgrade's headers; a framing error resets it and forwarding goes on. */
 function createTapReader(
   onMessage: (message: unknown) => void,
   parse: () => boolean = () => true,
 ): (chunk: Buffer) => void {
   let decoder = new FrameDecoder();
-  let upgraded = false;
-  let headers = Buffer.alloc(0);
+  const framedOf = pastUpgrade();
   return (chunk) => {
-    let framed = chunk;
-    if (!upgraded) {
-      headers = Buffer.concat([headers, chunk]);
-      const end = headers.indexOf('\r\n\r\n');
-      if (end < 0) return;
-      upgraded = true;
-      framed = headers.subarray(end + 4);
-      headers = Buffer.alloc(0);
-    }
+    const framed = framedOf(chunk);
+    if (framed === undefined) return;
     try {
       for (const frame of decoder.feed(framed)) {
         if (frame.opcode !== OP_TEXT && frame.opcode !== OP_BINARY) continue;
@@ -351,6 +363,44 @@ function createTapReader(
   };
 }
 
+/**
+ * The client's bytes with one of its messages changed on the way. A frame waits here until it is whole, and goes on as
+ * the bytes it came in unless `amend` answers another message for it. A framing this reader does not know ends the
+ * reading: what waited, and all that follows, goes on as it came.
+ */
+function createTapAmender(
+  onMessage: (message: unknown) => void,
+  amend: (message: unknown) => unknown,
+): (chunk: Buffer) => Buffer {
+  const decoder = new FrameDecoder();
+  const framedOf = pastUpgrade();
+  let unreadable = false;
+  const passing = ({ opcode, payload, raw }: DecodedFrame): Buffer => {
+    if (opcode !== OP_TEXT && opcode !== OP_BINARY) return raw;
+    try {
+      const message: unknown = JSON.parse(payload.toString('utf8'));
+      onMessage(message);
+      const amended = amend(message);
+      if (amended !== undefined) return encodeFrame(OP_TEXT, Buffer.from(JSON.stringify(amended), 'utf8'));
+    } catch {
+      // Non-JSON frames remain transparently forwarded.
+    }
+    return raw;
+  };
+  return (chunk) => {
+    const framed = unreadable ? undefined : framedOf(chunk);
+    if (framed === undefined) return chunk;
+    const going = [chunk.subarray(0, chunk.length - framed.length)];
+    try {
+      for (const frame of decoder.feed(framed)) going.push(passing(frame));
+    } catch {
+      unreadable = true;
+      going.push(decoder.rest());
+    }
+    return Buffer.concat(going);
+  };
+}
+
 let tapCounter = 0;
 
 /**
@@ -360,11 +410,16 @@ let tapCounter = 0;
  * starts, resumes or forks), and server frames, when a reader is given, to
  * hear the answer that names the thread. The proxy mirrors the upstream
  * endpoint kind, so it works over both POSIX UDS and Windows loopback.
+ *
+ * `amendClientMessage`, when it is given, is asked about every client message
+ * before it goes on. What it answers goes in the message's place; undefined
+ * leaves the message as the bytes it came in.
  */
 export function createWebSocketTapProxy(
   upstreamEndpoint: AppServerEndpoint,
   onClientMessage: (message: unknown) => void,
   onServerMessage?: WebSocketTapServerReader,
+  amendClientMessage?: (message: unknown) => unknown,
 ): WebSocketTapProxy {
   const socketPath =
     upstreamEndpoint.kind === 'unix'
@@ -390,6 +445,7 @@ export function createWebSocketTapProxy(
     const upstream = connectEndpoint(upstreamEndpoint);
     track(downstream);
     track(upstream);
+    const amendClient = amendClientMessage && createTapAmender(onClientMessage, amendClientMessage);
     const readClient = createTapReader(onClientMessage);
     const readServer =
       onServerMessage === undefined
@@ -404,6 +460,10 @@ export function createWebSocketTapProxy(
       readServer?.(chunk);
     });
     downstream.on('data', (chunk) => {
+      if (amendClient) {
+        upstream.write(amendClient(chunk));
+        return;
+      }
       upstream.write(chunk);
       readClient(chunk);
     });
