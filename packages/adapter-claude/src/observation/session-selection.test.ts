@@ -93,7 +93,7 @@ describe('createClaudeSessionSelection: which session a launch follows', () => {
     ]);
   });
 
-  it('never follows a fork: the /fork background copy announces the same source while the pane stays', () => {
+  it('follows /branch: a fork start straight after the observed session ended for a resume, and no other fork start', () => {
     expect(
       verdicts(launch(), [
         [Y, 'SessionStart', { source: 'fork' }],
@@ -101,13 +101,39 @@ describe('createClaudeSessionSelection: which session a launch follows', () => {
         [Y, 'SessionStart', { source: 'fork' }],
         [X, 'SessionEnd', { reason: 'resume' }],
         [Y, 'SessionStart', { source: 'fork' }],
+        [X, 'Stop'],
+        [Y, 'UserPromptSubmit'],
       ]),
     ).toEqual([
       [false, X],
       [true, X],
       [false, X],
       [true, X],
+      ['rotate', Y],
+      [false, Y],
+      [true, Y],
+    ]);
+  });
+
+  it('leaves the pane where it is for /fork: the background copy says the same source, and no session ended', () => {
+    expect(
+      verdicts(launch(), [
+        [X, 'UserPromptSubmit'],
+        [X, 'Stop'],
+        [Y, 'SessionStart', { source: 'fork' }],
+        [Y, 'UserPromptSubmit'],
+        [Y, 'Stop'],
+        [X, 'UserPromptSubmit'],
+        [X, 'Stop'],
+      ]),
+    ).toEqual([
+      [true, X],
+      [true, X],
       [false, X],
+      [false, X],
+      [false, X],
+      [true, X],
+      [true, X],
     ]);
   });
 

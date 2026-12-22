@@ -2425,8 +2425,9 @@ interface AgentProviderLaunchService {
             <div class="callout">
               <strong>Native identity moves.</strong> A binding's <span class="mono">sessionId</span> follows the
               conversation the agent's process is in. When the agent moves the run to another session in place (a
-              Claude <span class="mono">/clear</span> or <span class="mono">/resume</span>, a thread Codex's TUI starts,
-              resumes or forks), the adapter says <span class="mono">session:started</span> with
+              Claude <span class="mono">/clear</span>, <span class="mono">/resume</span> or
+              <span class="mono">/branch</span>, a thread Codex's TUI starts, resumes or forks), the adapter says
+              <span class="mono">session:started</span> with
               <span class="mono">rebind: true</span> and the agent's own word for the move in
               <span class="mono">startSource</span>, and everything after it is said under the new id. A session forked
               from the run that the run does not observe (Claude's <span class="mono">/fork</span>) is said once as

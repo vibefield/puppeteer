@@ -136,7 +136,9 @@ a turn boundary the user did not choose. Three additions make the bridge a stabl
 > - **#14:** "following `/clear` as a spawned session does" says less than the attach now does. An attached session,
 >   like a spawned one, also follows an in-pane `/resume` (a `SessionStart` with source `resume` straight after the
 >   observed session's `SessionEnd` with reason `resume`): one session selection serves both (adapter-claude
->   `observation/session-selection.ts`). A `fork` start moves neither.
+>   `observation/session-selection.ts`). A `fork` start moves neither. _Amended 2026-12-22:_ it moves both straight
+>   after that same `SessionEnd`, as `/branch` sends them; the `/fork` background copy, which ends nothing, moves
+>   neither.
 > - **#66, #110:** "a taken port fails before anything is adopted, so the host knows the ingress is lost and resumes
 >   instead" no longer holds. A port another listener holds is refused with `next: 'retry'` and the neutral code
 >   `endpoint-held` (core `AgentAttachRefusedError`, carried as the failure's `error.refusal`), and the host's ladder

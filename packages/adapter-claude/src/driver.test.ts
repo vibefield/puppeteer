@@ -1590,6 +1590,27 @@ describe('createClaudeSession (full loop, test-as-Claude)', () => {
     expect(stale.status).toBe(403);
   });
 
+  it('/branch in the pane rebinds to the branch, said as a move and never as a fork', async () => {
+    const { session, projection, events, hook } = await startSession();
+    const branch = '64a61b19-f4d8-4f96-ba56-07024b4708b3';
+    await hook('SessionStart', { source: 'startup' });
+    await hook('UserPromptSubmit', { prompt: 'before', prompt_id: 'p-before' });
+    await hook('Stop', { prompt_id: 'p-before' });
+    // /branch: the pane's session ends as it does for /resume, then its copy starts in the same process
+    await hook('SessionEnd', { reason: 'resume' });
+    await hook('SessionStart', { session_id: branch, source: 'fork' });
+    expect(session.sessionId).toBe(branch);
+    expect(
+      events.find(({ event }) => event.type === 'session:started' && event.nativeSessionId === branch)?.event,
+    ).toMatchObject({ type: 'session:started', nativeSessionId: branch, startSource: 'fork', rebind: true });
+    expect(events.some(({ event }) => event.type === 'session:forked')).toBe(false);
+
+    await hook('UserPromptSubmit', { prompt: 'in the branch', prompt_id: 'p-branch' });
+    expect(projection.state.lifecycle).toBe('running');
+    await hook('Stop', { prompt_id: 'p-branch', last_assistant_message: 'from the branch' });
+    expect(projection.state.lastAssistantMessage).toBe('from the branch');
+  });
+
   it('keeps the pane on its conversation when a fork announces itself, and says so once', async () => {
     const { session, events, hook, endpoint, token } = await startSession({ providerVersion: '2.1.311' });
     const before = session.sessionId;
