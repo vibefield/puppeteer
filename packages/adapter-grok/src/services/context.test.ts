@@ -94,7 +94,7 @@ describe('createGrokContext', () => {
             tokens: 61_188,
             entries: [
               { kind: 'section', name: 'messages', tokens: 52_430 },
-              { kind: 'section', name: 'reasoning', tokens: 8_758 },
+              { kind: 'section', name: 'overhead', tokens: 8_758 },
             ],
           },
         ],
@@ -158,7 +158,7 @@ describe('createGrokContext', () => {
     ]);
     expect(parts[4]?.entries).toEqual([
       { kind: 'section', name: 'messages', tokens: 53_788 - 8_047 - 1_068 },
-      { kind: 'section', name: 'reasoning', tokens: 8_758 },
+      { kind: 'section', name: 'overhead', tokens: 8_758 },
     ]);
   });
 

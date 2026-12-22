@@ -64,7 +64,8 @@ function divided(id: AgentContextPartId, sections: Record<string, number>): Agen
 
 /**
  * Grok's division as the five parts. Its list stands inside `messageTokens`, and the definitions of its tools in none
- * of its figures but the total, so both come out before the conversation takes what is left.
+ * of its figures but the total, so both come out before the conversation takes what is left. Its messages have the
+ * reasoning it keeps in them. What the model counted beyond them is what its own screen calls "Reasoning/overhead".
  */
 function fold(window: GrokWindow, names: GrokContextNames): AgentContextReading {
   const { used, total, toolDefinitionsTokens, systemPromptTokens, autoCompactThresholdPercent: percent } = window;
@@ -107,7 +108,7 @@ function fold(window: GrokWindow, names: GrokContextNames): AgentContextReading 
     usedTokens: used,
     windowTokens: total,
     ...(percent ? { compactsAtTokens: Math.ceil((total * percent) / 100) } : {}),
-    parts: [...parts, divided('conversation', { messages, reasoning: left - messages })],
+    parts: [...parts, divided('conversation', { messages, overhead: left - messages })],
   };
 }
 
