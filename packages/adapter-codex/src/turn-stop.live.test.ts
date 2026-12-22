@@ -47,9 +47,9 @@ describe.runIf(live)('Codex turn stop through the real app-server and native TUI
       const receipt = await session.services.prompt.submit({ text: 'Reply after a while.' });
       expect(receipt, host.output(terminal)).toMatchObject({ status: 'confirmed' });
       await waitFor(() => profile.provider!.requests.some(({ kind }) => kind === 'turn'), 'the model to be asked');
-      await host.automateTerminal(terminal, { kind: 'text', text: 'half a thought' });
-      // Drawn means the composer has it: on a slow machine an Enter close behind the keys is taken for part of a paste.
-      // Spaces are left out, as the TUI skips a blank cell instead of drawing it.
+      // Pasted, so that it is drawn in one piece. Drawn means the composer has it: on a slow machine an Enter close
+      // behind is taken for part of the paste. Spaces are left out, as the TUI skips a blank cell instead of drawing it.
+      await host.automateTerminal(terminal, { kind: 'paste', text: 'half a thought', submit: false });
       await waitFor(
         () => host.output(terminal).replace(/\s/gu, '').includes('halfathought'),
         'the draft on the screen',

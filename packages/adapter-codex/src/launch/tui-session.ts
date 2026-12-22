@@ -124,6 +124,13 @@ export interface CreateCodexTuiSessionOptions extends AgentTuiSessionOptions, Ag
 /** A message Codex's TUI reads as one of its commands. The app-server would take `/compact` for words to the model. */
 const SLASH_COMMAND = /^\/[a-z][a-z0-9-]*(\s|$)/u;
 
+/**
+ * How long after its launch words wait for the TUI to open the thread. The TUI names a thread that has no name at the
+ * first message it hears there (0.171.0), and one recorded before it came is history to it. A TUI slower than this
+ * costs the thread its name until the next message, and never the words.
+ */
+const TUI_OPENS_WITHIN_MS = 10_000;
+
 /** The TUI's requests that name the thread it goes to, and the move each is. */
 const THREAD_MOVES: ReadonlyMap<string, CodexThreadMove> = new Map<string, CodexThreadMove>([
   ['thread/start', 'new'],
@@ -146,9 +153,13 @@ function requestKey(id: unknown): string | undefined {
  * app-server's ANSWER (a `thread/start` or `thread/fork` request carries no new id), so the tap keeps each such
  * request's id, reads the server's frames only while one waits, and hands the answer's `thread` to the observer
  * (`followThread`). An error answer drops the request. A picker's first `thread/resume` is its binding, attached from
- * the request itself as before; its answer then names the thread already observed and moves nothing.
+ * the request itself as before; its answer then names the thread already observed and moves nothing. `opened` is told
+ * at each such answer, the one for the thread the TUI was launched with included: from then on the TUI hears the thread.
  */
-export function codexThreadMoves(observer: () => Pick<CodexObserver, 'sessionId' | 'attachThread' | 'followThread'>): {
+export function codexThreadMoves(
+  observer: () => Pick<CodexObserver, 'sessionId' | 'attachThread' | 'followThread'>,
+  opened: () => void = () => undefined,
+): {
   clientMessage(message: unknown): void;
   serverReader: WebSocketTapServerReader;
 } {
@@ -197,6 +208,7 @@ export function codexThreadMoves(observer: () => Pick<CodexObserver, 'sessionId'
         pending.delete(key);
         const thread = record(record(answer.result)?.thread);
         if (thread === undefined || typeof thread.id !== 'string') return;
+        opened();
         observer()
           .followThread(thread as CodexFollowedThread, move)
           .catch(() => undefined);
@@ -283,7 +295,11 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
   let observer: Awaited<ReturnType<typeof createCodexObserver>>;
   const serverEndpoint = server.endpoint();
   let tap: WebSocketTapProxy;
-  const moves = codexThreadMoves(() => observer);
+  let tuiOpened!: () => void;
+  const threadOpened = new Promise<void>((resolve) => {
+    tuiOpened = resolve;
+  });
+  const moves = codexThreadMoves(() => observer, tuiOpened);
   try {
     observer = await createCodexObserver({
       transport: connectAppServerEndpoint(serverEndpoint),
@@ -370,6 +386,7 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     if (disposed) return;
     serverGone = `Codex's app-server exited (${signal ?? `code ${code}`}). Resume this session to go on.`;
     observer.serverGone(serverGone);
+    tuiOpened();
   });
   const echoes = new CodexPromptEchoes(observer.events);
   // Its own connection to the app-server itself, never through the picker's tap: the tap reads the TUI's requests.
@@ -390,6 +407,7 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
   async function dispose(): Promise<void> {
     if (disposed) return;
     disposed = true;
+    tuiOpened();
     unsubscribeThread();
     echoes.dispose();
     await modelSwitch.dispose();
@@ -413,6 +431,7 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
       adoptedRuntimeSessionId = runtimeSessionId;
       // A thread this recipe owns or resumed is attached already; a picker's attaches later (`onThread`, above).
       if (observer.sessionId !== undefined) listenForSettings();
+      setTimeout(tuiOpened, TUI_OPENS_WITHIN_MS).unref();
       adoptedSession = {
         get sessionId(): string {
           return observer.sessionId ?? threadId;
@@ -429,8 +448,10 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
           prompt: {
             async submit(submission: PromptSubmission): Promise<PromptReceipt> {
               const submitted = submission.mode !== 'paste-only';
+              const words = submitted && !SLASH_COMMAND.test(submission.text);
+              if (words && observer.prompt) await threadOpened;
               if (submitted && serverGone) return { status: 'rejected', reason: serverGone };
-              const thread = submitted && !SLASH_COMMAND.test(submission.text) ? observer.prompt : undefined;
+              const thread = words ? observer.prompt : undefined;
               if (thread) return thread.submit(submission);
               // Listening first: the thread can record the input before the paste call returns.
               const echo = submitted ? echoes.expect(submission.text) : undefined;

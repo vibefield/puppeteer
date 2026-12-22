@@ -48,7 +48,8 @@ describe.runIf(live)('Codex prompt through the real app-server and native TUI (l
           ({ kind, body }) => kind === 'turn' && JSON.stringify(body).includes(JSON.stringify(text)),
         );
 
-      await host.automateTerminal(terminal, { kind: 'text', text: 'half a thought' });
+      // Pasted, so that it is drawn in one piece.
+      await host.automateTerminal(terminal, { kind: 'paste', text: 'half a thought', submit: false });
       await waitFor(() => drawn('half a thought'), 'the draft on the screen');
       await delay(500);
 

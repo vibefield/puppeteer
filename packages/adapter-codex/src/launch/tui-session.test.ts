@@ -82,6 +82,8 @@ function threadRecords(prompt: string, turnId: string): void {
   for (const listener of [...fakes.observerListeners]) listener(candidate);
 }
 
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
 describe('Codex TUI preparation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -392,12 +394,19 @@ describe('Codex TUI preparation', () => {
   describe('words for a thread that takes them itself', () => {
     const receipt = { status: 'confirmed', turnId: 'turn-1' } as const;
 
-    async function adopted(prompt: { submit: ReturnType<typeof vi.fn> } | undefined) {
+    async function adopted(prompt: { submit: ReturnType<typeof vi.fn> } | undefined, opened = true) {
       const observer = (await fakes.createObserver()) as Record<string, unknown>;
-      fakes.createObserver.mockResolvedValue({ ...observer, prompt });
+      fakes.createObserver.mockResolvedValue({ ...observer, prompt, followThread: vi.fn(async () => undefined) });
       const terminalHost = host();
       const session = await (await prepareCodexTuiSession({ cwd: '/work', host: terminalHost })).adopt('pane');
+      if (opened) open();
       return { session, typed: vi.mocked(terminalHost.automateTerminal) };
+    }
+
+    /** The TUI opens the thread it was launched with. */
+    function open(answer: object = { result: { thread: { id: 'thread-1' } } }): void {
+      fakes.tapClientMessage!({ id: 1, method: 'thread/resume', params: { threadId: 'thread-1' } });
+      fakes.tapServerReader!.message({ id: 1, ...answer });
     }
 
     it.each([
@@ -426,7 +435,7 @@ describe('Codex TUI preparation', () => {
       { text: 'half a thought', mode: 'paste-only' as const },
     ])('types what only the terminal can take (%j)', async (submission) => {
       const prompt = { submit: vi.fn(async () => receipt) };
-      const { session, typed } = await adopted(prompt);
+      const { session, typed } = await adopted(prompt, false);
       await session.services.prompt.submit({ ...submission, confirmationTimeoutMs: 5 });
       expect(prompt.submit).not.toHaveBeenCalled();
       expect(typed).toHaveBeenCalledExactlyOnceWith('pane', {
@@ -437,15 +446,57 @@ describe('Codex TUI preparation', () => {
     });
 
     it('types while there is no thread that takes them', async () => {
-      const { session, typed } = await adopted(undefined);
+      const { session, typed } = await adopted(undefined, false);
       await session.services.prompt.submit({ text: 'Are you there?', confirmationTimeoutMs: 5 });
       expect(typed).toHaveBeenCalledOnce();
+    });
+
+    it('keeps them until the TUI has opened the thread, whose name it makes from the first message it hears', async () => {
+      const prompt = { submit: vi.fn(async () => receipt) };
+      const { session, typed } = await adopted(prompt, false);
+      const answer = session.services.prompt.submit({ text: 'Are you there?' });
+      await tick();
+      open({ error: { message: 'busy' } });
+      await tick();
+      expect(prompt.submit).not.toHaveBeenCalled();
+      open();
+      await expect(answer).resolves.toEqual(receipt);
+      expect(prompt.submit).toHaveBeenCalledOnce();
+      expect(typed).not.toHaveBeenCalled();
+    });
+
+    it('hands them over all the same when the TUI is slow to open it', async () => {
+      vi.useFakeTimers();
+      try {
+        const prompt = { submit: vi.fn(async () => receipt) };
+        const { session } = await adopted(prompt, false);
+        const answer = session.services.prompt.submit({ text: 'Are you there?' });
+        await vi.advanceTimersByTimeAsync(9_999);
+        expect(prompt.submit).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        await expect(answer).resolves.toEqual(receipt);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('keeps none past the end of the session or of its app-server', async () => {
+      const over = { status: 'rejected', reason: 'codex session is disposed', retryable: false } as const;
+      const disposed = await adopted({ submit: vi.fn(async () => over) }, false);
+      const first = disposed.session.services.prompt.submit({ text: 'Are you there?' });
+      await disposed.session.dispose();
+      await expect(first).resolves.toEqual(over);
+
+      const prompt = { submit: vi.fn(async () => receipt) };
+      const gone = await adopted(prompt, false);
+      const second = gone.session.services.prompt.submit({ text: 'Are you there?' });
+      fakes.serverExits({ code: null, signal: 'SIGKILL' });
+      await expect(second).resolves.toMatchObject({ status: 'rejected', reason: expect.stringContaining('SIGKILL') });
+      expect(prompt.submit).not.toHaveBeenCalled();
     });
   });
 
   describe('an app-server that exits by itself', () => {
-    const settled = () => new Promise((resolve) => setImmediate(resolve));
-
     it.each([
       [{ code: null, signal: 'SIGKILL' }, "Codex's app-server exited (SIGKILL). Resume this session to go on."],
       [{ code: 101, signal: null }, "Codex's app-server exited (code 101). Resume this session to go on."],
@@ -453,7 +504,7 @@ describe('Codex TUI preparation', () => {
       const terminal = host();
       const session = await createCodexTuiSession({ cwd: '/work', host: terminal });
       fakes.serverExits(exit);
-      await settled();
+      await tick();
       expect(fakes.observerServerGone.mock.calls).toEqual([[reason]]);
       for (const text of ['go on', '/compact']) {
         await expect(session.services.prompt.submit({ text })).resolves.toEqual({ status: 'rejected', reason });
@@ -473,11 +524,11 @@ describe('Codex TUI preparation', () => {
       const session = await createCodexTuiSession({ cwd: '/work', host: host() });
       fakes.tapClientMessage!({ id: 7, method: 'thread/resume', params: { threadId: 'thread-2' } });
       fakes.tapServerReader!.message({ id: 7, result: { thread: { id: 'thread-2' } } });
-      await settled();
+      await tick();
       expect(followThread).toHaveBeenCalledOnce();
       expect(fakes.observerServerGone).not.toHaveBeenCalled();
       await session.dispose();
-      await settled();
+      await tick();
       expect(fakes.serverDispose).toHaveBeenCalledOnce();
       expect(fakes.observerServerGone).not.toHaveBeenCalled();
     });

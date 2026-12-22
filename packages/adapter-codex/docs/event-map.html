@@ -2650,8 +2650,10 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                   structured driver and beside a native TUI. It names the thread, the text and a
                   <code>clientUserMessageId</code> of its own, and is confirmed when a live <code>userMessage</code>
                   carries that id back. The thread keeps its own settings; beside a TUI it also asks for the reasoning
-                  summary the TUI would (0.174.0). A slash command, a staged draft and a Codex older than 0.144.0 are
-                  still pasted into the TUI. Findings C12 has what becomes of a message a running turn meets.
+                  summary the TUI would (0.174.0). It goes out once the TUI has opened the thread, or ten seconds after
+                  the launch, because the TUI names the thread by the first message it hears there. A slash command, a
+                  staged draft and a Codex older than 0.144.0 are still pasted into the TUI. Findings C12 has what
+                  becomes of a message a running turn meets.
                 </p>
               </div>
             </article>

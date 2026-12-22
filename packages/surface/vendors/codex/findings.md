@@ -1374,6 +1374,8 @@ joined it. The message is the thread's when a `userMessage` item with its `clien
 ## Beside a typed message
 
 - The TUI draws the message and its answer. A half-written line in the composer stays there and is not sent.
+- The TUI has a thread without a name named at the first message it hears there. A message that was recorded before the
+  TUI opened the thread is history to it, and the thread stays without a name until the next one.
 - The turn's approvals reach every client on the thread, so the TUI asks the person and takes the answer.
 - The request to the model and the rollout's lines are the same but for the message's client id. A typed turn also says
   `turnTrigger: "user"` and sets the thread's settings once more.
