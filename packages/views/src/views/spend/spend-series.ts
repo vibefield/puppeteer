@@ -236,6 +236,16 @@ export function rateAt(line: SpendLine, t: number): number | undefined {
 }
 
 /**
+ * A row's burn at now, USD a minute. The record's one rate where the row carries one, which every surface prints: its
+ * last five minutes, and none said is nothing spent in them. A run's own count is measured over its own buckets.
+ */
+export function burnNow(agent: AgentView, nowMs: number): number | undefined {
+  if (agent.cost?.recorded) return (agent.cost.burnPerHour ?? 0) / 60;
+  const meter = cachedMeter(agent);
+  return meter && rateAt(lineAt(meter, nowMs), nowMs);
+}
+
+/**
  * The line inside [ta, tb]: its points there, cut at the window's edges by its
  * own straight pieces. Fewer than two points — a head alone — is no line.
  */

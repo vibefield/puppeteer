@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { AgentView, MonitorViewInput, MonitorViewInstance } from '@vibefield/puppeteer-view-sdk';
+import type { AgentView, MonitorCost, MonitorViewInput, MonitorViewInstance } from '@vibefield/puppeteer-view-sdk';
 import {
   agentViewFixture,
   countingCommands,
@@ -282,6 +282,20 @@ describe('the spend view', () => {
     await view.update(fixtureInput({ parameters: PARAMETERS, agents: plain }));
     expect(text(view.root, '.vf-monitor-spend-big')[0]).toMatch(/^~\$[\d,.]+$/);
     expect(text(view.root, '.vf-monitor-spend-cap i')).toEqual(['since each agent started, at API prices']);
+  });
+
+  it("prints a recorded row's burn as its record says it, and the hero adds exactly that", async () => {
+    const recorded = (extra: Partial<MonitorCost>): AgentView[] => {
+      const row = afternoon().find((agent) => agent.id === 'vibe-field')!;
+      return [{ ...row, cost: { ...row.cost!, recorded: true, ...extra } }];
+    };
+    const view = await mount({ agents: recorded({ burnPerHour: 12 }) });
+    expect(stateText(rowOf(view.root, 'vibe-field'))).toBe('$12/hr');
+    expect(text(view.root, '.vf-monitor-spend-cap b')).toEqual(['$12/hr now']);
+    // No rate: nothing was spent in the last five minutes, so the row says how long it has worked.
+    await view.update(fixtureInput({ parameters: PARAMETERS, agents: recorded({}) }));
+    expect(stateText(rowOf(view.root, 'vibe-field'))).toMatch(/^working · /);
+    expect(text(view.root, '.vf-monitor-spend-cap b')).toEqual(['$0/hr now']);
   });
 
   it('at a narrow stage the hero still says who it leaves out: one by name, several by how many with no price', async () => {

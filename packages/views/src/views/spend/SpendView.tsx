@@ -45,7 +45,16 @@ import {
   timeTicks,
 } from './spend-scale.js';
 import { normalizeSpendParameters } from './spend-parameters.js';
-import { rateAt, spendAt, spendMeters, spentAt, spentPoints, valueAt, type SpendLine } from './spend-series.js';
+import {
+  burnNow,
+  rateAt,
+  spendAt,
+  spendMeters,
+  spentAt,
+  spentPoints,
+  valueAt,
+  type SpendLine,
+} from './spend-series.js';
 import {
   axisMoney,
   COLCAP,
@@ -378,7 +387,7 @@ export function SpendView({ input, commands }: ReactMonitorViewProps): ReactElem
     const value = before ? undefined : valueAt(line, tView);
     // Started, and still no figure: a row with a total alone, at any moment but now.
     const unrecorded = !before && value === undefined;
-    const rate = value === undefined ? undefined : rateAt(line, tView);
+    const rate = value === undefined ? undefined : tCross === null ? burnNow(line.agent, nowMs) : rateAt(line, tView);
     const colour = colours.get(line.id);
     return {
       id: line.id,

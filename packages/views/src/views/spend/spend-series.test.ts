@@ -3,6 +3,7 @@ import type { AgentView } from '@vibefield/puppeteer-view-sdk';
 import { agentViewFixture } from '@vibefield/puppeteer-view-sdk/testing';
 import { SPEND_STEP_MS, SPEND_WINDOW_MS } from './spend-scale.js';
 import {
+  burnNow,
   lineAt,
   lineOf,
   meterOf,
@@ -220,6 +221,19 @@ describe('the spend lines (runtime only, the backend’s cost)', () => {
     // Under a minute old: nothing to measure yet.
     const newborn = lineOf(row('newborn', { born: NOW - 40_000, usd: 0.05, steps: [0.05, 0] }), NOW)!;
     expect(rateAt(newborn, NOW)).toBeUndefined();
+  });
+
+  it("burns now at the record's one rate where the row carries one, and measures its own count's as before", () => {
+    const steps = [...new Array<number>(9).fill(0.1), 0];
+    const own = row('own', { born: NOW - 60 * MIN, usd: 5, steps });
+    expect(burnNow(own, NOW)).toBeCloseTo(0.18);
+    // The runtime's one-minute rate, on an own count, is not the view's.
+    expect(burnNow({ ...own, cost: { ...own.cost!, burnPerHour: 99 } }, NOW)).toBeCloseTo(0.18);
+    const recorded = { ...own, cost: { ...own.cost!, recorded: true as const, burnPerHour: 12 } };
+    expect(burnNow(recorded, NOW)).toBeCloseTo(0.2);
+    // A record that says no rate says nothing was spent in the last five minutes.
+    expect(burnNow({ ...own, cost: { ...own.cost!, recorded: true as const } }, NOW)).toBe(0);
+    expect(burnNow(row('none', { born: NOW - 60 * MIN }), NOW)).toBeUndefined();
   });
 
   it('cuts a line to the window by its own straight pieces, the head at now', () => {
