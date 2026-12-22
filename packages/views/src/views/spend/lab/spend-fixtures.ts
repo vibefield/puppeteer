@@ -3,6 +3,9 @@ import type {
   AgentView,
   MonitorCost,
   MonitorDeviceRef,
+  MonitorSpendLine,
+  MonitorSpendSnapshot,
+  MonitorSpendWindow,
   MonitorWait,
   ProjectTint,
 } from '@vibefield/puppeteer-view-sdk';
@@ -26,7 +29,9 @@ import {
 // ledger at every step boundary would. `crowd` adds ten more agents, for the
 // dock (SV-D19). Ported from the prototype's world (`draft/godview-spend/site/
 // sv-core.js`), as the held view's lab drew it (`feat/sv-live`), in the model's
-// words (MV-7). The held rows named each agent's task; the model carries none,
+// words (MV-7). `spendRecord` is the record a host may keep beside the rows: the
+// same afternoon over any window up to a week, and the sessions that had closed
+// by then. The held rows named each agent's task; the model carries none,
 // so the line under a name is M4's (the wait, else the reply, else the
 // status, M178), and a few rows carry the latest reply the backend would.
 
@@ -256,6 +261,36 @@ const CROWD: readonly [string, string, string, number, number, 'working' | 'idle
   ['jabali', 'jabali', 'haiku', 4.8, 0.015, 'idle', 33, 'tilemap import'],
   ['voyager', 'voyager', 'sonnet', 0.7, 0.06, 'blocked', 5, 'chord detection accuracy'],
   ['study', 'study', 'gpt-5', 3.1, 0.03, 'idle', 8, 'shader study notes'],
+];
+
+/**
+ * The week's sessions no row holds: what each was about, its project, its agent's mark, how many hours before the
+ * opening it began and how many it ran, and what it spent. The last one still runs, in a terminal of its own.
+ */
+const CLOSED: readonly (readonly [string, string, number, number, number, number])[] = [
+  ['Split the invoice writer', 'billing-api', 1, 165, 3.4, 18.2],
+  ['Index the older transcripts', 'rosetta', 0, 161, 2.1, 9.7],
+  ['Read the frame budget again', 'ice', 0, 158, 1.2, 3.1],
+  ['A card for every open file', 'vibe-field', 0, 143, 5.5, 41.3],
+  ['Retry the sidecar on wake', 'truffle', 1, 139, 2.6, 6.4],
+  ['Why the atlas tears at 2x', 'ghosttea', 0, 136, 3.8, 14.9],
+  ['Fold the settings into one page', 'vibe-field', 0, 118, 4.1, 27.5],
+  ['Tidy the shell history', 'dotfiles', 0, 115, 0.4, 0.6],
+  ['Chord names from the melody', 'voyager', 1, 113, 2.2, 5.2],
+  ['Grants that outlive a restart', 'rosetta', 0, 95, 4.6, 22.8],
+  ['Tilemap import, second try', 'jabali', 0, 92, 1.7, 2.4],
+  ['Undo for a dragged frame', 'ice', 1, 90, 3.3, 11.6],
+  ['The phone reads one count', 'vibe-field', 0, 71, 6.2, 35.8],
+  ['Price a turn by its model', 'puppeteer', 0, 69, 2.9, 12.1],
+  ['Reader for the May ledgers', 'billing-api', 1, 66, 1.9, 4.8],
+  ['Follow a pane across a fork', 'puppeteer', 0, 47, 3.7, 16.3],
+  ['Notes for the shader talk', 'study', 1, 44, 0.8, 1.3],
+  ['A quieter empty stage', 'vibe-field', 0, 42, 2.4, 8.9],
+  ['Search that starts at a word', 'rosetta', 1, 23, 3.1, 13.7],
+  ['Names for the new windows', 'puppeteer', 0, 20, 1.4, 5.6],
+  ['Release notes for the week', 'changelog', 0, 9, 0.7, 1.9],
+  ['A theme page for the docs', 'ghosttea', 0, 0.8, 0.5, 2.2],
+  ['Check the nightly build', 'truffle', 1, 0.4, 2, 3.4],
 ];
 
 /** A small seeded generator (FNV-1a into mulberry32). */
@@ -498,4 +533,70 @@ export function spendWorld(
   options: { crowd?: boolean; neutral?: string } = {},
 ): AgentView[] {
   return spendRows(spendAfternoon(nowMs, tint, options), nowMs);
+}
+
+/** The rows where the host keeps a record: a priced row's figures are its session's, with the record's one burn rate. */
+export function recordedRows(rows: readonly AgentView[]): AgentView[] {
+  return rows.map((row) => {
+    if (!row.cost || !row.device.self) return row;
+    // The last five minutes, times twelve.
+    const recent = row.cost.series?.steps.slice(-10).reduce((sum, usd) => sum + usd, 0) ?? 0;
+    return { ...row, cost: { ...row.cost, recorded: true, ...(recent > 0 ? { burnPerHour: recent * 12 } : {}) } };
+  });
+}
+
+/** `usd` spent between two moments, in priced responses of uneven size and pace. */
+function spread(seed: string, from: number, to: number, usd: number): Responses {
+  const random = seeded(`${seed}:past`);
+  const count = Math.max(4, Math.round(((to - from) / HOUR) * 30));
+  const gaps = Array.from({ length: count }, () => lognormal(random, 1.4));
+  const sizes = Array.from({ length: count }, () => lognormal(random));
+  const whole = gaps.reduce((sum, gap) => sum + gap, 0);
+  const all = sizes.reduce((sum, size) => sum + size, 0);
+  let t = from;
+  return { at: gaps.map((gap) => (t += (gap / whole) * (to - from))), usd: sizes.map((size) => (size / all) * usd) };
+}
+
+/**
+ * What a host's record answers over `window`: the sessions of the afternoon's rows on this desktop, and the week's that
+ * no row holds, each with the steps that hold spend. Only sessions that spent something in the window are in it.
+ */
+export function spendRecord({ originMs, entries }: SpendAfternoon, window: MonitorSpendWindow): MonitorSpendSnapshot {
+  const { since, until, stepMs } = window;
+  const sessions: MonitorSpendLine[] = [];
+  const add = (session: Omit<MonitorSpendLine, 'usd' | 'steps'>, ...parts: readonly Responses[]): void => {
+    const steps = new Map<number, number>();
+    for (const { at, usd } of parts) {
+      at.forEach((t, index) => {
+        const step = Math.floor(t / stepMs) * stepMs;
+        if (t >= since && t <= until) steps.set(step, (steps.get(step) ?? 0) + usd[index]!);
+      });
+    }
+    if (steps.size === 0) return;
+    sessions.push({
+      ...session,
+      usd: [...steps.values()].reduce((sum, usd) => sum + usd, 0),
+      steps: [...steps].sort(([a], [b]) => a - b).map(([at, usd]) => ({ at, usd })),
+    });
+  };
+  for (const { def, row, responses } of entries) {
+    if (def.cover === 'none' || def.peer) continue;
+    const before = def.spent > 0 ? [spread(def.id, originMs - def.born, originMs - LEAD_MS, def.spent)] : [];
+    const session = { key: `record:${def.id}`, id: def.id, provider: row.provider!.label, project: row.project };
+    add({ ...session, coverage: def.cover }, ...before, responses);
+  }
+  for (const [title, project, mark, hours, ran, usd] of CLOSED) {
+    const from = originMs - hours * HOUR;
+    add(
+      {
+        key: `record:${title}`,
+        title,
+        provider: providerOf(mark).label,
+        project: { name: project, seq: PROJECT_SEQ[project] ?? 9 },
+        coverage: 'complete',
+      },
+      spread(title, from, from + ran * HOUR, usd),
+    );
+  }
+  return { ...window, sessions };
 }

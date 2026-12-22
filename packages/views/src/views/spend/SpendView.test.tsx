@@ -25,7 +25,7 @@ import {
 } from '@vibefield/puppeteer-view-sdk/testing';
 import { formatClock, keyLegend, spendSince, spendWindow } from '@vibefield/puppeteer-view-sdk/toolkit';
 import { SPEND_MANIFEST, SPEND_ROOT_CLASS, spendMonitorView } from './index.js';
-import { spendWorld } from './lab/spend-fixtures.js';
+import { recordedRows, spendAfternoon, spendRecord, spendRows, spendWorld } from './lab/spend-fixtures.js';
 import { moneyScale } from './spend-scale.js';
 import { spendSet, spentAt, valueAt } from './spend-series.js';
 import { est, money } from './spend-words.js';
@@ -806,6 +806,17 @@ describe('the spend view over a window its host lends', () => {
     expect(view.commands.selects).toEqual([]);
     expect((await key('Enter', view.view)).defaultPrevented).toBe(true);
     expect(view.commands.selects).toHaveLength(1);
+  });
+
+  it('is lent, in the lab, the same afternoon its rows hold: over the week each line ends at its row’s total', () => {
+    const world = spendAfternoon(NOW);
+    const record = spendRecord(world, spendWindow('7d', NOW));
+    const sessions = record.sessions.map((each) => ({ ...each, colour: 'rgb(1, 2, 3)' }));
+    const { lines, others } = spendSet(recordedRows(spendRows(world, NOW)), NOW, { ...record, span: '7d', sessions });
+    const drawn = lines.filter((line) => line.recorded);
+    expect(drawn).toHaveLength(8);
+    for (const line of drawn) expect(spentAt(line, WEEK, NOW)).toBeCloseTo(line.total, 6);
+    expect(others.length).toBeGreaterThan(20);
   });
 
   it('is not an empty stage while it draws sessions no row holds', async () => {

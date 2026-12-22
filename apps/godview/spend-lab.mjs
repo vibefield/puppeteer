@@ -49,7 +49,7 @@ ${lab}
 <div id="spend-lab" class="lab-root spend-lab vf-godview theme-light platform-darwin" data-godview-animations="on">
   <header>
     <h1>Spend Lab</h1>
-    <p>The shipping spend view over a live afternoon's last ten minutes, at Godview's sizes: each line what its agent spent in the window, from $0; the list each run's total; the rows as the backend hands them over now, and nothing older. Point at the chart to read a moment, click empty chart to set it, point at a row to light its line.</p>
+    <p>The shipping spend view over a live afternoon's last ten minutes, at Godview's sizes: each line what its agent spent in the window, from $0; the list each run's total; the rows as the backend hands them over now, and nothing older. The last two are lent a made-up record of the week, and choose their window. Point at the chart to read a moment, click empty chart to set it, point at a row to light its line.</p>
     <button type="button" class="spend-lab-theme">Theme</button>
   </header>
   <div class="spend-lab-mount"></div>
