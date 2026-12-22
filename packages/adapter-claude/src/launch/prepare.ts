@@ -37,7 +37,7 @@ import { CLAUDE_FORWARDER_SOURCE } from '../generated/forwarder-source.js';
 import { CLAUDE_BRIEFING_CAPABILITIES, prepareClaudeBriefing } from './briefing.js';
 import { claudeConfigDirectory, claudeConfigRoot } from './config-root.js';
 import { CLAUDE_STATUS_LINE_FORWARDER_WORD, CLAUDE_STATUS_LINE_SUBAGENT } from './forwarder.js';
-import { stageClaudeModelSwitchMod } from './model-switch-staging.js';
+import { stageClaudeSessionMod } from './session-mod-staging.js';
 import { generateHookSettings } from './settings.js';
 import { readClaudeHookSwitches, type ClaudeHookSwitches } from './hook-switches.js';
 import {
@@ -143,11 +143,11 @@ export interface PrepareClaudeSessionOptions extends AgentRunBriefing {
    */
   hookSpool?: boolean | undefined;
   /**
-   * Load the model-switch mod (`model-switch-mod.ts`), which asks this host at `endpoint`. It is left out, and the
+   * Load the session mod (`session-mod.ts`), which asks this host at `endpoint`. It is left out, and the
    * launch goes ahead, where this Claude Code would not start with it: `run` runs the launch's own Claude Code under
    * the environment it is handed, over the host's own.
    */
-  modelSwitch?:
+  sessionMod?:
     | {
         endpoint: string;
         run(executable: string, args: string[], env: Readonly<Record<string, string>>): Promise<unknown>;
@@ -167,8 +167,8 @@ export interface PreparedClaudeSession {
   forwarderPath?: string | undefined;
   /** Where the command hooks keep a start no bridge took ({@link PrepareClaudeSessionOptions.hookSpool}). */
   hookSpool?: string | undefined;
-  /** The folder of the model-switch mod the launch names; absent when it goes ahead without one. */
-  modelSwitchMod?: string | undefined;
+  /** The folder of the session mod the launch names; absent when it goes ahead without one. */
+  sessionMod?: string | undefined;
   filesToCleanup: string[];
   /** What of the briefing went unapplied under `briefingRefusal: 'withhold'`. */
   briefingWithheld?: readonly AgentBriefingWithheld[] | undefined;
@@ -473,16 +473,16 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
       ...preparedBriefing.env,
       ...(claudeConfigDir ? { CLAUDE_CONFIG_DIR: claudeConfigDir } : {}),
     };
-    const modelSwitch = options.modelSwitch;
-    const modelSwitchFolder = join(dir, `${sessionId}.model-switch`);
-    const modelSwitchMod =
-      modelSwitch !== undefined &&
-      (await stageClaudeModelSwitchMod({
-        directory: modelSwitchFolder,
-        endpoint: modelSwitch.endpoint,
-        run: (args) => modelSwitch.run(executable, args, env),
+    const { sessionMod: mod } = options;
+    const modFolder = join(dir, `${sessionId}.session-mod`);
+    const sessionMod =
+      mod !== undefined &&
+      (await stageClaudeSessionMod({
+        directory: modFolder,
+        endpoint: mod.endpoint,
+        run: (args) => mod.run(executable, args, env),
       }))
-        ? modelSwitchFolder
+        ? modFolder
         : undefined;
 
     // --resume and --session-id are mutually exclusive: resume continues an
@@ -499,7 +499,7 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
     if (options.settingSources !== undefined) {
       args.push('--setting-sources', options.settingSources.join(','));
     }
-    if (modelSwitchMod !== undefined) args.push('--plugin-dir', modelSwitchMod);
+    if (sessionMod !== undefined) args.push('--plugin-dir', sessionMod);
     args.push('--settings', settingsPath);
     if (options.permissionMode !== null) args.push('--permission-mode', options.permissionMode ?? 'default');
     args.push(...(options.carriedArgs ?? []), ...preparedBriefing.args);
@@ -542,12 +542,12 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
       settingsPath,
       forwarderPath,
       ...(hookSpool === undefined ? {} : { hookSpool }),
-      ...(modelSwitchMod === undefined ? {} : { modelSwitchMod }),
+      ...(sessionMod === undefined ? {} : { sessionMod }),
       filesToCleanup: [
         settingsPath,
         ...(forwarderPath === undefined ? [] : [forwarderPath]),
         ...(hookSpool === undefined ? [] : [hookSpool]),
-        ...(modelSwitchMod === undefined ? [] : [modelSwitchMod]),
+        ...(sessionMod === undefined ? [] : [sessionMod]),
         ...briefingFiles,
         ...(ownsDir ? [dir] : []),
       ],

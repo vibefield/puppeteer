@@ -11,13 +11,13 @@
  * answers. So an answer can ask for a model or an effort and for nothing else (docs/guides/spawn-through-hosts.md, §8).
  *
  * Self-contained by design: no import, no Node, no DOM. It is transpiled into the text a launch stages
- * (`generated/model-switch-mod-source.ts`) and imported by tests. A mod staged by one build is answered by a later
+ * (`generated/session-mod-source.ts`) and imported by tests. A mod staged by one build is answered by a later
  * one once its host has updated in place, so the bridge's path carries a version: a shipped version keeps its shapes,
  * and a change is a new version.
  */
 
 /** One change, as the host asks it: exactly one of the two. */
-export interface ModelSwitchAsk {
+export interface SessionModAsk {
   /** A row of Claude Code's own model setting (`sonnet`, `opus[1m]`, `default`). */
   model?: string | undefined;
   /** The argument of `/effort`. */
@@ -25,7 +25,7 @@ export interface ModelSwitchAsk {
 }
 
 /** How an ask went, carried by the request after the one that brought it. */
-export interface ModelSwitchOutcome {
+export interface SessionModOutcome {
   /** The nonce of the request the ask answered. */
   nonce: string;
   took: boolean;
@@ -34,19 +34,19 @@ export interface ModelSwitchOutcome {
 }
 
 /** One request of the mod's. `session_id` is what the bridge knows a session by, as on its other routes. */
-export interface ModelSwitchPoll {
+export interface SessionModPoll {
   session_id: string;
   nonce: string;
-  outcome?: ModelSwitchOutcome | undefined;
+  outcome?: SessionModOutcome | undefined;
 }
 
 /** The bridge's answer: the change it asks for, or `{}` when there is none. */
-export interface ModelSwitchAnswer {
-  ask?: ModelSwitchAsk | undefined;
+export interface SessionModAnswer {
+  ask?: SessionModAsk | undefined;
 }
 
-/** Where to ask. Set by the launch, in the staged text alone (`launch/model-switch-staging.ts`). */
-declare const MODEL_SWITCH_ENDPOINT: string;
+/** Where to ask. Set by the launch, in the staged text alone (`launch/session-mod-staging.ts`). */
+declare const SESSION_MOD_ENDPOINT: string;
 
 /** What Claude Code hands a mod, narrowed to what this one uses. */
 export interface ClaudeMod {
@@ -108,7 +108,7 @@ async function leavesTheMachine($: ClaudeMod): Promise<boolean> {
  * session is idle: asked of a session that does not say it is, it could land at a moment nobody chose. So it is refused
  * there.
  */
-async function act($: ClaudeMod, ask: ModelSwitchAsk): Promise<Omit<ModelSwitchOutcome, 'nonce'>> {
+async function act($: ClaudeMod, ask: SessionModAsk): Promise<Omit<SessionModOutcome, 'nonce'>> {
   if (typeof ask.model === 'string') {
     const { deny } = await $.config.set({ key: 'model', value: ask.model });
     return deny === undefined ? { took: true } : { took: false, reason: deny };
@@ -127,12 +127,12 @@ async function listen($: ClaudeMod, endpoint: string): Promise<void> {
   if (!token || (await leavesTheMachine($))) return;
 
   let retry = RETRY_MS;
-  let outcome: ModelSwitchOutcome | undefined;
+  let outcome: SessionModOutcome | undefined;
 
   /** One request, and what its answer asked; resolves to how long to wait before the next. */
   const exchange = async (): Promise<number> => {
     const nonce = crypto.randomUUID();
-    const poll: ModelSwitchPoll = { session_id: await $.session.id(), nonce, ...(outcome ? { outcome } : {}) };
+    const poll: SessionModPoll = { session_id: await $.session.id(), nonce, ...(outcome ? { outcome } : {}) };
     const asked = performance.now();
     const response = await $.http.fetch(endpoint, {
       method: 'POST',
@@ -142,7 +142,7 @@ async function listen($: ClaudeMod, endpoint: string): Promise<void> {
       redirect: 'manual',
     });
     if (response.status !== 200) throw new Error(`the bridge answered ${response.status}`);
-    const answer = JSON.parse(response.text) as ModelSwitchAnswer;
+    const answer = JSON.parse(response.text) as SessionModAnswer;
     outcome = undefined;
     retry = RETRY_MS;
     if (answer.ask === undefined) return performance.now() - asked < RETRY_MS ? RETRY_MS : 0;
@@ -180,7 +180,7 @@ export const register = (on: ClaudeModOn): void => {
   on('session.start', async ($, event, next) => {
     const started = await next(event);
     // The session's first prompt waits for this hook, so the listening starts on a timer of its own.
-    $.clock.after(0, () => listen($, MODEL_SWITCH_ENDPOINT).catch(() => undefined));
+    $.clock.after(0, () => listen($, SESSION_MOD_ENDPOINT).catch(() => undefined));
     return started;
   });
 };

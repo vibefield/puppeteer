@@ -17,7 +17,7 @@ import { removeLiveRoot } from '@vibefield/puppeteer-testing/live-cleanup';
 import { describe, expect, it, type TestContext } from 'vitest';
 import { detectClaude } from './detection.js';
 import { attachClaudeTuiSession, createClaudeSession, type ClaudeSession } from './driver.js';
-import { supportsClaudeModelSwitch } from './launch/model-switch-staging.js';
+import { supportsClaudeSessionMod } from './launch/session-mod-staging.js';
 import {
   CLAUDE_LIVE_MODEL,
   CLAUDE_LIVE_RESPONSE_MARKER,
@@ -46,7 +46,7 @@ async function startLane(context: TestContext, executable: string) {
   const environment = isolatedClaudeLiveEnvironment(root, configDir, cwd, provider.baseUrl);
   const host = new ClaudeLivePtyHost();
   const detection = await detectClaude({ executable, exec: isolatedClaudeExec(environment) });
-  if (!supportsClaudeModelSwitch(detection.version)) {
+  if (!supportsClaudeSessionMod(detection.version)) {
     await provider.close();
     await removeLiveRoot(root);
     context.skip(`Claude Code ${detection.version} is launched without the mod`);

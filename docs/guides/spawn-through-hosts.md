@@ -483,7 +483,7 @@ recipe of the run it asked for, and nothing of any other run.
   window the holder is its predecessor, which a retry outlasts; still held after its retries, the host says another
   program holds the agent's hook connection, in its own words. Not measured: whether XNU lets another uid take the
   port while the old listener's TIME_WAIT pcbs remain. The structural cure, a listener held by a plane that outlives
-  the agent, is not built here. Claude's model switch (adapter-claude `launch/model-switch-mod.ts`) asks on the same
+  the agent, is not built here. Claude's model switch (adapter-claude `launch/session-mod.ts`) asks on the same
   port, with the same limit and the same cure: in that window the port's holder can set the session's model or effort.
   <!-- rv-el7-limits (3), ruled at its lean, C (James, 2026-11-06): this limit and the endpoint-held code -->
 

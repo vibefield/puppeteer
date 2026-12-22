@@ -11,8 +11,8 @@
  * - applies a hard request timeout
  * - acknowledges observational events IMMEDIATELY (Claude's hook timeout is
  *   seconds — nothing downstream of the 200 may block the agent); one route is
- *   no observation and is answered instead: the model-switch mod's request,
- *   which waits for no hook and may stay open (`serveModelSwitch`)
+ *   no observation and is answered instead: the session mod's request,
+ *   which waits for no hook and may stay open (`serveSessionMod`)
  * - parses JSON safely; malformed events are logged to the sink, never thrown
  * - rejects hook/status events for sessions this bridge does not own, and
  *   acknowledges without observing the ones the owner asks it to ignore (a
@@ -47,13 +47,13 @@ export type NativeStatusLineEnvelope = NativeHookEnvelope;
 export type NativeSubagentStatusLineEnvelope = NativeHookEnvelope;
 export type NativeOtelLogsEnvelope = NativeHookEnvelope;
 
-export type HookBridgeRequestKind = 'hook' | 'statusline' | 'subagent-statusline' | 'otel-logs' | 'model-switch';
+export type HookBridgeRequestKind = 'hook' | 'statusline' | 'subagent-statusline' | 'otel-logs' | 'session-mod';
 
 /**
- * Answers one request of the model-switch mod's (`launch/model-switch-mod.ts`) when there is something to say;
+ * Answers one request of the session mod's (`launch/session-mod.ts`) when there is something to say;
  * `closed` aborts when Claude let the connection go before that.
  */
-export type HookBridgeModelSwitchResponder = (
+export type HookBridgeSessionModResponder = (
   poll: Readonly<Record<string, unknown>>,
   closed: AbortSignal,
 ) => Promise<object>;
@@ -96,15 +96,15 @@ export interface HookBridge {
   subagentStatusLineEndpoint(): string;
   /** Authenticated OTLP/HTTP JSON logs endpoint on the same loopback server. */
   otelLogsEndpoint(): string;
-  /** Where the model-switch mod asks, on the same loopback server; its version is the mod's protocol. */
-  modelSwitchEndpoint?(): string;
+  /** Where the session mod asks, on the same loopback server; its version is the mod's protocol. */
+  sessionModEndpoint?(): string;
   start(): Promise<void>;
   onEvent(listener: (envelope: NativeHookEnvelope) => void): () => void;
   onStatusLine(listener: (envelope: NativeStatusLineEnvelope) => void): () => void;
   onSubagentStatusLine(listener: (envelope: NativeSubagentStatusLineEnvelope) => void): () => void;
   onOtelLogs(listener: (envelope: NativeOtelLogsEnvelope) => void): () => void;
-  /** Who answers the model-switch mod. Until one does, its requests are answered 404 and it asks again later. */
-  serveModelSwitch?(responder: HookBridgeModelSwitchResponder): void;
+  /** Who answers the session mod. Until one does, its requests are answered 404 and it asks again later. */
+  serveSessionMod?(responder: HookBridgeSessionModResponder): void;
   /** Unexpected listener/server failure; intentional dispose does not fire it. */
   onUnavailable(listener: (reason: string) => void): () => void;
   /**
@@ -118,7 +118,7 @@ export interface HookBridge {
 const HOST = '127.0.0.1';
 const DEFAULT_MAX_BODY = 256 * 1024;
 const DEFAULT_MAX_OTLP_BODY = 2 * 1024 * 1024;
-const MODEL_SWITCH_PATH = '/model-switch/v1';
+const SESSION_MOD_PATH = '/session-mod/v1';
 
 function tokenMatches(header: string | undefined, token: string): boolean {
   if (!header?.startsWith('Bearer ')) return false;
@@ -139,7 +139,7 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
   const subagentStatusLineListeners = new Set<(e: NativeSubagentStatusLineEnvelope) => void>();
   const otelLogsListeners = new Set<(e: NativeOtelLogsEnvelope) => void>();
   const unavailableListeners = new Set<(reason: string) => void>();
-  let modelSwitchResponder: HookBridgeModelSwitchResponder | undefined;
+  let sessionModResponder: HookBridgeSessionModResponder | undefined;
   let server: Server | null = null;
   let port = 0;
   let listening = false;
@@ -172,7 +172,7 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
   }
 
   /** The one answer that waits: held until the responder has something to say, or Claude has let go. */
-  function answerModelSwitch(poll: Readonly<Record<string, unknown>>, res: ServerResponse): void {
+  function answerSessionMod(poll: Readonly<Record<string, unknown>>, res: ServerResponse): void {
     const closed = new AbortController();
     res.once('close', () => closed.abort());
     const send = (status: number, answer: object): void => {
@@ -181,11 +181,11 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
       res.writeHead(status, { 'content-type': 'application/json', connection: 'close' });
       res.end(JSON.stringify(answer));
     };
-    if (modelSwitchResponder === undefined) {
+    if (sessionModResponder === undefined) {
       send(404, {});
       return;
     }
-    modelSwitchResponder(poll, closed.signal).then(
+    sessionModResponder(poll, closed.signal).then(
       (answer) => send(200, answer),
       () => send(500, {}),
     );
@@ -202,8 +202,8 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
             ? 'statusline'
             : path === '/hooks'
               ? 'hook'
-              : path === MODEL_SWITCH_PATH
-                ? 'model-switch'
+              : path === SESSION_MOD_PATH
+                ? 'session-mod'
                 : undefined;
     const targetListeners =
       requestKind === 'otel-logs'
@@ -248,8 +248,8 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
         rotated = verdict === 'rotate';
       }
 
-      if (requestKind === 'model-switch') {
-        answerModelSwitch(body, res);
+      if (requestKind === 'session-mod') {
+        answerSessionMod(body, res);
         return;
       }
 
@@ -308,7 +308,7 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
     statusLineEndpoint: () => `http://${HOST}:${port}/statusline`,
     subagentStatusLineEndpoint: () => `http://${HOST}:${port}/subagent-statusline`,
     otelLogsEndpoint: () => `http://${HOST}:${port}/v1/logs`,
-    modelSwitchEndpoint: () => `http://${HOST}:${port}${MODEL_SWITCH_PATH}`,
+    sessionModEndpoint: () => `http://${HOST}:${port}${SESSION_MOD_PATH}`,
 
     start(): Promise<void> {
       if (server) return Promise.resolve();
@@ -351,8 +351,8 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
       otelLogsListeners.add(listener);
       return () => otelLogsListeners.delete(listener);
     },
-    serveModelSwitch(responder) {
-      modelSwitchResponder = responder;
+    serveSessionMod(responder) {
+      sessionModResponder = responder;
     },
     onUnavailable(listener) {
       unavailableListeners.add(listener);
@@ -372,7 +372,7 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
       statusLineListeners.clear();
       subagentStatusLineListeners.clear();
       otelLogsListeners.clear();
-      modelSwitchResponder = undefined;
+      sessionModResponder = undefined;
       unavailableListeners.clear();
       const s = server;
       server = null;

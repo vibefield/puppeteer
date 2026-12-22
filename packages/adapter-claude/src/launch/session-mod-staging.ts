@@ -1,5 +1,5 @@
 /**
- * Puts the model-switch mod (`model-switch-mod.ts`) into one launch: its folder beside the run's settings, and whether
+ * Puts the session mod (`session-mod.ts`) into one launch: its folder beside the run's settings, and whether
  * this Claude Code would start with it.
  *
  * A launch must never fail because of the mod. Claude Code exits at once on a `--plugin-dir` its organization has
@@ -12,7 +12,7 @@
  */
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { CLAUDE_MODEL_SWITCH_MOD_SOURCE } from '../generated/model-switch-mod-source.js';
+import { CLAUDE_SESSION_MOD_SOURCE } from '../generated/session-mod-source.js';
 
 /**
  * The oldest Claude Code the mod has been run in that tells a mod whether the session is idle, which an effort needs
@@ -20,7 +20,7 @@ import { CLAUDE_MODEL_SWITCH_MOD_SOURCE } from '../generated/model-switch-mod-so
  */
 const OLDEST_CLAUDE_CODE = [2, 1, 346] as const;
 
-export function supportsClaudeModelSwitch(providerVersion: string | undefined): boolean {
+export function supportsClaudeSessionMod(providerVersion: string | undefined): boolean {
   const match = /^(\d+)\.(\d+)\.(\d+)/.exec(providerVersion?.trim() ?? '');
   if (!match) return false;
   for (const [index, oldest] of OLDEST_CLAUDE_CODE.entries()) {
@@ -34,14 +34,14 @@ export function supportsClaudeModelSwitch(providerVersion: string | undefined): 
 const CHECK_TIMEOUT_MS = 5_000;
 
 const PLUGIN = {
-  name: 'puppeteer-model-switch',
+  name: 'puppeteer-session',
   version: '1.0.0',
   description:
     'Lets the app this session was started from change its model and effort without touching what is typed in the prompt.',
   author: { name: 'puppeteer' },
 };
 
-export interface StageClaudeModelSwitchOptions {
+export interface StageClaudeSessionModOptions {
   /** The folder to make, the launch's own. */
   directory: string;
   /** Where the mod is to ask. */
@@ -51,7 +51,7 @@ export interface StageClaudeModelSwitchOptions {
 }
 
 /** Stage the mod and have Claude Code check it: true when the launch may name it, else nothing of it is left behind. */
-export async function stageClaudeModelSwitchMod(options: StageClaudeModelSwitchOptions): Promise<boolean> {
+export async function stageClaudeSessionMod(options: StageClaudeSessionModOptions): Promise<boolean> {
   const { directory, endpoint, run } = options;
   let timer: NodeJS.Timeout | undefined;
   try {
@@ -61,7 +61,7 @@ export async function stageClaudeModelSwitchMod(options: StageClaudeModelSwitchO
     await writeFile(join(directory, 'hooks', 'hooks.json'), JSON.stringify({ modules: ['./register.js'] }), 'utf8');
     await writeFile(
       join(directory, 'hooks', 'register.js'),
-      `const MODEL_SWITCH_ENDPOINT = ${JSON.stringify(endpoint)};\n${CLAUDE_MODEL_SWITCH_MOD_SOURCE}`,
+      `const SESSION_MOD_ENDPOINT = ${JSON.stringify(endpoint)};\n${CLAUDE_SESSION_MOD_SOURCE}`,
       'utf8',
     );
     await Promise.race([

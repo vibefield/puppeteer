@@ -64,7 +64,7 @@ import {
   type PreparedClaudeSession,
 } from './launch/prepare.js';
 import { claudeConfigRoot } from './launch/config-root.js';
-import { supportsClaudeModelSwitch } from './launch/model-switch-staging.js';
+import { supportsClaudeSessionMod } from './launch/session-mod-staging.js';
 import { createClaudeSessionSelection, type ClaudeSessionSelection } from './observation/session-selection.js';
 import { takeClaudeHookSpool, type ClaudeSpooledStart } from './observation/hook-spool.js';
 import { createPromptInjector, type PromptInjector } from './services/prompt.js';
@@ -232,8 +232,8 @@ export interface CreateClaudeSessionOptions extends AgentRunBriefing {
    */
   preflight?: ClaudeLaunchPreflight | undefined;
   /**
-   * Runs this launch's Claude Code once beside it, to have it check the model-switch mod
-   * (launch/model-switch-staging.ts). Default {@link defaultClaudeExec}.
+   * Runs this launch's Claude Code once beside it, to have it check the session mod
+   * (launch/session-mod-staging.ts). Default {@link defaultClaudeExec}.
    */
   exec?: ClaudeExec | undefined;
   /**
@@ -417,8 +417,8 @@ export async function prepareClaudeTuiSession(
 
   try {
     reportBound(bridge, options.ingress);
-    const modelSwitchEndpoint = supportsClaudeModelSwitch(options.providerVersion)
-      ? bridge.modelSwitchEndpoint?.()
+    const sessionModEndpoint = supportsClaudeSessionMod(options.providerVersion)
+      ? bridge.sessionModEndpoint?.()
       : undefined;
     const prepared = await prepareClaudeSession({
       ...pickAgentBriefing(options),
@@ -454,11 +454,11 @@ export async function prepareClaudeTuiSession(
         : { subagentStatusLineEndpoint: bridge.subagentStatusLineEndpoint() }),
       tokenEnvVar: TOKEN_ENV_VAR,
       token: bridge.token,
-      ...(modelSwitchEndpoint === undefined
+      ...(sessionModEndpoint === undefined
         ? {}
         : {
-            modelSwitch: {
-              endpoint: modelSwitchEndpoint,
+            sessionMod: {
+              endpoint: sessionModEndpoint,
               run: (executable, args, env) =>
                 (options.exec ?? defaultClaudeExec)(executable, args, {
                   env: { ...(options.serviceEnvironment ?? process.env), ...env },
@@ -698,7 +698,7 @@ function createClaudeObservation(
             : undefined,
     onOfferChange: announceModelSwitch,
   });
-  bridge.serveModelSwitch?.((poll, closed) => modelSwitch.answer(poll, closed));
+  bridge.serveSessionMod?.((poll, closed) => modelSwitch.answer(poll, closed));
 
   function apply(event: AgentEvent, meta: ClaudeEventPublication): void {
     // Settled request usage belongs exclusively to authenticated API telemetry.

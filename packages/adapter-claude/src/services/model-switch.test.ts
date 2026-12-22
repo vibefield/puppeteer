@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentModelSwitchReceipt, AgentModelSwitchRequest } from '@vibefield/puppeteer-core';
-import type { ModelSwitchAnswer, ModelSwitchOutcome } from '../launch/model-switch-mod.js';
+import type { SessionModAnswer, SessionModOutcome } from '../launch/session-mod.js';
 import {
   CLAUDE_MODEL_SWITCH_ANSWER_MS,
   CLAUDE_MODEL_SWITCH_HOLD_MS,
@@ -29,7 +29,7 @@ function claude() {
     submit: (request: AgentModelSwitchRequest): Promise<AgentModelSwitchReceipt> =>
       modelSwitch.service()!.submit(request),
     /** One request of the mod's, saying how the last change went when there was one. */
-    poll: (outcome?: ModelSwitchOutcome) => {
+    poll: (outcome?: SessionModOutcome) => {
       nonces += 1;
       const nonce = `nonce-${nonces}`;
       const connection = new AbortController();
@@ -37,7 +37,7 @@ function claude() {
         { session_id: 'session', nonce, ...(outcome === undefined ? {} : { outcome }) },
         connection.signal,
       );
-      let answered: ModelSwitchAnswer | undefined;
+      let answered: SessionModAnswer | undefined;
       void answer.then((value) => (answered = value));
       return { nonce, answer, close: () => connection.abort(), answered: () => answered };
     },
@@ -125,7 +125,7 @@ describe('createClaudeModelSwitch', () => {
     let open = poll();
     for (const [reason, said] of [
       ['takes one of: default,\n  sonnet.', 'takes one of: default, sonnet'],
-      ['HooksError: puppeteer-model-switch: $.command.run: no command named /effort', 'no command named /effort'],
+      ['HooksError: puppeteer-session: $.command.run: no command named /effort', 'no command named /effort'],
       ['working', 'working'],
       ['x'.repeat(400), 'x'.repeat(300)],
       ['  ', 'Claude Code gave no reason'],

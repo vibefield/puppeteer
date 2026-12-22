@@ -1,15 +1,15 @@
 /** The mod outside Claude Code: the test is the session it runs in, the clock, and the bridge that answers it. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeClaudeSession } from '../test-support/claude-mod.js';
-import { register, type ModelSwitchAnswer, type ModelSwitchPoll } from './model-switch-mod.js';
+import { register, type SessionModAnswer, type SessionModPoll } from './session-mod.js';
 
-const ENDPOINT = 'http://127.0.0.1:4242/model-switch/v1';
+const ENDPOINT = 'http://127.0.0.1:4242/session-mod/v1';
 
 interface Request {
   url: string;
   authorization: string | undefined;
-  poll: ModelSwitchPoll;
-  answer(answer: ModelSwitchAnswer | string, status?: number): void;
+  poll: SessionModPoll;
+  answer(answer: SessionModAnswer | string, status?: number): void;
   fail(): void;
 }
 
@@ -28,7 +28,7 @@ function session(env?: Record<string, string | undefined>) {
         requests.push({
           url,
           authorization: headers.authorization,
-          poll: JSON.parse(body) as ModelSwitchPoll,
+          poll: JSON.parse(body) as SessionModPoll,
           answer: (answer, status = 200) =>
             resolve({ status, text: typeof answer === 'string' ? answer : JSON.stringify(answer) }),
           fail: () => reject(new Error('connection refused')),
@@ -52,13 +52,13 @@ function session(env?: Record<string, string | undefined>) {
   };
 }
 
-beforeEach(() => vi.stubGlobal('MODEL_SWITCH_ENDPOINT', ENDPOINT));
+beforeEach(() => vi.stubGlobal('SESSION_MOD_ENDPOINT', ENDPOINT));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe('the model-switch mod', () => {
+describe('the session mod', () => {
   it('lets the session start first, then asks its bridge as the session it runs in', async () => {
     const { claude, waits, request } = session();
     await expect(claude.start(register)).resolves.toEqual({ started: { type: 'session.start' } });

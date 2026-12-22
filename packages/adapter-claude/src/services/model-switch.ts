@@ -4,11 +4,11 @@ import type {
   AgentModelSwitchRequest,
   AgentModelSwitchService,
 } from '@vibefield/puppeteer-core';
-import type { ModelSwitchAnswer, ModelSwitchAsk, ModelSwitchOutcome } from '../launch/model-switch-mod.js';
+import type { SessionModAnswer, SessionModAsk, SessionModOutcome } from '../launch/session-mod.js';
 
 /**
  * Changing a running Claude session's model or effort through the mod its launch loaded
- * (`launch/model-switch-mod.ts`), and only through it. Nothing here writes to the terminal: Claude's own `/model` and
+ * (`launch/session-mod.ts`), and only through it. Nothing here writes to the terminal: Claude's own `/model` and
  * `/effort` typed there join whatever the person has half written, and the two are sent to the model as one message.
  *
  * The mod asks and this answers. It keeps one request open at the session's bridge; a change is put in the answer to
@@ -54,14 +54,14 @@ export interface ClaudeModelSwitch {
   /** The switch, while the mod is heard; undefined otherwise, and then a host offers none. */
   service(): AgentModelSwitchService | undefined;
   /** Answer one request of the mod's: at once when a change waits, else when one comes or the hold is over. */
-  answer(poll: Readonly<Record<string, unknown>>, closed: AbortSignal): Promise<ModelSwitchAnswer>;
+  answer(poll: Readonly<Record<string, unknown>>, closed: AbortSignal): Promise<SessionModAnswer>;
   /** The effort level Claude's status line shows; null when it shows none. */
   effortShown(level: string | null): void;
   /** The binding or its bridge is gone: the offer goes, and whatever is open is ended. */
   dispose(): void;
 }
 
-function askFor(request: AgentModelSwitchRequest): ModelSwitchAsk | undefined {
+function askFor(request: AgentModelSwitchRequest): SessionModAsk | undefined {
   if (request.kind === 'model') return MODEL_WORD.test(request.modelId) ? { model: request.modelId } : undefined;
   if (request.controlId !== EFFORT_CONTROL) return undefined;
   if (!EFFORT_WORD.test(request.value) || EFFORT_VERBS.has(request.value)) return undefined;
@@ -84,11 +84,10 @@ export function createClaudeModelSwitch(options: ClaudeModelSwitchOptions): Clau
   let disposed = false;
   let lapse: NodeJS.Timeout | undefined;
   /** The mod's open request. Claude Code replaces a mod it reloads, so a newer request always stands for an older. */
-  let open: { nonce: string; end(answer: ModelSwitchAnswer): void } | undefined;
+  let open: { nonce: string; end(answer: SessionModAnswer): void } | undefined;
   /** The change the mod is to make, and the request it was handed to once there was one. */
   let change:
-    | { ask: ModelSwitchAsk; nonce?: string; end(outcome: Pick<ModelSwitchOutcome, 'took' | 'reason'>): void }
-    | undefined;
+    { ask: SessionModAsk; nonce?: string; end(outcome: Pick<SessionModOutcome, 'took' | 'reason'>): void } | undefined;
   let shown: string | null | undefined;
   let onShown: (() => void) | undefined;
   let active = false;
@@ -106,7 +105,7 @@ export function createClaudeModelSwitch(options: ClaudeModelSwitchOptions): Clau
     open.end({ ask: change.ask });
   };
 
-  const made = (ask: ModelSwitchAsk): Promise<Pick<ModelSwitchOutcome, 'took' | 'reason'>> =>
+  const made = (ask: SessionModAsk): Promise<Pick<SessionModOutcome, 'took' | 'reason'>> =>
     new Promise((resolve) => {
       const timer = setTimeout(() => {
         change?.end({
@@ -174,14 +173,14 @@ export function createClaudeModelSwitch(options: ClaudeModelSwitchOptions): Clau
     service: () => (heard ? service : undefined),
 
     answer(poll, closed) {
-      const { nonce, outcome } = poll as { nonce?: unknown; outcome?: Partial<ModelSwitchOutcome> | null };
+      const { nonce, outcome } = poll as { nonce?: unknown; outcome?: Partial<SessionModOutcome> | null };
       if (disposed || closed.aborted || typeof nonce !== 'string' || !NONCE.test(nonce)) return Promise.resolve({});
       if (change?.nonce !== undefined && outcome?.nonce === change.nonce) {
         change.end({ took: outcome.took === true, reason: outcome.reason });
       }
       open?.end({});
       return new Promise((resolve) => {
-        const end = (answer: ModelSwitchAnswer): void => {
+        const end = (answer: SessionModAnswer): void => {
           clearTimeout(hold);
           closed.removeEventListener('abort', gone);
           open = undefined;

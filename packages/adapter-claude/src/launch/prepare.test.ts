@@ -869,8 +869,8 @@ describe('prepareClaudeSession', () => {
   );
 });
 
-describe('the model-switch mod of a launch', () => {
-  const endpoint = 'http://127.0.0.1:4100/model-switch/v1';
+describe('the session mod of a launch', () => {
+  const endpoint = 'http://127.0.0.1:4100/session-mod/v1';
 
   it('is named before the launch’s settings, checked under the launch’s environment, and goes with its files', async () => {
     const run = vi.fn(
@@ -882,10 +882,10 @@ describe('the model-switch mod of a launch', () => {
       configDir: '/work/account',
       otelLogsEndpoint: 'http://127.0.0.1:4100/v1/logs',
       statusLineEndpoint: 'http://127.0.0.1:4100/statusline',
-      modelSwitch: { endpoint, run },
+      sessionMod: { endpoint, run },
       prompt: ['hello'],
     });
-    const folder = p.modelSwitchMod!;
+    const folder = p.sessionMod!;
     expect(dirname(folder)).toBe(dirname(p.settingsPath));
     const at = p.args.indexOf('--plugin-dir');
     expect(p.args.slice(at, at + 4)).toEqual(['--plugin-dir', folder, '--settings', p.settingsPath]);
@@ -905,27 +905,27 @@ describe('the model-switch mod of a launch', () => {
   });
 
   it('is left out where this Claude Code would not start with it, and the launch goes ahead as without it', async () => {
-    const settingsDir = mkdtempSync(join(tmpdir(), 'prepare-switch-'));
+    const settingsDir = mkdtempSync(join(tmpdir(), 'prepare-session-mod-'));
     const common = { sessionId: 'fixed-session-id', settingsDir };
     const plain = await prepare(common);
     const barred = await prepare({
       ...common,
-      modelSwitch: { endpoint, run: () => Promise.reject(new Error('exit 1')) },
+      sessionMod: { endpoint, run: () => Promise.reject(new Error('exit 1')) },
     });
     expect(barred).toEqual(plain);
-    expect(barred).not.toHaveProperty('modelSwitchMod');
-    expect(readdirSync(settingsDir).filter((name) => name.includes('model-switch'))).toEqual([]);
+    expect(barred).not.toHaveProperty('sessionMod');
+    expect(readdirSync(settingsDir).filter((name) => name.includes('session-mod'))).toEqual([]);
     await cleanupClaudeSession(barred);
     rmSync(settingsDir, { recursive: true, force: true });
   });
 
   it('stands beside a mod of the person’s own', async () => {
     const p = await prepare({
-      modelSwitch: { endpoint, run: async () => undefined },
+      sessionMod: { endpoint, run: async () => undefined },
       carriedArgs: ['--plugin-dir', '/work/my-mod'],
     });
     expect(p.args.flatMap((arg, at) => (arg === '--plugin-dir' ? [p.args[at + 1]] : []))).toEqual([
-      p.modelSwitchMod,
+      p.sessionMod,
       '/work/my-mod',
     ]);
   });

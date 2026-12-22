@@ -16,7 +16,7 @@ import {
   type CreateClaudeSessionOptions,
 } from './driver.js';
 import { cleanupClaudeSession, type PreparedClaudeSession } from './launch/prepare.js';
-import { FakeClaudeSession, stagedModelSwitchMod } from './test-support/claude-mod.js';
+import { FakeClaudeSession, stagedSessionMod } from './test-support/claude-mod.js';
 
 const VERSION = '2.1.354';
 const starts: ClaudeExec = async () => ({ stdout: 'Validation passed' });
@@ -82,7 +82,7 @@ async function run(prepared: PreparedClaudeSession): Promise<FakeClaudeSession> 
     },
   });
   claude.sessionId = prepared.sessionId;
-  await claude.start(await stagedModelSwitchMod(prepared.modelSwitchMod!));
+  await claude.start(await stagedSessionMod(prepared.sessionMod!));
   return claude;
 }
 
@@ -157,7 +157,7 @@ describe('the model switch of a session', () => {
     // The mod's open request is answered, never waited out.
     expect(performance.now() - released).toBeLessThan(400);
     expect(session.services.modelSwitch).toBeUndefined();
-    expect(existsSync(prepared.modelSwitchMod!)).toBe(true);
+    expect(existsSync(prepared.sessionMod!)).toBe(true);
 
     const attached = await attachClaudeTuiSession({
       sessionId: prepared.sessionId,
@@ -184,7 +184,7 @@ describe('the model switch of a session', () => {
     ]) {
       const { session, prepared } = await launch(options);
       expect(prepared.args).not.toContain('--plugin-dir');
-      expect(prepared.modelSwitchMod).toBeUndefined();
+      expect(prepared.sessionMod).toBeUndefined();
       expect(session.services.modelSwitch).toBeUndefined();
     }
     expect(exec).not.toHaveBeenCalled();

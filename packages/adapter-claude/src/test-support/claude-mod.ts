@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { ClaudeMod, register } from '../launch/model-switch-mod.js';
+import type { ClaudeMod, register } from '../launch/session-mod.js';
 
 type Register = typeof register;
 type SessionStart = Parameters<Parameters<Register>[0]>[1];
@@ -62,7 +62,7 @@ export class FakeClaudeSession {
 }
 
 /** The mod as one launch staged it: its own file, with that run's values. */
-export async function stagedModelSwitchMod(folder: string): Promise<Register> {
+export async function stagedSessionMod(folder: string): Promise<Register> {
   const { register: load } = (await import(pathToFileURL(join(folder, 'hooks', 'register.js')).href)) as {
     register: Register;
   };
