@@ -16,6 +16,7 @@ import {
   claudeSubagentStatusTasks,
   claudeStatusChannelMetadata,
 } from '../observation/status-channel.js';
+import { claudeModel } from './model.js';
 import { claudeMonitorCapabilities } from './monitor-capabilities.js';
 
 export { CLAUDE_MONITOR_CAPABILITIES, claudeMonitorCapabilities } from './monitor-capabilities.js';
@@ -371,12 +372,14 @@ export class ClaudeMonitorEvidence {
         }),
       );
       if (task.model) {
+        const { displayName } = claudeModel(task.model);
         models.push({
           key: `actor:${actor.runKey}`,
           value: {
             kind: 'model',
             actor,
             providerModelId: task.model,
+            ...(displayName ? { displayName } : {}),
             intent: 'observed',
           },
         });

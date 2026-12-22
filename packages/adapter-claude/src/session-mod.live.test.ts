@@ -286,6 +286,17 @@ describe.runIf(live)('Claude model switch beside the prompt of a real session (l
         model: expect.stringMatching(/^claude-sonnet-/),
       });
       await waitFor(() => turns() === 4, 'the fourth turn');
+      // Each model goes by one name from the first word of it, which a hook brings with the id alone.
+      const models = envelopes.flatMap(({ event }) =>
+        event.type === 'model:updated' && event.model ? event.model : [],
+      );
+      const names = new Map(models.map(({ id, displayName }) => [`${id} ${displayName}`, displayName]));
+      expect(names.size).toBe(new Set(models.map(({ id }) => id)).size);
+      expect([...names.values()]).toEqual([
+        'Sonnet 4.5',
+        expect.stringMatching(/^Opus [\d.]+$/),
+        expect.stringMatching(/^Sonnet [\d.]+$/),
+      ]);
 
       // The host goes and comes back; Claude Code and its prompt stay.
       await lane.type('half-written-before-the-restart');

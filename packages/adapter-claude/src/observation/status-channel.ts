@@ -11,6 +11,7 @@ import type {
   ModelEvent,
 } from '@vibefield/puppeteer-core';
 import { supportsClaudeSessionMod } from '../launch/session-mod-staging.js';
+import { claudeModel } from '../normalization/model.js';
 
 export interface ClaudeStatusLineConfig {
   type: 'command';
@@ -139,10 +140,12 @@ export function claudeEnvironmentEvents(payload: unknown): ClaudeStatusEnvironme
   const events: ClaudeStatusEnvironmentEvent[] = [];
   if (currentCwd) events.push({ type: 'environment:updated', currentCwd });
   if (id) {
+    // For a model newer than itself Claude Code has no name, and gives the id for one.
+    const isNamed = displayName !== undefined && displayName !== id;
     events.push({
       type: 'model:updated',
       intent: 'observed',
-      model: { id, ...(displayName ? { displayName } : {}), provider: 'anthropic' },
+      model: { ...claudeModel(id), ...(isNamed ? { displayName } : {}) },
     });
   }
   if (effortSnapshot !== undefined) {

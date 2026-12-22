@@ -59,6 +59,7 @@ import {
   type ClaudeHookDiagnostic,
   type ClaudeHookPayload,
   type NormalizedHook,
+  claudeModel,
 } from './normalization/index.js';
 import {
   prepareClaudeSession,
@@ -816,10 +817,7 @@ function createClaudeObservation(
       providerVersion: options.providerVersion,
     };
     if (options.model) {
-      apply(
-        { type: 'model:updated', intent: 'configured', model: { id: options.model, provider: 'anthropic' } },
-        publication,
-      );
+      apply({ type: 'model:updated', intent: 'configured', model: claudeModel(options.model) }, publication);
     }
     if (options.effort) {
       apply({ type: 'effort:updated', intent: 'configured', effort: options.effort }, publication);

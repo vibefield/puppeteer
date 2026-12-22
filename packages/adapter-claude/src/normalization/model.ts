@@ -2,10 +2,25 @@ import type { AgentModelIdentity, ModelEvent } from '@vibefield/puppeteer-core';
 import type { ClaudeHookPayload } from './types.js';
 import { claudeString, nonEmptyClaudeString } from './wire.js';
 
+/** `claude-fable-5-2`. Some end in a date (`claude-sonnet-4-5-20250929`), and in `[1m]` with a window of a million. */
+const MODEL_ID = /^claude-([a-z]+)-(\d{1,2})(?:-(\d{1,2}))?(?:-\d{8})?(\[1m\])?$/;
+
+/**
+ * A model of which only the id has come, with the name Claude Code gives it. The status line says that name too, but a
+ * moment later, and not while a dialog stands open. An id of another form (an alias, a cloud's own) has no name here.
+ */
+export function claudeModel(id: string): AgentModelIdentity {
+  const [, family, major, minor, isWide] = MODEL_ID.exec(id) ?? [];
+  if (family === undefined) return { id, provider: 'anthropic' };
+  const version = minor === undefined ? major : `${major}.${minor}`;
+  const displayName = `${family[0]!.toUpperCase()}${family.slice(1)} ${version}${isWide ? ' (1M context)' : ''}`;
+  return { id, displayName, provider: 'anthropic' };
+}
+
 /** Claude session model evidence -> Core model service. */
 export function normalizeClaudeSessionModel(body: ClaudeHookPayload): ModelEvent | undefined {
   const model = claudeString(body.model);
-  return model ? { type: 'model:updated', model: { id: model, provider: 'anthropic' } } : undefined;
+  return model ? { type: 'model:updated', model: claudeModel(model) } : undefined;
 }
 
 /**
@@ -15,7 +30,7 @@ export function normalizeClaudeSessionModel(body: ClaudeHookPayload): ModelEvent
  */
 export function normalizeClaudeModelSwitched(body: ClaudeHookPayload): ModelEvent | undefined {
   const model = nonEmptyClaudeString(body.to_model);
-  return model ? { type: 'model:updated', intent: 'observed', model: { id: model, provider: 'anthropic' } } : undefined;
+  return model ? { type: 'model:updated', intent: 'observed', model: claudeModel(model) } : undefined;
 }
 
 /**
