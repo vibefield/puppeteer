@@ -5,6 +5,7 @@ import { existsSync, realpathSync, rmSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { resolveCodexExecutable } from '../detection.js';
 import type { AppServerEndpoint } from './ws-transport.js';
 
@@ -117,8 +118,11 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
   });
   let disposal: Promise<void> | undefined;
 
+  // An environment that forces colours (FORCE_COLOR, which a terminal host sets) puts escape codes into what the
+  // app-server prints, between the words of its start line too, so it is read without them (2026-12-22).
+  const printed = (): string => stripVTControlCharacters(stderr);
   const readinessError = (message: string): Error => {
-    const diagnostics = stderr.trim();
+    const diagnostics = printed().trim();
     return new Error(diagnostics ? `${message}\n${diagnostics}` : message);
   };
   const settleReady = (endpoint: AppServerEndpoint): void => {
@@ -167,7 +171,7 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
     // before their listener accepts.
     if (socketPath) probeUnix();
     if (transportKind !== 'websocket') return;
-    const match = /listening on:\s+(ws:\/\/(?:\[[^\]]+\]|[^:\s]+):\d+)/.exec(stderr);
+    const match = /listening on:\s+(ws:\/\/(?:\[[^\]]+\]|[^:\s]+):\d+)/.exec(printed());
     if (match?.[1]) settleReady({ kind: 'websocket', url: match[1] });
   });
   child.once('error', (error) => {

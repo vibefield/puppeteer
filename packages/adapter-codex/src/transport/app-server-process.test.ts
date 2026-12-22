@@ -164,6 +164,34 @@ describe('spawnAppServer process contract', () => {
     expect(child.kill).toHaveBeenCalledWith('SIGTERM');
   });
 
+  it('reads the loopback endpoint from a start line written in colour', async () => {
+    // What codex-cli 0.179.0 writes when its environment forces colours (FORCE_COLOR): the label and the address are
+    // styled apart, so escape codes stand between them, and here a chunk ends inside one.
+    const child = new FakeChildProcess();
+    mocks.spawn.mockReturnValue(child.asChildProcess());
+    const server = spawnAppServer({ executable: 'codex-test', transport: 'websocket' });
+
+    child.stderr.write('\x1b[36;1mcodex app-server (WebSockets)\x1b[0m\n  \x1b[2mlistening on:\x1b[0m \x1b[3');
+    child.stderr.write(
+      '2mws://127.0.0.1:60421\x1b[0m\n  \x1b[2mreadyz:\x1b[0m \x1b[32mhttp://127.0.0.1:60421/readyz\x1b[0m\n',
+    );
+    await server.ready(250);
+    expect(server.endpoint()).toEqual({ kind: 'websocket', url: 'ws://127.0.0.1:60421' });
+    await server.dispose();
+  });
+
+  it('says what a failed start printed without its colours', async () => {
+    const child = new FakeChildProcess();
+    mocks.spawn.mockReturnValue(child.asChildProcess());
+    const server = spawnAppServer({ executable: 'codex-test', transport: 'websocket' });
+    const ready = server.ready();
+    child.stderr.write('\x1b[1m\x1b[31merror:\x1b[0m the configuration could not be loaded\n');
+    child.exitCode = 2;
+    child.emit('exit', 2, null);
+    await expect(ready).rejects.toThrow(/signal none\)\nerror: the configuration could not be loaded$/);
+    await server.dispose();
+  });
+
   it('runs under exactly the environment it is handed when told not to inherit this process’s own', async () => {
     vi.stubEnv('PUPPETEER_HOST_ONLY_SECRET', 'host-secret');
     const child = new FakeChildProcess();
