@@ -6237,7 +6237,13 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                   source of truth for turn items.
                 </p>
                 <h5>Puppeteer</h5>
-                <p class="hook-usage"><strong>Puppeteer:</strong> Normalized into AgentEvent / state.</p>
+                <p class="hook-usage">
+                  <strong>Puppeteer:</strong> Normalized into AgentEvent / state. An <code>interrupted</code> turn also
+                  closes what Codex sends no end for: its open tool calls but commands
+                  (<code>tool:failed</code>, <code>turn interrupted</code>) and an open compaction
+                  (<code>cancelled</code>). A command runs on and ends with its own <code>item/completed</code>; it no
+                  longer counts as the agent's activity.
+                </p>
               </div>
             </article>
             <article class="hook-card use-unused" id="cx-n-turn-diff-updated">

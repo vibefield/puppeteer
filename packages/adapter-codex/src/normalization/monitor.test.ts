@@ -476,6 +476,34 @@ describe('CodexMonitorEvidence', () => {
     expect(final.subagents).toMatchObject([{ id: CHILD, working: false }]);
   });
 
+  it("quiets the root's own open commands with an interrupted turn, and none of a sub-agent's", () => {
+    const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
+    const command = (threadId: string, id: string) =>
+      evidence.notificationBatch(
+        { method: 'item/started', params: { threadId, item: { type: 'commandExecution', id } } },
+        '2026-08-16T12:00:01.000Z',
+      );
+    evidence.notificationBatch(
+      {
+        method: 'item/started',
+        params: {
+          threadId: THREAD,
+          item: { type: 'subAgentActivity', id: 's', kind: 'started', agentThreadId: CHILD },
+        },
+      },
+      T0,
+    );
+    command(THREAD, 'cmd-root');
+    command(CHILD, 'cmd-child');
+    const ended = evidence.notificationBatch(
+      { method: 'turn/completed', params: { threadId: THREAD, turn: { id: 't1', status: 'interrupted' } } },
+      '2026-08-16T12:00:02.000Z',
+    );
+    expect(ended?.updates).toEqual([
+      expect.objectContaining({ key: 'tool:cmd-root', value: expect.objectContaining({ active: false }) }),
+    ]);
+  });
+
   it('reads a sub-agent that completed as stopped, not as one that started', () => {
     // Since 0.173.0 a child's end is said on its parent's thread, as its start is (0.179.0, findings C11).
     const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });

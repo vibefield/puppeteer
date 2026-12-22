@@ -148,6 +148,9 @@ export class CodexMonitorEvidence {
   private pendingModelNames: Map<string, MonitorFamilyValueMap['model']> | undefined;
   private readonly childParents = new Map<string, string>();
   private readonly childRoles = new Map<string, string | undefined>();
+  /** The root's commands and compaction that Codex has not said the end of. */
+  private readonly openCommands = new Set<string>();
+  private openCompaction: string | undefined;
 
   constructor(private readonly options: CodexMonitorEvidenceOptions) {
     if (options.pendingModelCatalog) this.pendingModelNames = new Map();
@@ -668,6 +671,8 @@ export class CodexMonitorEvidence {
             }),
           );
           quality = 'strong';
+        } else if (str(rec(params.turn)?.status) === 'interrupted') {
+          updates.push(...this.interruptedWork());
         }
         break;
 
@@ -676,7 +681,13 @@ export class CodexMonitorEvidence {
         const item = rec(params.item);
         const itemType = str(item?.type);
         const started = method === 'item/started';
+        const rootItemId = root ? str(item?.id) : undefined;
+        if (itemType === 'commandExecution' && rootItemId) {
+          if (started) this.openCommands.add(rootItemId);
+          else this.openCommands.delete(rootItemId);
+        }
         if (itemType === 'contextCompaction' && root) {
+          this.openCompaction = started ? rootItemId : undefined;
           updates.push(
             upsert('compaction', 'root', {
               kind: 'compaction',
@@ -806,6 +817,24 @@ export class CodexMonitorEvidence {
       quality,
       evidence: this.evidence(itemEvidenceId(method, params, nextSequence)),
     });
+  }
+
+  /**
+   * What an interrupted root turn leaves without an end. Codex ends the turn and not the commands it started, this
+   * turn's or an earlier one's: they run on, and each says its own end when it comes. The agent does not work on them
+   * meanwhile, so they stop counting as its activity, under the key their `tool:started` counted by. A compaction is
+   * cut short with the turn, and nothing else says so (0.179.0, findings C11).
+   */
+  private interruptedWork(): MonitorFamilyUpdate[] {
+    const updates: MonitorFamilyUpdate[] = [...this.openCommands].map((id) =>
+      upsert('status', `tool:${id}`, { kind: 'activity', activityKind: 'tool', active: false }),
+    );
+    if (this.openCompaction !== undefined) {
+      const trigger = this.openCompaction;
+      this.openCompaction = undefined;
+      updates.push(upsert('compaction', 'root', { kind: 'compaction', active: false, trigger, outcome: 'cancelled' }));
+    }
+    return updates;
   }
 
   /** Observation/control rail loss degrades evidence; it never claims host-process death. */

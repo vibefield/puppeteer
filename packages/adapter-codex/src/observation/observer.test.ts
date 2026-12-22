@@ -1767,3 +1767,124 @@ describe('createCodexObserver follows the thread its TUI moves to', () => {
     await obs.dispose();
   });
 });
+
+describe('the row of a run whose turn was interrupted', () => {
+  const item = (method: 'item/started' | 'item/completed', turnId: string, value: Record<string, unknown>) => ({
+    method,
+    params: { threadId: 'th-owned', turnId, item: value },
+  });
+  const prompt = (turnId: string) => [
+    { method: 'turn/started', params: { threadId: 'th-owned', turn: { id: turnId, status: 'inProgress' } } },
+    item('item/completed', turnId, {
+      type: 'userMessage',
+      id: `u-${turnId}`,
+      content: [{ type: 'text', text: 'go' }],
+    }),
+  ];
+  const ended = (turnId: string, status: 'completed' | 'interrupted') => ({
+    method: 'turn/completed',
+    params: { threadId: 'th-owned', turn: { id: turnId, items: [], status, error: null } },
+  });
+  const command = { type: 'commandExecution', id: 'exec-cmd', command: 'sleep 60', status: 'inProgress' };
+  async function run() {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+    const projection = projectAgentEvents(obs);
+    return {
+      deliver: (...messages: readonly unknown[]) => messages.forEach((message) => t.deliver(message)),
+      row: () => monitorFromEvents(projection.envelopes),
+      tools: () =>
+        projection.envelopes.flatMap(({ event }) =>
+          event.type === 'tool:completed' || event.type === 'tool:failed' ? [event.type] : [],
+        ),
+      async end() {
+        projection.dispose();
+        await obs.dispose();
+      },
+    };
+  }
+
+  it.each([
+    ['an MCP call', { type: 'mcpToolCall', id: 'exec-mcp', tool: 'hold', arguments: {} }],
+    ['a command', command],
+    ['a compaction', { type: 'contextCompaction', id: 'compact-1' }],
+  ])('goes idle with the turn, though Codex sends no end for %s it was in', async (_what, work) => {
+    const one = await run();
+    one.deliver(...prompt('t1'), item('item/started', 't1', work));
+    expect(one.row().status).toBe('working');
+    one.deliver(ended('t1', 'interrupted'));
+    expect(one.row()).toMatchObject({ status: 'idle', compaction: { active: false } });
+    // And it stays so through the next turn.
+    one.deliver(...prompt('t2'), ended('t2', 'completed'));
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
+
+  it('stays idle when a command that went on says its end, which is told then', async () => {
+    const one = await run();
+    one.deliver(...prompt('t1'), item('item/started', 't1', command), ended('t1', 'interrupted'));
+    expect(one.tools()).toEqual([]);
+    one.deliver(item('item/completed', 't1', { ...command, status: 'completed', exitCode: 0 }));
+    expect(one.tools()).toEqual(['tool:completed']);
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
+
+  it('counts no command an earlier turn left in the background either', async () => {
+    const one = await run();
+    one.deliver(...prompt('t1'), item('item/started', 't1', command), ended('t1', 'completed'));
+    // A turn that ends by itself leaves the row to its commands, as before.
+    expect(one.row().status).toBe('working');
+    one.deliver(...prompt('t2'), ended('t2', 'interrupted'));
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
+
+  it('works while a sub-agent it left behind works, and is idle once that one says it completed', async () => {
+    const one = await run();
+    const helper = (method: 'item/started' | 'item/completed', kind: 'started' | 'completed') =>
+      item(method, 't1', { type: 'subAgentActivity', id: `sub-${kind}`, kind, agentThreadId: 'th-child' });
+    one.deliver(...prompt('t1'), helper('item/started', 'started'), helper('item/completed', 'started'));
+    one.deliver(ended('t1', 'interrupted'));
+    expect(one.row().status).toBe('working');
+    one.deliver(helper('item/started', 'completed'), helper('item/completed', 'completed'));
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
+
+  it('cancels no compaction that had already completed', async () => {
+    const one = await run();
+    const compaction = { type: 'contextCompaction', id: 'compact-1' };
+    one.deliver(...prompt('t1'), item('item/started', 't1', compaction), item('item/completed', 't1', compaction));
+    const { lastOutcome } = one.row().compaction;
+    one.deliver(ended('t1', 'interrupted'));
+    expect(one.row().compaction).toMatchObject({ active: false, count: 1 });
+    expect(one.row().compaction.lastOutcome).toBe(lastOutcome);
+    await one.end();
+  });
+
+  it('says a compaction it cut short was cancelled, and leaves the context as it was', async () => {
+    const one = await run();
+    one.deliver(
+      {
+        method: 'thread/tokenUsage/updated',
+        params: {
+          threadId: 'th-owned',
+          tokenUsage: {
+            total: { totalTokens: 50, inputTokens: 50, cachedInputTokens: 0, outputTokens: 0 },
+            last: { totalTokens: 50, inputTokens: 50, cachedInputTokens: 0, outputTokens: 0 },
+            modelContextWindow: 100,
+          },
+        },
+      },
+      { method: 'turn/started', params: { threadId: 'th-owned', turn: { id: 't1', status: 'inProgress' } } },
+      item('item/started', 't1', { type: 'contextCompaction', id: 'compact-1' }),
+      ended('t1', 'interrupted'),
+    );
+    expect(one.row()).toMatchObject({
+      compaction: { active: false, lastOutcome: 'cancelled' },
+      context: { usedTokens: 50, capacityTokens: 100 },
+    });
+    await one.end();
+  });
+});
