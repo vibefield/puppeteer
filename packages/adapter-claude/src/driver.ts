@@ -47,7 +47,12 @@ import {
   withholdUntilAccepted,
 } from '@vibefield/puppeteer-core';
 import type { AdapterMonitorObservationBatch } from '@vibefield/puppeteer-core/monitor-spi';
-import { createHookBridge, type HookBridge, type HookBridgeOptions } from './observation/hook-bridge.js';
+import {
+  createHookBridge,
+  type HookBridge,
+  type HookBridgeOptions,
+  type NativeStatusLineEnvelope,
+} from './observation/hook-bridge.js';
 import {
   ClaudeHookNormalizer,
   ClaudeRootModelGate,
@@ -68,6 +73,8 @@ import { supportsClaudeSessionMod } from './launch/session-mod-staging.js';
 import { createClaudeSessionSelection, type ClaudeSessionSelection } from './observation/session-selection.js';
 import { takeClaudeHookSpool, type ClaudeSpooledStart } from './observation/hook-spool.js';
 import { createPromptInjector, type PromptInjector } from './services/prompt.js';
+import { createClaudeContext } from './services/context.js';
+import { claudeSkillsFolder } from './services/extensions.js';
 import { createClaudeModelSwitch } from './services/model-switch.js';
 import { createClaudeSessionMod } from './services/session-mod.js';
 import { createClaudeTurnStop } from './services/turn-stop.js';
@@ -141,6 +148,12 @@ function hookEventConfidence(
   }
   return 'authoritative';
 }
+
+/**
+ * The window each conversation was last measured by, on each model. Claude Code settles on one anew in every process,
+ * with its first answer there, so a conversation that was resumed is of this one until then.
+ */
+const lastWindows = new Map<string, number>();
 
 function payloadVersion(payload: unknown): string | undefined {
   if (!payload || typeof payload !== 'object') return undefined;
@@ -626,6 +639,11 @@ function createClaudeObservation(
   let configuredIntentPublished = false;
   let observedStatusEnvironmentKey: string | undefined;
   let observedStatusContextKey: string | undefined;
+  let statusLine!: NativeStatusLineEnvelope;
+  /** The conversation of the last status line, and its model. */
+  let measured = '';
+  /** What that was when the mod was last asked for its window. */
+  let askedOn = '';
   const rootModel = new ClaudeRootModelGate();
   const observedOtelUsage = new Map<string, string>();
   const observedOtelModels = new Map<string, string>();
@@ -702,9 +720,20 @@ function createClaudeObservation(
             ? 'native question dialog pending'
             : undefined,
   });
+  /** The window this conversation is measured by. Each time it is asked for it is kept for a process that resumes it. */
+  const measuredBy = (): number | undefined => {
+    const window = sessionMod.window();
+    if (measured && window) lastWindows.set(measured, window);
+    return window ?? lastWindows.get(measured);
+  };
+  const context = createClaudeContext(sessionMod, measuredBy, () =>
+    claudeSkillsFolder(claudeConfigRoot(options), options.cwd),
+  );
   bridge.serveSessionMod?.((poll, closed) => sessionMod.answer(poll, closed));
 
   function leaveSessionMod(): void {
+    // The mod may have said it since the last status line.
+    measuredBy();
     sessionMod.dispose();
     modelSwitch.dispose();
   }
@@ -1325,14 +1354,33 @@ function createClaudeObservation(
     });
   });
 
+  /** What the last status line says of the context, by the window it is measured by now. */
+  function tellContext(): void {
+    const { body, receivedAt, requestId } = statusLine;
+    const window = measuredBy();
+    const monitorBatch = monitorEvidence.rootStatusBatch(body, receivedAt, requestId, window);
+    if (monitorBatch) emitMonitorBatch(monitorBatch);
+
+    const contextEvent = claudeContextWindowEvent(body, window);
+    if (!contextEvent) return;
+    if (contextEvent.type === 'context-window:invalidated') {
+      if (!observedStatusContextKey) return;
+      observedStatusContextKey = undefined;
+    } else {
+      const contextKey = JSON.stringify(contextEvent);
+      if (contextKey === observedStatusContextKey) return;
+      observedStatusContextKey = contextKey;
+    }
+    apply(contextEvent, {
+      source: 'native-statusline',
+      timestamp: receivedAt,
+      providerVersion: payloadVersion(body),
+      native: body,
+    });
+  }
+
   bridge.onStatusLine((statusEnvelope) => {
     options.accountUsage?.observeStatusLine(statusEnvelope.body, statusEnvelope.receivedAt);
-    const monitorBatch = monitorEvidence.rootStatusBatch(
-      statusEnvelope.body,
-      statusEnvelope.receivedAt,
-      statusEnvelope.requestId,
-    );
-    if (monitorBatch) emitMonitorBatch(monitorBatch);
 
     const environmentEvents = claudeEnvironmentEvents(statusEnvelope.body);
     if (environmentEvents.length > 0) {
@@ -1357,21 +1405,17 @@ function createClaudeObservation(
       }
     }
 
-    const contextEvent = claudeContextWindowEvent(statusEnvelope.body);
-    if (!contextEvent) return;
-    if (contextEvent.type === 'context-window:invalidated') {
-      if (!observedStatusContextKey) return;
-      observedStatusContextKey = undefined;
-    } else {
-      const contextKey = JSON.stringify(contextEvent);
-      if (contextKey === observedStatusContextKey) return;
-      observedStatusContextKey = contextKey;
-    }
-    apply(contextEvent, {
-      source: 'native-statusline',
-      timestamp: statusEnvelope.receivedAt,
-      providerVersion: payloadVersion(statusEnvelope.body),
-      native: statusEnvelope.body,
+    statusLine = statusEnvelope;
+    const body = statusLine.body as { session_id?: string; model?: { id?: string }; prompt_cache?: object };
+    measured = `${body.session_id} ${body.model?.id}`;
+    tellContext();
+    if (!body.prompt_cache || measured === askedOn) return;
+    // Claude Code may measure by another window from its first answer on, and on another model. The mod says its window
+    // with each request, and makes the next one at once when it was asked something. Answered with nothing it may wait
+    // a second first, or put back a draft that was set aside for a message.
+    askedOn = measured;
+    void sessionMod.ask({ context: true }).then(({ took }) => {
+      if (took) tellContext();
     });
   });
 
@@ -1451,6 +1495,9 @@ function createClaudeObservation(
           }),
           get modelSwitch() {
             return modelSwitch.service();
+          },
+          get context() {
+            return sessionMod.heard() ? context : undefined;
           },
         },
         pollTranscript: async () => {

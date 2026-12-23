@@ -26,6 +26,8 @@ export type SessionModReply =
       took: true;
       /** A draft was set aside, and the mod waits to hear what became of the words it made way for. */
       aside?: true;
+      /** What the window holds, when that was asked: as it came, for the asker to check (`context.ts`). */
+      context?: unknown;
     }
   | {
       took: false;
@@ -42,6 +44,11 @@ export interface ClaudeSessionModOptions {
 export interface ClaudeSessionMod {
   /** Whether the mod is heard, so whether there is anything to ask. */
   heard(): boolean;
+  /**
+   * The window Claude Code measures by, as the mod said it last: with each request it makes, so at least once a minute.
+   * None until Claude has answered in this process.
+   */
+  window(): number | undefined;
   /** Ask the mod for one thing. It does one at a time, so an ask waits for the reply to the one before it. */
   ask(ask: SessionModAsk): Promise<SessionModReply>;
   /** Answer one request of the mod's: at once when an ask waits, else when one comes or the hold is over. */
@@ -61,6 +68,7 @@ const DISPOSED: SessionModReply = { took: false, reason: 'the agent binding is d
 
 export function createClaudeSessionMod(options: ClaudeSessionModOptions): ClaudeSessionMod {
   let heard = false;
+  let window: number | undefined;
   let disposed = false;
   let lapse: NodeJS.Timeout | undefined;
   /** The mod's open request. Claude Code replaces a mod it reloads, so a newer request always stands for an older. */
@@ -107,6 +115,8 @@ export function createClaudeSessionMod(options: ClaudeSessionModOptions): Claude
   return {
     heard: () => heard,
 
+    window: () => window,
+
     ask(ask) {
       const reply = last.then(() => replyTo(ask));
       last = reply;
@@ -116,11 +126,12 @@ export function createClaudeSessionMod(options: ClaudeSessionModOptions): Claude
     answer(poll, closed) {
       const { nonce, outcome } = poll as { nonce?: unknown; outcome?: Partial<SessionModOutcome> | null };
       if (disposed || closed.aborted || typeof nonce !== 'string' || !NONCE.test(nonce)) return Promise.resolve({});
+      if (Number.isSafeInteger(poll.window) && Number(poll.window) > 0) window = Number(poll.window);
       const aside = outcome?.aside === true;
       const waiting = asked?.nonce !== undefined && asked.nonce === outcome?.nonce ? asked : undefined;
       waiting?.end(
         outcome?.took === true
-          ? { took: true, ...(aside ? { aside } : {}) }
+          ? { took: true, ...(aside ? { aside } : {}), ...(outcome.context ? { context: outcome.context } : {}) }
           : { took: false, reason: clause(outcome?.reason) },
       );
       open?.end({});

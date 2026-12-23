@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { ClaudeMod, register } from '../launch/session-mod.js';
+import type { ClaudeMod, register, SessionModContext } from '../launch/session-mod.js';
+import recorded from './claude-context-2.1.354.json' with { type: 'json' };
 
 type Register = typeof register;
 type Hook = ($: ClaudeMod, event: object, next: (event: object) => Promise<unknown>) => unknown;
@@ -31,6 +32,10 @@ export class FakeClaudeSession {
   readonly fills: string[] = [];
   /** What was sent, each message whole. */
   readonly sent: string[] = [];
+  /** What it says of its window: a whole answer of Claude Code 2.1.354, from a session made to hold one of everything. */
+  usage: Awaited<ReturnType<ClaudeMod['session']['usage']>> = recorded.usage;
+  /** Its MCP servers, from the same session. Undefined is a Claude Code that does not let a mod read them. */
+  servers: SessionModContext['servers'] = recorded.servers;
   readonly $: ClaudeMod;
   private readonly hooks: Array<{ event: string; match: string; hook: Hook }> = [];
 
@@ -43,6 +48,13 @@ export class FakeClaudeSession {
       session: {
         id: () => Promise.resolve(this.sessionId),
         info: () => Promise.resolve({ state: this.status === undefined ? null : { status: this.status } }),
+        usage: () => Promise.resolve(this.usage),
+      },
+      state: {
+        get: () =>
+          this.servers === undefined
+            ? Promise.reject(new Error('this mod may not read it'))
+            : Promise.resolve({ value: this.servers, version: 1 }),
       },
       config: {
         set: ({ key, value }) => {

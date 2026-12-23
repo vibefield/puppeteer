@@ -129,6 +129,63 @@ describe('claudeContextWindowEvent', () => {
     });
   });
 
+  it('is of the window Claude Code compacts in, where it has said that beside the status line', () => {
+    const of = (context_window: object) =>
+      claudeContextWindowEvent({ context_window: { context_window_size: 1_000_000, ...context_window } }, 400_000);
+    const counted = { input_tokens: 9, cache_creation_input_tokens: 300, cache_read_input_tokens: 20_000 };
+    expect(of({ current_usage: counted, used_percentage: 5 })).toMatchObject({
+      usedTokens: 20_309,
+      capacityTokens: 400_000,
+      usedPercentage: 5,
+    });
+    expect(of({ current_usage: null, total_input_tokens: 0 })).toMatchObject({
+      usedTokens: 0,
+      capacityTokens: 400_000,
+    });
+    expect(of({ current_usage: {}, used_percentage: 13 })).toMatchObject({
+      usedTokens: 52_000,
+      capacityTokens: 400_000,
+    });
+  });
+
+  it('takes no percentage of a conversation that was resumed until Claude has answered in its new process', () => {
+    const current_usage = { input_tokens: 9, cache_creation_input_tokens: 991, cache_read_input_tokens: 209_000 };
+    const resumed = (used_percentage: number, change: object = {}) => ({
+      version: '2.1.355',
+      model: { id: 'claude-opus-5-6' },
+      context_window: { context_window_size: 1_000_000, current_usage, used_percentage },
+      ...change,
+    });
+    expect(claudeContextWindowEvent(resumed(21))).toEqual({
+      type: 'context-window:invalidated',
+      reason: 'provider-reset',
+    });
+    // Over the window it was last measured by, as Claude Code rounds it: 52.5 there is 53.
+    expect(claudeContextWindowEvent(resumed(21), 400_000)).toEqual({
+      type: 'context-window:updated',
+      usedTokens: 210_000,
+      capacityTokens: 400_000,
+      usedPercentage: 53,
+      percentageSource: 'derived',
+      modelId: 'claude-opus-5-6',
+    });
+    expect(claudeContextWindowEvent(resumed(21), 200_000)).toMatchObject({ usedPercentage: 100 });
+    // Said once it has answered, also by a provider that reports no cache.
+    const answered = resumed(53, { prompt_cache: { warm: false, caching_observed: false } });
+    expect(claudeContextWindowEvent(answered)).toMatchObject({ usedPercentage: 53, percentageSource: 'provider' });
+    expect(claudeContextWindowEvent(answered, 400_000)).toMatchObject({
+      capacityTokens: 400_000,
+      usedPercentage: 53,
+      percentageSource: 'provider',
+    });
+    // One that runs without the mod is taken at its word, as before.
+    expect(claudeContextWindowEvent(resumed(21, { version: '2.1.345' }))).toMatchObject({
+      capacityTokens: 1_000_000,
+      usedPercentage: 21,
+      percentageSource: 'provider',
+    });
+  });
+
   it("preserves Claude's provider percentage even when its exact counts imply a different ratio", () => {
     expect(
       claudeContextWindowEvent({

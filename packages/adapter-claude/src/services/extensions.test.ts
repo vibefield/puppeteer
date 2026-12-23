@@ -26,7 +26,7 @@ import {
   type PluginItem,
   type SkillItem,
 } from '@vibefield/puppeteer-core';
-import { createClaudeExtensionService } from './extensions.js';
+import { claudeSkillsFolder, createClaudeExtensionService } from './extensions.js';
 
 const now = () => new Date('2026-09-25T09:00:00.000Z');
 const made: string[] = [];
@@ -2023,5 +2023,46 @@ describe('Claude Code installs and marketplaces', () => {
       'command: claude plugin install lint@northlight --scope user -y',
       'terminal: claude plugin install bootstrap@northlight --scope user',
     ]);
+  });
+});
+
+describe('the folder a session has a skill from', () => {
+  it('is the one beside the settings, or in the one install of its plugin that holds here', async () => {
+    const root = join(await tempHome(), 'profile');
+    const cwd = resolve('/work/project');
+    const install = (installPath: string, projectPath?: string) => ({ scope: 'user', installPath, projectPath });
+    await write(join(root, 'plugins', 'installed_plugins.json'), {
+      version: 2,
+      plugins: {
+        'review@northlight': [install('/cache/review/2.0.0'), install('/cache/review/1.0.0', resolve('/work/other'))],
+        'ship@northlight': [install('/cache/ship/1.0.0', cwd)],
+        'both@northlight': [install('/cache/both/1.0.0'), install('/cache/both/1.0.0', cwd)],
+        'twice@northlight': [install('/cache/northlight/twice')],
+        'twice@southlight': [install('/cache/southlight/twice')],
+        'elsewhere@northlight': [install('/cache/elsewhere/1.0.0', resolve('/work/other'))],
+        'odd@northlight': [null],
+        'older@northlight': install('/cache/older'),
+      },
+    });
+    const folder = await claudeSkillsFolder(root, cwd);
+    expect(folder('userSettings')).toBe(join(root, 'skills'));
+    expect(folder('projectSettings')).toBe(join(cwd, '.claude', 'skills'));
+    expect(folder('plugin', 'review')).toBe(join('/cache/review/2.0.0', 'skills'));
+    expect(folder('plugin', 'ship')).toBe(join('/cache/ship/1.0.0', 'skills'));
+    expect(folder('plugin', 'both')).toBe(join('/cache/both/1.0.0', 'skills'));
+    for (const plugin of ['twice', 'elsewhere', 'odd', 'older', 'rev', undefined]) {
+      expect(folder('plugin', plugin)).toBeUndefined();
+    }
+    for (const source of ['built-in', 'syncedSkills', 'policySettings']) {
+      expect(folder(source, 'review')).toBeUndefined();
+    }
+  });
+
+  it('is of no plugin where the list of installs is absent or broken', async () => {
+    const root = join(await tempHome(), 'profile');
+    expect((await claudeSkillsFolder(root, '/work'))('plugin', 'review')).toBeUndefined();
+    await write(join(root, 'plugins', 'installed_plugins.json'), '[]');
+    const folder = await claudeSkillsFolder(root, '/work');
+    expect([folder('plugin', 'review'), folder('userSettings')]).toEqual([undefined, join(root, 'skills')]);
   });
 });

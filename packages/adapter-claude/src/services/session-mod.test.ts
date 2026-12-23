@@ -8,13 +8,13 @@ function host() {
   const mod = createClaudeSessionMod({ onHeardChange: () => undefined });
   return {
     mod,
-    poll: (outcome?: SessionModOutcome) => {
+    poll: (outcome?: SessionModOutcome, window?: unknown) => {
       nonces += 1;
       const nonce = `nonce-${nonces}`;
       let answered: SessionModAnswer | undefined;
       void mod
         .answer(
-          { session_id: 'session', nonce, ...(outcome === undefined ? {} : { outcome }) },
+          { session_id: 'session', nonce, window, ...(outcome === undefined ? {} : { outcome }) },
           new AbortController().signal,
         )
         .then((value) => (answered = value));
@@ -46,6 +46,25 @@ describe('createClaudeSessionMod', () => {
       { took: true, aside: true },
       { took: false, reason: 'no such model' },
     ]);
+  });
+
+  it('hands on what the window holds as it came', async () => {
+    const { mod, poll } = host();
+    const { nonce } = poll();
+    const reply = mod.ask({ context: true });
+    await settled();
+    const context = { rawMaxTokens: 400_000, categories: [], memoryFiles: [], skills: [], mcpTools: [] };
+    poll({ nonce, took: true, context });
+    await expect(reply).resolves.toEqual({ took: true, context });
+  });
+
+  it('keeps the window the mod said last', () => {
+    const { mod, poll } = host();
+    const said = [1_000_000, undefined, 0, 1.5, '400k', 400_000, undefined].map((window) => {
+      poll(undefined, window);
+      return mod.window();
+    });
+    expect(said).toEqual([1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 400_000, 400_000]);
   });
 
   it('has a draft put back that was set aside too late, before it asks for anything else', async () => {

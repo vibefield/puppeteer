@@ -2,7 +2,7 @@
  * What goes through the session mod, through a whole session: the launch stages the mod, the mod runs from its own
  * folder against the session's real bridge, and the test is the Claude Code around it (`test-support/claude-mod.ts`).
  */
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +21,7 @@ import {
   type CreateClaudeSessionOptions,
 } from './driver.js';
 import { cleanupClaudeSession, type PreparedClaudeSession } from './launch/prepare.js';
+import recorded from './test-support/claude-context-2.1.354.json' with { type: 'json' };
 import { FakeClaudeSession, stagedSessionMod } from './test-support/claude-mod.js';
 
 const VERSION = '2.1.354';
@@ -78,7 +79,10 @@ async function launch(
 }
 
 /** Claude Code running the mod its launch staged, until the test ends. */
-async function run(prepared: PreparedClaudeSession): Promise<FakeClaudeSession> {
+async function run(
+  prepared: PreparedClaudeSession,
+  change: Partial<Pick<FakeClaudeSession, 'usage'>> = {},
+): Promise<FakeClaudeSession> {
   const ended = new AbortController();
   ends.push(() => ended.abort());
   const claude = new FakeClaudeSession({
@@ -92,6 +96,7 @@ async function run(prepared: PreparedClaudeSession): Promise<FakeClaudeSession> 
     },
   });
   claude.sessionId = prepared.sessionId;
+  Object.assign(claude, change);
   await claude.start(await stagedSessionMod(prepared.sessionMod!));
   return claude;
 }
@@ -227,6 +232,212 @@ describe('the model switch of a session', () => {
   });
 });
 
+describe('what the window of a session holds', () => {
+  it('is read from Claude Code by its mod while the mod is heard, with a draft in the prompt and in a turn', async () => {
+    const { session, prepared, automations, configDir } = await launch();
+    expect(session.services.context).toBeUndefined();
+    const claude = await run(prepared);
+    claude.status = 'busy';
+    claude.prompt = { text: 'half a draft', cursor: 6 };
+    await offered(session);
+    const receipt = await session.services.context!.read();
+    expect(receipt).toMatchObject({ status: 'read', reading: { usedTokens: 25_038, windowTokens: 400_000 } });
+    // A skill's file is under the config folder and the project of this launch.
+    const skills = receipt.status === 'read' ? receipt.reading.parts[2]!.entries : [];
+    expect(skills.slice(0, 2).map(({ holds }) => holds![0]!.path)).toEqual([
+      join(configDir, 'skills', 'my-own', 'SKILL.md'),
+      join('/tmp', '.claude', 'skills', 'of-project', 'SKILL.md'),
+    ]);
+    expect(claude.fills).toEqual([]);
+    expect(automations).toEqual([]);
+
+    await session.dispose();
+    expect(session.services.context).toBeUndefined();
+  });
+
+  it('is read with more tools than the bridge keeps the names of', async () => {
+    const { session, prepared } = await launch();
+    const claude = await run(prepared);
+    const mcpTools = Array.from({ length: 5_000 }, (_, index) => ({
+      name: `mcp__eager__a_tool_with_a_rather_long_name_${index}`,
+      tokens: 100,
+      isLoaded: true,
+    }));
+    const { context, promptCache } = claude.usage;
+    claude.usage = { promptCache, context: { ...context, breakdown: { ...context.breakdown!, mcpTools } } };
+    await offered(session);
+    const receipt = await session.services.context!.read();
+    if (receipt.status !== 'read') throw new Error(receipt.reason);
+    const [system, mcp, ...rest] = receipt.reading.parts;
+    expect([system, ...rest].map((part) => part!.tokens)).toEqual([15_465, 2_206, 1_514, 4_799]);
+    expect(mcp!.tokens).toBe(1_054);
+    const named = mcp!.entries.find(({ name }) => name === 'eager')!.holds!.length;
+    expect(named).toBeGreaterThan(1_000);
+    expect(named).toBeLessThan(5_000);
+  });
+});
+
+describe('the ring of a session', () => {
+  /** A session, and what its two rails say of its window: the state's, and the monitor's. */
+  async function ringed(options?: Partial<CreateClaudeSessionOptions>) {
+    const launched = await launch(options);
+    const projection = projectAgentEvents(launched.session);
+    return {
+      ...launched,
+      projection,
+      statusLine: post(launched.prepared, launched.bound, 'statusline'),
+      rings: () =>
+        [
+          projection.state.contextWindow,
+          projection.monitorBatches
+            .flatMap(({ updates }) => updates)
+            .flatMap((update) => (update.family === 'context' && 'values' in update ? [update.values] : []))
+            .at(-1)?.[0]?.value,
+        ].map((ring) => ring && ['usedPercent' in ring ? ring.usedPercent : ring.usedPercentage, ring.capacityTokens]),
+    };
+  }
+
+  it('is of the window Claude Code compacts in once the mod has said it, and of the status line until then', async () => {
+    const { session, prepared, statusLine, rings } = await ringed();
+    const unanswered = { context_window_size: 1_000_000, total_input_tokens: 0, current_usage: null };
+    await statusLine({ context_window: unanswered });
+    expect(rings()).toMatchObject([
+      [0, 1_000_000],
+      [undefined, 1_000_000],
+    ]);
+
+    await run(prepared);
+    await offered(session);
+    await statusLine({ context_window: unanswered });
+    expect(rings()).toMatchObject([
+      [0, 400_000],
+      [undefined, 400_000],
+    ]);
+  });
+
+  /** Stop a session and resume its conversation: the new process says as little of its window to the mod as here. */
+  async function resume({ session, prepared, configDir }: Awaited<ReturnType<typeof ringed>>) {
+    await session.dispose();
+    mkdirSync(join(configDir, 'projects', 'work'), { recursive: true });
+    writeFileSync(join(configDir, 'projects', 'work', `${prepared.sessionId}.jsonl`), '');
+    const resumed = await ringed({ configDir, resume: prepared.sessionId });
+    const { context } = recorded.usage;
+    const breakdown = { ...context.breakdown, rawMaxTokens: 1_000_000, autoCompactThreshold: 967_000 };
+    await run(resumed.prepared, { usage: { context: { ...context, breakdown } } });
+    await offered(resumed.session);
+    return resumed;
+  }
+
+  /** The status line of a conversation of 210,000 tokens. */
+  const says = (used_percentage: number, model = 'claude-opus-5-6') => ({
+    version: '2.1.355',
+    model: { id: model },
+    context_window: {
+      context_window_size: 1_000_000,
+      current_usage: { input_tokens: 210_000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+      used_percentage,
+    },
+  });
+  const answered = { prompt_cache: { warm: true } };
+
+  it('is of another window as soon as there is one: with the first answer, and on a model picked by hand', async () => {
+    const { session, prepared, projection, statusLine, rings } = await ringed();
+    const { context } = recorded.usage;
+    const claude = await run(prepared, { usage: { context } });
+    await offered(session);
+    await statusLine(says(53));
+    await session.services.context!.read();
+    const requests = vi.spyOn(claude.$.http, 'fetch');
+
+    claude.usage = recorded.usage;
+    await statusLine({ ...says(53), ...answered });
+    await vi.waitFor(() => {
+      expect(rings()).toEqual([
+        [53, 400_000],
+        [53, 400_000],
+      ]);
+    });
+
+    claude.usage = {
+      ...recorded.usage,
+      context: { ...context, breakdown: { ...context.breakdown, rawMaxTokens: 800_000 } },
+    };
+    await statusLine({ ...says(26, 'claude-sonnet-5-6'), ...answered });
+    await vi.waitFor(() => {
+      expect(rings()).toEqual([
+        [26, 800_000],
+        [26, 800_000],
+      ]);
+    });
+
+    // The mod is asked at those two moments, and not with every status line.
+    await statusLine({ ...says(27, 'claude-sonnet-5-6'), ...answered });
+    await session.services.context!.read();
+    expect(requests).toHaveBeenCalledTimes(3);
+
+    // It has no figures now, so nothing is told again.
+    claude.usage = { context: {} };
+    const told = projection.monitorBatches.length;
+    await statusLine({ ...says(27, 'claude-haiku-5-5'), ...answered });
+    await session.services.context!.read();
+    expect(projection.monitorBatches).toHaveLength(told + 1);
+  });
+
+  it('stands as it was after a Stop and a Resume, where Claude Code itself says less until it has answered', async () => {
+    const before = await ringed();
+    await run(before.prepared);
+    await offered(before.session);
+    await before.statusLine({ ...says(53), ...answered });
+    const ring = [
+      [53, 400_000],
+      [53, 400_000],
+    ];
+    expect(before.rings()).toEqual(ring);
+    // Its model was changed meanwhile. A host resumes it with the one it was launched with.
+    await before.statusLine({ ...says(53, 'claude-sonnet-5-6'), ...answered });
+
+    const resumed = await resume(before);
+    await resumed.statusLine(says(21));
+    expect(resumed.rings()).toEqual(ring);
+    await expect(resumed.session.services.context!.read()).resolves.toMatchObject({
+      reading: { windowTokens: 400_000, compactsAtTokens: 367_000 },
+    });
+
+    // On another model it was never measured, and a window that nobody knows is not made up.
+    await resumed.statusLine(says(21, 'claude-haiku-5-5'));
+    expect(resumed.rings()).toEqual([undefined, undefined]);
+    await resumed.statusLine({ ...says(53, 'claude-haiku-5-5'), ...answered });
+    expect(resumed.rings()).toEqual([
+      [53, 1_000_000],
+      [53, 1_000_000],
+    ]);
+  });
+
+  it('is of a window the mod said after the last status line before the Stop', async () => {
+    const before = await ringed();
+    await before.statusLine({ ...says(53), ...answered });
+    expect(before.rings()[0]).toEqual([53, 1_000_000]);
+    await run(before.prepared);
+    await offered(before.session);
+
+    const resumed = await resume(before);
+    await resumed.statusLine(says(21));
+    expect(resumed.rings()[0]).toEqual([53, 400_000]);
+  });
+
+  it('is of no other conversation, also before the first status line', async () => {
+    const other = await launch();
+    await run(other.prepared);
+    await offered(other.session);
+    await other.session.dispose();
+
+    const { session, prepared } = await launch();
+    await run(prepared, { usage: { context: recorded.usage.context } });
+    await offered(session);
+    await expect(session.services.context!.read()).resolves.toMatchObject({ status: 'unavailable' });
+  });
+});
+
 describe('a message to a session with something half written in its prompt', () => {
   const DRAFT = { text: 'half a draft', cursor: 6 };
 
@@ -265,6 +476,14 @@ describe('a message to a session with something half written in its prompt', () 
     expect(automations).toEqual([{ kind: 'paste', text: 'from the host', submit: true }]);
     expect(claude.sent).toEqual(['from the host']);
     await vi.waitFor(() => expect(claude.prompt).toEqual(DRAFT));
+  });
+
+  it('goes out at once also right after a model switch, when the mod is asked for its window', async () => {
+    const { session, prepared, bound, claude } = await drafting();
+    await session.services.modelSwitch!.submit({ kind: 'model', modelId: 'sonnet' });
+    await post(prepared, bound, 'statusline')({ model: { id: 'claude-sonnet-5-6' }, prompt_cache: { warm: true } });
+    void session.services.prompt.submit({ text: 'from the host' });
+    await vi.waitFor(() => expect(claude.sent).toEqual(['from the host']), { timeout: 500 });
   });
 
   it('is refused, and nothing typed, while a draft stands there that could not be put back', async () => {

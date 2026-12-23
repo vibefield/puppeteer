@@ -37,6 +37,12 @@ function requestKind(url: string | undefined, body: unknown): ClaudeLiveModelReq
   return containsText(body, CLAUDE_LIVE_RESPONSE_MARKER) ? 'turn' : 'auxiliary';
 }
 
+/** What this model counts for a request: a third of the length of what Claude sends it. */
+export function claudeLiveInputTokens(body: unknown): number {
+  const { system, tools, messages } = (body ?? {}) as Record<string, unknown>;
+  return Math.ceil(JSON.stringify([system, tools, messages]).length / 3);
+}
+
 function sendEvent(response: import('node:http').ServerResponse, type: string, data: object): void {
   response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
 }
@@ -46,6 +52,7 @@ function streamMessage(
   requestNumber: number,
   model: string,
   text: string,
+  inputTokens: number,
 ): void {
   const messageId = `msg_puppeteer_claude_${requestNumber}`;
   response.writeHead(200, {
@@ -63,7 +70,7 @@ function streamMessage(
       stop_reason: null,
       stop_sequence: null,
       usage: {
-        input_tokens: 12,
+        input_tokens: inputTokens,
         output_tokens: 1,
         cache_creation_input_tokens: 0,
         cache_read_input_tokens: 0,
@@ -92,6 +99,7 @@ function jsonMessage(
   requestNumber: number,
   model: string,
   text: string,
+  inputTokens: number,
 ): void {
   response.writeHead(200, { 'content-type': 'application/json' });
   response.end(
@@ -103,7 +111,12 @@ function jsonMessage(
       content: [{ type: 'text', text }],
       stop_reason: 'end_turn',
       stop_sequence: null,
-      usage: { input_tokens: 12, output_tokens: 7, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+      usage: {
+        input_tokens: inputTokens,
+        output_tokens: 7,
+        cache_creation_input_tokens: 0,
+        cache_read_input_tokens: 0,
+      },
     }),
   );
 }
@@ -232,7 +245,7 @@ export async function startClaudeLoopbackProvider(): Promise<ClaudeLiveModelProv
       }
       if (kind === 'count-tokens') {
         response.writeHead(200, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ input_tokens: 12 }));
+        response.end(JSON.stringify({ input_tokens: claudeLiveInputTokens(body) }));
         return;
       }
 
@@ -248,10 +261,10 @@ export async function startClaudeLoopbackProvider(): Promise<ClaudeLiveModelProv
       // A non-streaming request (2.1.308's `/model` validation is one) gets one JSON message, as
       // the Messages API answers it.
       if ((body as { stream?: unknown } | null)?.stream !== true) {
-        jsonMessage(response, number, requestedModel, text);
+        jsonMessage(response, number, requestedModel, text, claudeLiveInputTokens(body));
         return;
       }
-      const answer = () => streamMessage(response, number, requestedModel, text);
+      const answer = () => streamMessage(response, number, requestedModel, text, claudeLiveInputTokens(body));
       if (kind === 'turn') void held.then(answer);
       else answer();
     });

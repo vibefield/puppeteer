@@ -485,9 +485,11 @@ recipe of the run it asked for, and nothing of any other run.
   port while the old listener's TIME_WAIT pcbs remain. The structural cure, a listener held by a plane that outlives
   the agent, is not built here. The mod a Claude launch loads (adapter-claude `launch/session-mod.ts`) asks on the
   same port, with the same limit and the same cure. In that window the port's holder can ask it for a model, for an
-  effort, or for the draft in the prompt to be set aside, and for nothing else: an answer never carries words for
-  Claude. A draft set aside comes back by itself within some seven seconds, and the holder can ask again. It is told
-  that there is a draft, or why one cannot be moved, never what it says.
+  effort, for the draft in the prompt to be set aside, or for what the context window holds, and for nothing else: an
+  answer never carries words for Claude. A draft set aside comes back by itself within some seven seconds, and the
+  holder can ask again. It is told that there is a draft, or why one cannot be moved, never what it says. Of the window
+  it is told the sizes, the names of servers, tools and skills, and the paths of instruction files, never what any of
+  them or the conversation says.
   <!-- rv-el7-limits (3), ruled at its lean, C (James, 2026-11-06): this limit and the endpoint-held code -->
 
 ## 9. What a host does itself
