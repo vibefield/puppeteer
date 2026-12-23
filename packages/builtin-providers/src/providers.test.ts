@@ -198,6 +198,7 @@ vi.mock('@vibefield/puppeteer-adapter-claude', async (importOriginal) => ({
   createClaudeSession: adapters.createClaudeSession,
   attachClaudeTuiSession: adapters.attachClaudeTuiSession,
   fetchClaudeAccountUsage: adapters.fetchClaudeAccountUsage,
+  createClaudeLaunchPreflight: () => adapters.preflightClaudeLaunch,
   preflightClaudeLaunch: adapters.preflightClaudeLaunch,
   prepareClaudeTuiSession: adapters.prepareClaudeTuiSession,
   normalizeClaudeNativeInvocation: adapters.normalizeClaudeNativeInvocation,
@@ -847,6 +848,21 @@ describe('createBuiltinProviders launch options', () => {
     expect(adapters.createClaudeSession).toHaveBeenLastCalledWith(expect.objectContaining({ stagingDir }));
     await claude.prepareSession!({ cwd: '/work/repo', host, stagingDir });
     expect(adapters.prepareClaudeTuiSession).toHaveBeenLastCalledWith(expect.objectContaining({ stagingDir }));
+  });
+
+  it('names the environment Claude Code is run in beside a launch to both launch paths, when the host names one', async () => {
+    const serviceEnvironment = { PATH: '/service/bin', HOME: '/service/home' };
+    const composed = (options: Parameters<typeof createBuiltinProviders>[0]) =>
+      createBuiltinProviders(options).find((provider) => provider.descriptor.id === 'claude')!;
+
+    const named = composed({ executables: { claude: '/opt/claude' }, serviceEnvironment });
+    await named.createSession({ cwd: '/work/repo', host });
+    expect(adapters.createClaudeSession).toHaveBeenLastCalledWith(expect.objectContaining({ serviceEnvironment }));
+    await named.prepareSession!({ cwd: '/work/repo', host });
+    expect(adapters.prepareClaudeTuiSession).toHaveBeenLastCalledWith(expect.objectContaining({ serviceEnvironment }));
+
+    await composed({ executables: { claude: '/opt/claude' } }).createSession({ cwd: '/work/repo', host });
+    expect(adapters.createClaudeSession.mock.lastCall?.[0]).not.toHaveProperty('serviceEnvironment');
   });
 
   it('does not spawn Claude when capability preflight fails', async () => {

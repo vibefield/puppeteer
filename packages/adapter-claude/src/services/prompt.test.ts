@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { createPromptInjector, type PromptReceipt } from './prompt.js';
-import type { TerminalAutomationOperation } from '@vibefield/puppeteer-core';
+import { describe, expect, it, vi } from 'vitest';
+import { createPromptInjector, type PromptReceipt, type PromptSubmission } from './prompt.js';
+import type { SessionModReply } from './session-mod.js';
+import type { TerminalAutomationOperation, TerminalAutomationResult } from '@vibefield/puppeteer-core';
 
 function harness(defaults?: { defaultConfirmationTimeoutMs?: number; accepted?: boolean }) {
   const operations: TerminalAutomationOperation[] = [];
@@ -173,5 +174,84 @@ describe('createPromptInjector', () => {
     const receipt: PromptReceipt = await injector.submit({ text: 'lost', confirmationTimeoutMs: 40 });
     expect(receipt.status).toBe('uncertain');
     expect((receipt as { reason: string }).reason).toContain('no matching UserPromptSubmit');
+  });
+
+  describe('beside what a person has half written', () => {
+    /** A submission through the session's mod: what was asked of it and typed, in order. */
+    async function submit(
+      options: { heard?: boolean; reply?: SessionModReply; paste?: () => TerminalAutomationResult } = {},
+      submission: Partial<PromptSubmission> = {},
+    ) {
+      const did: string[] = [];
+      const injector = createPromptInjector({
+        mod: {
+          heard: () => options.heard ?? true,
+          ask: async ({ draft }) => {
+            did.push(`${draft}`);
+            return draft === 'aside' ? (options.reply ?? { took: true, aside: true }) : { took: true };
+          },
+        },
+        automate: async (operation) => {
+          did.push(operation.kind);
+          const result = options.paste?.() ?? { accepted: true };
+          if (result.accepted) setTimeout(() => injector.handleTurnStarted('turn', 'from the host'));
+          return result;
+        },
+      });
+      const receipt = await injector.submit({ text: 'from the host', ...submission });
+      return { did, receipt };
+    }
+
+    it('has the draft set aside first, and says when the words went in', async () => {
+      await expect(submit()).resolves.toEqual({
+        did: ['aside', 'paste', 'sent'],
+        receipt: { status: 'confirmed', turnId: 'turn' },
+      });
+    });
+
+    it('says nothing more to the mod where the prompt was empty', async () => {
+      const { did, receipt } = await submit({ reply: { took: true } });
+      expect(did).toEqual(['aside', 'paste']);
+      expect(receipt.status).toBe('confirmed');
+    });
+
+    it('types nothing while a draft stands that cannot be set aside, and carries the reason', async () => {
+      const reason = 'the prompt is in shell mode';
+      await expect(submit({ reply: { took: false, reason } })).resolves.toEqual({
+        did: ['aside'],
+        receipt: { status: 'rejected', reason },
+      });
+    });
+
+    it('has the draft put back at once when the terminal refused the words', async () => {
+      const paste = () => ({ accepted: false as const, reason: 'human-input-conflict' });
+      await expect(submit({ paste })).resolves.toEqual({
+        did: ['aside', 'paste', 'back'],
+        receipt: { status: 'rejected', reason: 'human-input-conflict' },
+      });
+    });
+
+    it('takes words the terminal did not answer for as gone in: they may have', async () => {
+      const paste = () => {
+        throw new Error('the terminal did not answer');
+      };
+      await expect(submit({ paste })).resolves.toEqual({
+        did: ['aside', 'paste', 'sent'],
+        receipt: { status: 'rejected', reason: 'the terminal did not answer' },
+      });
+    });
+
+    it('pastes as it is where no mod is heard, and where nothing is submitted', async () => {
+      await expect(submit({ heard: false })).resolves.toMatchObject({ did: ['paste'] });
+      await expect(submit({}, { mode: 'paste-only' })).resolves.toMatchObject({ did: ['paste'] });
+    });
+
+    it('asks nothing of the mod before its own gates are passed', async () => {
+      const ask = vi.fn();
+      const injector = createPromptInjector({ mod: { heard: () => true, ask }, automate: vi.fn() });
+      injector.setPermissionPending(true);
+      expect((await injector.submit({ text: 'from the host' })).status).toBe('rejected');
+      expect(ask).not.toHaveBeenCalled();
+    });
   });
 });

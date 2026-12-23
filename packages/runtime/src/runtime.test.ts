@@ -18,6 +18,8 @@ import {
   type AgentEvent,
   type AgentEventEnvelope,
   type AgentHost,
+  type AgentModelSwitchOffer,
+  type AgentModelSwitchService,
   type AgentProfile,
   type AgentAdapterBinding,
   type AgentAttachRecord,
@@ -593,7 +595,10 @@ describe('createAgentRuntime', () => {
     const root = await mkdtemp(join(tmpdir(), 'puppeteer-runtime-model-switch-'));
     const handles = new Map<string, { emit: (event: AgentEventEnvelope) => void }>();
     const asked: unknown[] = [];
-    const switching = (provider: AgentProvider): AgentProvider => ({
+    const switching = (
+      provider: AgentProvider,
+      takesWhileBusy?: AgentModelSwitchService['takesWhileBusy'],
+    ): AgentProvider => ({
       ...provider,
       async createSession(options) {
         const binding = await provider.createSession(options);
@@ -603,6 +608,7 @@ describe('createAgentRuntime', () => {
             ...binding.services,
             modelSwitch: {
               offer: { model: true, controls: ['effort'], persistence: 'default' },
+              ...(takesWhileBusy === undefined ? {} : { takesWhileBusy }),
               async submit(request) {
                 asked.push(request);
                 return { status: 'sent' };
@@ -619,14 +625,19 @@ describe('createAgentRuntime', () => {
         fakeProvider('plain', handles),
         switching(fakeProvider('switching', handles)),
         switching(fakeProvider('unseen', handles, 'terminal-only')),
+        switching(fakeProvider('ready', handles, 'terminal-only'), ({ kind }) => kind === 'model'),
       ],
     });
 
     const plain = await runtime.spawn({ agent: 'plain', cwd: root });
     const named = await runtime.spawn({ agent: 'switching', cwd: root });
     const unseen = await runtime.spawn({ agent: 'unseen', cwd: root });
-    if ('error' in plain || 'error' in named || 'error' in unseen) throw new Error('unexpected spawn failure');
+    const ready = await runtime.spawn({ agent: 'ready', cwd: root });
+    if ('error' in plain || 'error' in named || 'error' in unseen || 'error' in ready) {
+      throw new Error('unexpected spawn failure');
+    }
     const toSonnet = { kind: 'model', modelId: 'sonnet' } as const;
+    const toHigh = { kind: 'control', controlId: 'effort', value: 'high' } as const;
 
     // no guessed command: an adapter that names no switch offers none
     expect(plain.modelSwitch).toBeUndefined();
@@ -640,20 +651,19 @@ describe('createAgentRuntime', () => {
     expect(named.status).toBe('idle');
     await expect(named.switchModel(toSonnet)).resolves.toEqual({ status: 'sent' });
     expect(asked).toEqual([toSonnet]);
-    // mid-turn nothing is typed, and the refusal says the state it met
+    // mid-turn nothing is asked, and the refusal says the state it met
     handles.get(named.terminalSessionId)?.emit(testEnvelope({ type: 'turn:started', turnId: 'turn-1', prompt: 'go' }));
     await vi.waitFor(() => expect(named.status).toBe('working'));
-    await expect(named.switchModel({ kind: 'control', controlId: 'effort', value: 'high' })).resolves.toEqual({
-      status: 'rejected',
-      reason: 'working',
-    });
-    // an adapter that cannot see turns reads idle for want of evidence: no witness that its input is free
+    await expect(named.switchModel(toHigh)).resolves.toEqual({ status: 'rejected', reason: 'working' });
+    // an adapter that cannot see turns reads idle for want of evidence: no witness that it is
     expect(unseen.status).toBe('idle');
-    await expect(unseen.switchModel(toSonnet)).resolves.toEqual({
-      status: 'rejected',
-      reason: "the agent's turns are not observed",
-    });
+    const unwitnessed = { status: 'rejected', reason: "the agent's turns are not observed" };
+    await expect(unseen.switchModel(toSonnet)).resolves.toEqual(unwitnessed);
     expect(asked).toEqual([toSonnet]);
+    // but a change its adapter says the agent takes at any time needs no witness, and only that change
+    await expect(ready.switchModel(toSonnet)).resolves.toEqual({ status: 'sent' });
+    await expect(ready.switchModel(toHigh)).resolves.toEqual(unwitnessed);
+    expect(asked).toEqual([toSonnet, toSonnet]);
 
     await runtime.dispose();
   });
@@ -702,6 +712,67 @@ describe('createAgentRuntime', () => {
     await vi.waitFor(() => expect(agent.status).toBe('working'));
     await expect(agent.readContext()).resolves.toEqual({ status: 'read', reading });
 
+    await runtime.dispose();
+  });
+
+  it('publishes the monitor when an adapter says its model switch came or went, so a host reading it then holds it', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'puppeteer-runtime-model-switch-offer-'));
+    const handles = new Map<string, { emit: (event: AgentEventEnvelope) => void }>();
+    const service: AgentModelSwitchService = {
+      offer: { model: true, controls: [], persistence: 'default' },
+      submit: async () => ({ status: 'sent' }),
+    };
+    let current: AgentModelSwitchService | undefined;
+    const provider = fakeProvider('coming', handles);
+    const runtime = createAgentRuntime({
+      host,
+      defaultCwd: root,
+      providers: [
+        {
+          ...provider,
+          async createSession(options) {
+            const binding = await provider.createSession(options);
+            return {
+              ...binding,
+              services: {
+                ...binding.services,
+                get modelSwitch() {
+                  return current;
+                },
+              },
+            };
+          },
+        },
+      ],
+    });
+    const agent = await runtime.spawn({ agent: 'coming', cwd: root });
+    if ('error' in agent) throw new Error('unexpected spawn failure');
+    const read: Array<AgentModelSwitchOffer | undefined> = [];
+    runtime.onMonitorState(() => read.push(agent.modelSwitch));
+
+    // What the Claude adapter sends: what it can observe, said again, with nothing in it changed.
+    for (const [sequence, offered] of [service, undefined].entries()) {
+      current = offered;
+      const batch: AdapterMonitorObservationBatch = {
+        schemaVersion: 1,
+        batchId: `capabilities-${sequence}`,
+        producer: { id: 'coming:capabilities', epoch: 'one', sequence },
+        phase: 'bootstrap',
+        observedAt: new Date(Date.now() + sequence).toISOString(),
+        quality: 'exact',
+        completeness: 'complete',
+        provisional: false,
+        readiness: 'ready',
+        updates: [],
+        sourceWatermarks: [],
+        evidence: [],
+        capabilities: [],
+      };
+      const before = read.length;
+      handles.get(agent.terminalSessionId)!.emit(testEnvelope({ type: 'monitor:batch', batch }));
+      await vi.waitFor(() => expect(read.length).toBeGreaterThan(before));
+      expect(read.at(-1)).toEqual(offered?.offer);
+    }
     await runtime.dispose();
   });
 

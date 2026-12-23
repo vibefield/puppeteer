@@ -4,9 +4,11 @@
  * TUI opens a picker in another and is ordinary prose to a third, so neither a
  * host nor a view may assume one.
  *
- * One request changes one thing. An agent may answer a switch with a
- * confirmation of its own, and a second command typed behind the first would
- * land in that dialog.
+ * An adapter never types it. What a person has half written in the agent's
+ * input would take the command with it, and both would go to the model as one
+ * message. An agent that can be asked in no other way has no model switch.
+ *
+ * One request changes one thing.
  */
 
 /** One change: the model, or one control of the model that is serving now. */
@@ -25,9 +27,9 @@ export type AgentModelSwitchRequest =
     };
 
 /**
- * `sent` = the agent's terminal took the request, never that the switch took. An agent may still refuse it, ask its
- * person to confirm it, or resolve the asked model to another one; what it serves afterwards is its own
- * `model:updated` and `effort:updated` evidence, and only that.
+ * `sent` = the agent itself took the request, by whatever it answers an adapter with, never that the switch took. An
+ * agent may still resolve the asked model to another one, or serve another until its next turn; what it serves
+ * afterwards is its own `model:updated` and `effort:updated` evidence, and only that.
  */
 export type AgentModelSwitchReceipt =
   | { status: 'sent' }
@@ -59,8 +61,10 @@ export interface AgentModelSwitchOffer {
 export interface AgentModelSwitchService {
   readonly offer: AgentModelSwitchOffer;
   /**
-   * Ask for one change. It sends the request whatever the agent is doing; the runtime's `Agent.switchModel` asks it
-   * only of an agent it has seen idle, since a command typed into a working or asking TUI is that TUI's to interpret.
+   * Whether this agent takes `request` whatever it is doing: in a turn, at a dialog, with no eye on its turns. Absent
+   * or false, the runtime's `Agent.switchModel` asks it only of an agent it has seen idle.
    */
+  takesWhileBusy?(request: AgentModelSwitchRequest): boolean;
+  /** Ask for one change. It sends the request whatever the agent is doing; the runtime decides when it may. */
   submit(request: AgentModelSwitchRequest): Promise<AgentModelSwitchReceipt>;
 }

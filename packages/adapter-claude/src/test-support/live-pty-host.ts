@@ -35,19 +35,30 @@ function inheritedProcessEnvironment(): Record<string, string> {
   return inherited;
 }
 
+/**
+ * The folders a live Claude must be given. Without either, Claude Code works in the account's own: it reads that
+ * person's settings, and writes its sessions and its choices of model there.
+ */
+const OWN_FOLDERS = ['HOME', 'CLAUDE_CONFIG_DIR'] as const;
+
 /** Real PTY host used only by the protected Claude native-composition proof. */
 export class ClaudeLivePtyHost implements AgentHost {
   readonly launches: TerminalSpec[] = [];
   private readonly records = new Map<string, PtyRecord>();
 
   async spawnTerminal(spec: TerminalSpec): Promise<{ runtimeSessionId: string }> {
+    const env: Record<string, string> = { ...inheritedProcessEnvironment(), TERM: 'xterm-256color', ...spec.env };
+    // Asked of what the process gets, not of what a test gave: a runtime in between drops both from a launch's values.
+    for (const name of OWN_FOLDERS) {
+      if (!env[name]) throw new Error(`a live Claude is not started without a ${name} of its own`);
+    }
     this.launches.push(spec);
     const terminal = spawn(spec.command, spec.args, {
       name: 'xterm-256color',
       cols: spec.cols ?? 120,
       rows: spec.rows ?? 40,
       cwd: spec.cwd,
-      env: { ...inheritedProcessEnvironment(), TERM: 'xterm-256color', ...spec.env },
+      env,
     });
     const runtimeSessionId = `claude-live-terminal-${terminal.pid}`;
     let resolveExit: () => void = () => undefined;
@@ -71,13 +82,8 @@ export class ClaudeLivePtyHost implements AgentHost {
     if (!record || record.exited) return { accepted: false as const, reason: 'terminal is not running' };
     if (operation.kind === 'interrupt') record.terminal.write('\x03');
     else if (operation.kind === 'text') record.terminal.write(operation.text);
-    else {
-      record.terminal.write(`\x1b[200~${operation.text}\x1b[201~`);
-      if (operation.submit) {
-        await delay(350);
-        record.terminal.write('\r');
-      }
-    }
+    // One write, as a host's terminal service makes it: no key of a person's comes between the paste and its Enter.
+    else record.terminal.write(`\x1b[200~${operation.text}\x1b[201~${operation.submit ? '\r' : ''}`);
     return { accepted: true as const };
   }
 

@@ -1,4 +1,4 @@
-import { type ClaudeLaunchPreflight, preflightClaudeLaunch } from './detection.js';
+import { type ClaudeExec, type ClaudeLaunchPreflight, defaultClaudeExec, preflightClaudeLaunch } from './detection.js';
 /**
  * Claude session driver — the composition layer (DESIGN §11, §16).
  *
@@ -64,10 +64,12 @@ import {
   type PreparedClaudeSession,
 } from './launch/prepare.js';
 import { claudeConfigRoot } from './launch/config-root.js';
+import { supportsClaudeSessionMod } from './launch/session-mod-staging.js';
 import { createClaudeSessionSelection, type ClaudeSessionSelection } from './observation/session-selection.js';
 import { takeClaudeHookSpool, type ClaudeSpooledStart } from './observation/hook-spool.js';
 import { createPromptInjector, type PromptInjector } from './services/prompt.js';
 import { createClaudeModelSwitch } from './services/model-switch.js';
+import { createClaudeSessionMod } from './services/session-mod.js';
 import { createClaudeTurnStop } from './services/turn-stop.js';
 import type { ClaudeAccountUsageSink } from './services/account-usage.js';
 import { claudeContextWindowEvent, claudeEnvironmentEvents } from './observation/status-channel.js';
@@ -230,6 +232,16 @@ export interface CreateClaudeSessionOptions extends AgentRunBriefing {
    * environment of its own hands one built on an exec that runs with it (createClaudeLaunchPreflight).
    */
   preflight?: ClaudeLaunchPreflight | undefined;
+  /**
+   * Runs this launch's Claude Code once beside it, to have it check the session mod
+   * (launch/session-mod-staging.ts). Default {@link defaultClaudeExec}.
+   */
+  exec?: ClaudeExec | undefined;
+  /**
+   * What `exec` runs with, beneath the launch's own variables: a host whose services run with an environment of its own
+   * names it. Absent, this process's.
+   */
+  serviceEnvironment?: NodeJS.ProcessEnv | undefined;
 }
 
 export interface ClaudeHookRailFaultInjection {
@@ -406,6 +418,9 @@ export async function prepareClaudeTuiSession(
 
   try {
     reportBound(bridge, options.ingress);
+    const sessionModEndpoint = supportsClaudeSessionMod(options.providerVersion)
+      ? bridge.sessionModEndpoint?.()
+      : undefined;
     const prepared = await prepareClaudeSession({
       ...pickAgentBriefing(options),
       cwd: options.cwd,
@@ -440,6 +455,17 @@ export async function prepareClaudeTuiSession(
         : { subagentStatusLineEndpoint: bridge.subagentStatusLineEndpoint() }),
       tokenEnvVar: TOKEN_ENV_VAR,
       token: bridge.token,
+      ...(sessionModEndpoint === undefined
+        ? {}
+        : {
+            sessionMod: {
+              endpoint: sessionModEndpoint,
+              run: (executable, args, env) =>
+                (options.exec ?? defaultClaudeExec)(executable, args, {
+                  env: { ...(options.serviceEnvironment ?? process.env), ...env },
+                }),
+            },
+          }),
     });
 
     try {
@@ -604,7 +630,11 @@ function createClaudeObservation(
   const observedOtelUsage = new Map<string, string>();
   const observedOtelModels = new Map<string, string>();
 
+  // For every session, launched or attached: what goes through the mod does so only while one is heard.
+  const sessionMod = createClaudeSessionMod({ onHeardChange: announceModelSwitch });
+
   const injector: PromptInjector = createPromptInjector({
+    mod: sessionMod,
     automate: (operation) => {
       if (!adoptedRuntimeSessionId) {
         return Promise.resolve({ accepted: false, reason: 'prepared Claude session is not adopted' });
@@ -648,6 +678,35 @@ function createClaudeObservation(
           merged.capabilities,
         );
     emitMonitorBatch(capabilitiesBatch);
+  }
+
+  /**
+   * The model switch comes and goes with the mod, and a host reads the offer again when the run's monitor moves: so
+   * what this session can say of itself is said again, unchanged.
+   */
+  function announceModelSwitch(): void {
+    if (disposed || !hookRailAvailable) return;
+    const { capabilities } = capabilitiesBatch;
+    capabilitiesBatch = { ...monitorEvidence.capabilitiesBatch(new Date().toISOString()), capabilities };
+    emitMonitorBatch(capabilitiesBatch);
+  }
+
+  const modelSwitch = createClaudeModelSwitch({
+    mod: sessionMod,
+    blocked: () =>
+      injector.isActive()
+        ? 'a prompt injection is active'
+        : pendingPermissionIds.size > 0
+          ? 'native permission dialog pending'
+          : pendingQuestionIds.size > 0
+            ? 'native question dialog pending'
+            : undefined,
+  });
+  bridge.serveSessionMod?.((poll, closed) => sessionMod.answer(poll, closed));
+
+  function leaveSessionMod(): void {
+    sessionMod.dispose();
+    modelSwitch.dispose();
   }
 
   function apply(event: AgentEvent, meta: ClaudeEventPublication): void {
@@ -752,6 +811,7 @@ function createClaudeObservation(
     const observedAt = new Date().toISOString();
     hookRailAvailable = false;
     hookRailUnavailableReason = reason;
+    leaveSessionMod();
     observation = semanticHandle ? 'native-log' : 'terminal-only';
     capabilitiesBatch = monitorEvidence.hookRailUnavailableBatch(observedAt, reason, capabilitiesBatch.capabilities);
     emitMonitorBatch(capabilitiesBatch);
@@ -1282,6 +1342,7 @@ function createClaudeObservation(
       const environmentChanged = environmentKey !== observedStatusEnvironmentKey;
       observedStatusEnvironmentKey = environmentKey;
       for (const event of environmentEvents) {
+        if (event.type === 'effort:updated') modelSwitch.effortShown(event.effort);
         const news =
           event.type === 'model:updated'
             ? event.model !== null && rootModel.admitStatusLine(event.model)
@@ -1328,6 +1389,8 @@ function createClaudeObservation(
   async function dispose(disposeOptions?: AdapterDisposeOptions): Promise<void> {
     if (disposed) return;
     disposed = true;
+    // Its open request is answered first, so a releasing bridge has nothing to wait out.
+    leaveSessionMod();
     events.close();
     const attached = await semanticAttachment?.catch(() => undefined);
     await attached?.dispose();
@@ -1386,18 +1449,9 @@ function createClaudeObservation(
             automate: (operation) => options.automate(runtimeSessionId, operation),
             isDisposed: () => disposed,
           }),
-          modelSwitch: createClaudeModelSwitch({
-            automate: (operation) => options.automate(runtimeSessionId, operation),
-            isDisposed: () => disposed,
-            blocked: () =>
-              injector.isActive()
-                ? 'a prompt injection is active'
-                : pendingPermissionIds.size > 0
-                  ? 'native permission dialog pending'
-                  : pendingQuestionIds.size > 0
-                    ? 'native question dialog pending'
-                    : undefined,
-          }),
+          get modelSwitch() {
+            return modelSwitch.service();
+          },
         },
         pollTranscript: async () => {
           const handle = await semanticAttachment;
@@ -1526,6 +1580,8 @@ export async function createClaudeSession(options: CreateClaudeSessionOptions): 
     observeSubagentStatus: options.observeSubagentStatus,
     accountUsage: options.accountUsage,
     preflight: options.preflight,
+    exec: options.exec,
+    serviceEnvironment: options.serviceEnvironment,
     automate: options.ports.automate,
   });
   try {

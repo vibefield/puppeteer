@@ -67,7 +67,8 @@ export interface AgentAdapterBinding {
     readonly turnStop?: AgentTurnStopService | undefined;
     /**
      * Changing the running agent's model or one of its controls, through the agent's own means. Absent while the
-     * adapter has no evidenced way: a host then offers no switch, never a guessed command.
+     * adapter has no evidenced way: a host then offers no switch, never a guessed command. It may come and go while
+     * the agent runs: it is read at each use, and the adapter sends the run's monitor a batch when it does.
      */
     readonly modelSwitch?: AgentModelSwitchService | undefined;
     /**

@@ -1397,7 +1397,15 @@ offAll();</code></pre>
                 <span class="badge category-conversation">control</span>
                 <h3>agent.submitPrompt(submission)</h3>
                 <div class="signature">Promise&lt;PromptReceipt&gt;</div>
-                <p>Submit through the adapter’s structured or guarded native-TUI control channel.</p>
+                <p>
+                  Submit through the adapter’s structured or guarded native-TUI control channel. Where that channel types
+                  into the agent’s own prompt, what a person has half written there goes out with the message. In a
+                  managed Claude Code it steps aside instead, and is back a moment later with its caret. A draft that
+                  could not come back as it was (a paste, a picture, shell mode) is left alone, and the submission is
+                  <span class="mono">rejected</span>. The words still join it in a run without the session mod (a
+                  Claude Code before 2.1.346, or one with its hooks turned off) and in the first seconds after a host
+                  restart.
+                </p>
               </article>
               <article class="card">
                 <span class="badge category-conversation">control</span>

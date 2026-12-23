@@ -44,7 +44,8 @@
     "test": "vitest run",
     "generate:projections": "node scripts/generate-registry.mjs",
     "generate:registry": "node scripts/generate-registry.mjs",
-    "generate:forwarder": "node scripts/generate-forwarder-source.mjs"
+    "generate:forwarder": "node scripts/generate-forwarder-source.mjs",
+    "generate:session-mod": "node scripts/generate-session-mod-source.mjs"
   },
   "engines": {
     "node": ">=22.18.0"

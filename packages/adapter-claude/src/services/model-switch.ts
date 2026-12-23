@@ -1,95 +1,126 @@
 import type {
+  AgentModelSwitchOffer,
   AgentModelSwitchReceipt,
   AgentModelSwitchRequest,
   AgentModelSwitchService,
-  TerminalAutomationOperation,
-  TerminalAutomationResult,
 } from '@vibefield/puppeteer-core';
+import type { SessionModAsk } from '../launch/session-mod.js';
+import type { ClaudeSessionMod } from './session-mod.js';
 
 /**
- * Claude Code's own commands for a running session: `/model <alias|name>` "to switch immediately"
- * (https://code.claude.com/docs/en/model-config) and `/effort <level>` (https://code.claude.com/docs/en/commands).
- * Typed with a value, each also saves the choice as the person's default for new sessions, so the offer says
- * `default`; the session-only form is a key inside Claude's picker, which this service never drives.
+ * Changing a running Claude session's model or effort through the mod its launch loaded
+ * (`launch/session-mod.ts`), and only through it. Nothing here writes to the terminal: Claude's own `/model` and
+ * `/effort` typed there join whatever the person has half written, and the two are sent to the model as one message.
  *
- * The command is typed, then Enter is pressed as its own operation after a pause, as the live proof presses it
- * (`native-tui.live.test.ts`): Claude's command picker follows the typed word and takes an Enter that arrives with it.
- * Claude may answer a model switch with a confirmation of its own (a warm prompt cache). That dialog is the person's:
- * nothing here presses a second Enter, and a second command is never typed behind the first.
+ * The offer stands exactly while the mod is heard (`session-mod.ts`), so a session without one offers no switch.
  *
- * What Claude serves afterwards is its own evidence (PostModelSwitch and the status line, `normalization/model.ts`,
- * `observation/status-channel.ts`), never this receipt.
+ * `sent` is Claude Code's own word that the change was made. For the model it is the answer of the setting the mod
+ * wrote. For the effort the command answers the same whether or not it changed anything, so the status line must also
+ * show the level. Claude Code keeps both as the person's default for new sessions, as its own commands do (the level
+ * `max` alone it keeps for the session), so the offer says `default`.
  */
 
+const OFFER: AgentModelSwitchOffer = { model: true, controls: ['effort'], persistence: 'default' };
 /** The id of the one control Claude's catalog gives a model (`services/models.ts`). */
 const EFFORT_CONTROL = 'effort';
 /** An alias or a full model name as Claude's catalog writes them: `opus`, `sonnet[1m]`, `claude-opus-4-1-20250805`. */
 const MODEL_WORD = /^[A-Za-z0-9][A-Za-z0-9._:/@[\]-]{0,255}$/;
 const EFFORT_WORD = /^[a-z][a-z0-9-]{0,31}$/;
-/** `/effort` words that are not levels: one prints, the other is a switch with an argument of its own. */
-const EFFORT_VERBS: ReadonlySet<string> = new Set(['status', 'ultracode']);
-/** How long the command picker is given to follow the typed word before Enter. */
-export const CLAUDE_COMMAND_SETTLE_MS = 300;
+/** `/effort` words that name no level: one prints, one is a mode of its own, two hand the choice back to Claude. */
+const EFFORT_VERBS: ReadonlySet<string> = new Set(['status', 'ultracode', 'auto', 'unset']);
+
+/** How long the status line is given to show an effort the command was run for. */
+export const CLAUDE_MODEL_SWITCH_SHOWN_MS = 3_000;
+const DISPOSED = 'the agent binding is disposed';
 
 export interface ClaudeModelSwitchOptions {
-  automate(operation: TerminalAutomationOperation): Promise<TerminalAutomationResult>;
-  isDisposed(): boolean;
-  /** Why nothing may be typed now (a prompt injection in flight, a native dialog pending), or undefined. */
+  /** What makes the change. */
+  mod: Pick<ClaudeSessionMod, 'heard' | 'ask'>;
+  /** Why an effort may not be asked for now (a prompt injection in flight, a native dialog pending), or undefined. */
   blocked(): string | undefined;
-  settleMs?: number | undefined;
-  sleep?: ((ms: number) => Promise<void>) | undefined;
 }
 
-function commandFor(request: AgentModelSwitchRequest): string | undefined {
-  if (request.kind === 'model') return MODEL_WORD.test(request.modelId) ? `/model ${request.modelId}` : undefined;
+export interface ClaudeModelSwitch {
+  /** The switch, while the mod is heard; undefined otherwise, and then a host offers none. */
+  service(): AgentModelSwitchService | undefined;
+  /** The effort level Claude's status line shows; null when it shows none. */
+  effortShown(level: string | null): void;
+  /** The binding or its bridge is gone: a switch still waiting for the status line waits no longer. */
+  dispose(): void;
+}
+
+function askFor(request: AgentModelSwitchRequest): SessionModAsk | undefined {
+  if (request.kind === 'model') return MODEL_WORD.test(request.modelId) ? { model: request.modelId } : undefined;
   if (request.controlId !== EFFORT_CONTROL) return undefined;
   if (!EFFORT_WORD.test(request.value) || EFFORT_VERBS.has(request.value)) return undefined;
-  return `/effort ${request.value}`;
+  return { effort: request.value };
 }
 
-export function createClaudeModelSwitch(options: ClaudeModelSwitchOptions): AgentModelSwitchService {
-  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+function rejected(reason: string, retryable?: false): AgentModelSwitchReceipt {
+  return { status: 'rejected', reason, ...(retryable === undefined ? {} : { retryable }) };
+}
+
+export function createClaudeModelSwitch(options: ClaudeModelSwitchOptions): ClaudeModelSwitch {
+  let disposed = false;
+  let shown: string | null | undefined;
+  let onShown: (() => void) | undefined;
   let active = false;
-  return {
-    offer: { model: true, controls: ['effort'], persistence: 'default' },
-    async submit(request): Promise<AgentModelSwitchReceipt> {
-      if (options.isDisposed()) {
-        return { status: 'rejected', reason: 'the agent binding is disposed', retryable: false };
-      }
-      const command = commandFor(request);
-      if (command === undefined) {
-        return {
-          status: 'rejected',
-          reason: 'not a model or an effort level Claude can be asked for',
-          retryable: false,
-        };
-      }
-      if (active) return { status: 'rejected', reason: 'another model switch is active' };
-      const blocked = options.blocked();
-      if (blocked !== undefined) return { status: 'rejected', reason: blocked };
+
+  /** Resolves once the status line shows `level`, or its time to is up. */
+  const settledOn = (level: string): Promise<void> =>
+    new Promise((resolve) => {
+      const end = (): void => {
+        clearTimeout(timer);
+        onShown = undefined;
+        resolve();
+      };
+      const timer = setTimeout(end, CLAUDE_MODEL_SWITCH_SHOWN_MS);
+      onShown = () => {
+        if (disposed || shown === level) end();
+      };
+      onShown();
+    });
+
+  const service: AgentModelSwitchService = {
+    offer: OFFER,
+    // The model is a setting, so nothing of the session's stands in its way: not a turn, a dialog or a draft.
+    takesWhileBusy: (request) => request.kind === 'model',
+    async submit(request) {
+      if (disposed) return rejected(DISPOSED, false);
+      const ask = askFor(request);
+      if (ask === undefined) return rejected('not a model or an effort level Claude can be asked for', false);
+      if (active) return rejected('another model switch is active');
+      const blocked = ask.effort === undefined ? undefined : options.blocked();
+      if (blocked !== undefined) return rejected(blocked);
       active = true;
       try {
-        const typed = await options.automate({ kind: 'text', text: command });
-        if (!typed.accepted) return { status: 'rejected', reason: typed.reason };
-        await sleep(options.settleMs ?? CLAUDE_COMMAND_SETTLE_MS);
-        if (options.isDisposed()) {
-          return { status: 'rejected', reason: 'the agent binding is disposed', retryable: false };
+        const reply = await options.mod.ask(ask);
+        if (reply.took && ask.effort !== undefined) await settledOn(ask.effort);
+        if (disposed) return rejected(DISPOSED, false);
+        if (!reply.took) {
+          return rejected(reply.unanswered ? `${reply.reason}, and may still make the change` : reply.reason);
         }
-        const entered = await options.automate({ kind: 'text', text: '\r' });
-        if (!entered.accepted) {
-          // The command stands typed in Claude's input and was never entered: a retry would type it twice.
-          return {
-            status: 'rejected',
-            reason: `the command was typed and its Enter was refused: ${entered.reason}`,
-            retryable: false,
-          };
+        if (ask.effort !== undefined && shown !== ask.effort) {
+          return rejected(shown ? `Claude Code still shows effort ${shown}` : 'Claude Code shows no effort level');
         }
         return { status: 'sent' };
-      } catch (cause) {
-        return { status: 'rejected', reason: cause instanceof Error ? cause.message : String(cause), retryable: false };
       } finally {
         active = false;
       }
+    },
+  };
+
+  return {
+    service: () => (options.mod.heard() ? service : undefined),
+
+    effortShown(level) {
+      shown = level;
+      onShown?.();
+    },
+
+    dispose() {
+      disposed = true;
+      onShown?.();
     },
   };
 }

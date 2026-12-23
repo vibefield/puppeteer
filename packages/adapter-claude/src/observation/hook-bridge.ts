@@ -10,7 +10,9 @@
  *   its refusal cap
  * - applies a hard request timeout
  * - acknowledges observational events IMMEDIATELY (Claude's hook timeout is
- *   seconds — nothing downstream of the 200 may block the agent)
+ *   seconds — nothing downstream of the 200 may block the agent); one route is
+ *   no observation and is answered instead: the session mod's request,
+ *   which waits for no hook and may stay open (`serveSessionMod`)
  * - parses JSON safely; malformed events are logged to the sink, never thrown
  * - rejects hook/status events for sessions this bridge does not own, and
  *   acknowledges without observing the ones the owner asks it to ignore (a
@@ -45,7 +47,16 @@ export type NativeStatusLineEnvelope = NativeHookEnvelope;
 export type NativeSubagentStatusLineEnvelope = NativeHookEnvelope;
 export type NativeOtelLogsEnvelope = NativeHookEnvelope;
 
-export type HookBridgeRequestKind = 'hook' | 'statusline' | 'subagent-statusline' | 'otel-logs';
+export type HookBridgeRequestKind = 'hook' | 'statusline' | 'subagent-statusline' | 'otel-logs' | 'session-mod';
+
+/**
+ * Answers one request of the session mod's (`launch/session-mod.ts`) when there is something to say;
+ * `closed` aborts when Claude let the connection go before that.
+ */
+export type HookBridgeSessionModResponder = (
+  poll: Readonly<Record<string, unknown>>,
+  closed: AbortSignal,
+) => Promise<object>;
 
 /**
  * The owner's verdict on one request: observe it, refuse it (403), acknowledge
@@ -85,11 +96,15 @@ export interface HookBridge {
   subagentStatusLineEndpoint(): string;
   /** Authenticated OTLP/HTTP JSON logs endpoint on the same loopback server. */
   otelLogsEndpoint(): string;
+  /** Where the session mod asks, on the same loopback server; its version is the mod's protocol. */
+  sessionModEndpoint?(): string;
   start(): Promise<void>;
   onEvent(listener: (envelope: NativeHookEnvelope) => void): () => void;
   onStatusLine(listener: (envelope: NativeStatusLineEnvelope) => void): () => void;
   onSubagentStatusLine(listener: (envelope: NativeSubagentStatusLineEnvelope) => void): () => void;
   onOtelLogs(listener: (envelope: NativeOtelLogsEnvelope) => void): () => void;
+  /** Who answers the session mod. Until one does, its requests are answered 404 and it asks again later. */
+  serveSessionMod?(responder: HookBridgeSessionModResponder): void;
   /** Unexpected listener/server failure; intentional dispose does not fire it. */
   onUnavailable(listener: (reason: string) => void): () => void;
   /**
@@ -103,6 +118,7 @@ export interface HookBridge {
 const HOST = '127.0.0.1';
 const DEFAULT_MAX_BODY = 256 * 1024;
 const DEFAULT_MAX_OTLP_BODY = 2 * 1024 * 1024;
+const SESSION_MOD_PATH = '/session-mod/v1';
 
 function tokenMatches(header: string | undefined, token: string): boolean {
   if (!header?.startsWith('Bearer ')) return false;
@@ -123,6 +139,7 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
   const subagentStatusLineListeners = new Set<(e: NativeSubagentStatusLineEnvelope) => void>();
   const otelLogsListeners = new Set<(e: NativeOtelLogsEnvelope) => void>();
   const unavailableListeners = new Set<(reason: string) => void>();
+  let sessionModResponder: HookBridgeSessionModResponder | undefined;
   let server: Server | null = null;
   let port = 0;
   let listening = false;
@@ -154,6 +171,26 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
     res.end('{}');
   }
 
+  /** The one answer that waits: held until the responder has something to say, or Claude has let go. */
+  function answerSessionMod(poll: Readonly<Record<string, unknown>>, res: ServerResponse): void {
+    const closed = new AbortController();
+    res.once('close', () => closed.abort());
+    const send = (status: number, answer: object): void => {
+      if (closed.signal.aborted) return;
+      // Its connection ends with it: kept alive, it would hold a releasing close open for nothing.
+      res.writeHead(status, { 'content-type': 'application/json', connection: 'close' });
+      res.end(JSON.stringify(answer));
+    };
+    if (sessionModResponder === undefined) {
+      send(404, {});
+      return;
+    }
+    sessionModResponder(poll, closed.signal).then(
+      (answer) => send(200, answer),
+      () => send(500, {}),
+    );
+  }
+
   function handle(req: IncomingMessage, res: ServerResponse): void {
     const path = req.url?.split('?', 1)[0];
     const requestKind: HookBridgeRequestKind | undefined =
@@ -165,7 +202,9 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
             ? 'statusline'
             : path === '/hooks'
               ? 'hook'
-              : undefined;
+              : path === SESSION_MOD_PATH
+                ? 'session-mod'
+                : undefined;
     const targetListeners =
       requestKind === 'otel-logs'
         ? otelLogsListeners
@@ -173,10 +212,8 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
           ? subagentStatusLineListeners
           : requestKind === 'statusline'
             ? statusLineListeners
-            : requestKind === 'hook'
-              ? listeners
-              : undefined;
-    if (!requestKind || !targetListeners) {
+            : listeners;
+    if (!requestKind) {
       res.writeHead(404, { 'content-type': 'application/json' });
       res.end('{}');
       return;
@@ -209,6 +246,11 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
           return;
         }
         rotated = verdict === 'rotate';
+      }
+
+      if (requestKind === 'session-mod') {
+        answerSessionMod(body, res);
+        return;
       }
 
       // Ack before fan-out: listeners must never hold Claude's hook open.
@@ -266,6 +308,7 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
     statusLineEndpoint: () => `http://${HOST}:${port}/statusline`,
     subagentStatusLineEndpoint: () => `http://${HOST}:${port}/subagent-statusline`,
     otelLogsEndpoint: () => `http://${HOST}:${port}/v1/logs`,
+    sessionModEndpoint: () => `http://${HOST}:${port}${SESSION_MOD_PATH}`,
 
     start(): Promise<void> {
       if (server) return Promise.resolve();
@@ -308,6 +351,9 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
       otelLogsListeners.add(listener);
       return () => otelLogsListeners.delete(listener);
     },
+    serveSessionMod(responder) {
+      sessionModResponder = responder;
+    },
     onUnavailable(listener) {
       unavailableListeners.add(listener);
       if (unavailableReason) {
@@ -326,6 +372,7 @@ export function createHookBridge(options: HookBridgeOptions): HookBridge {
       statusLineListeners.clear();
       subagentStatusLineListeners.clear();
       otelLogsListeners.clear();
+      sessionModResponder = undefined;
       unavailableListeners.clear();
       const s = server;
       server = null;
