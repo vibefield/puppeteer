@@ -26,30 +26,17 @@ SOFTWARE. */
 export const USAGE_PRICE_SNAPSHOT = {
   source: 'https://models.dev/api.json',
   license: 'MIT; https://github.com/anomalyco/models.dev/blob/dev/LICENSE',
-  capturedAt: '2026-09-16T08:50:06.235Z',
-  sha256: 'e0715a245df965719f1ec64804cdc1633f28cff4b0b4c655cfc93a106b7e3639',
+  capturedAt: '2026-12-22T13:28:02.923Z',
+  sha256: '32fd2f14ee1af1219965e8394d9179e0344b9b634871fbef888f45622602674f',
   supplement: {
     source: 'https://developers.openai.com/api/docs/pricing',
-    capturedAt: '2026-10-27',
-    sha256: '4559dabc7ebb32455095c9e804c492c73c55bf03bd68c911e0db0126097b79c0',
+    capturedAt: '2026-12-22',
+    sha256: '14e4293cdb4469f57e60e8208d2eca2dfc7ceaf272d77545fb335081b25b3703',
   },
-  version: '0f1e35a793c650f2d8ba0789669ac554862c82e488f715c59c5656a713ad0392',
+  version: '32bd346ac71e8e2138a47ac64faada9d5296149a587f7ffe29677c111ae74204',
 } as const;
 
 export const USAGE_PRICES = {
-  'openai/gpt-3.5-turbo': {
-    input: 0.5,
-    output: 1.5,
-    cache_read: 0,
-  },
-  'openai/gpt-4': {
-    input: 30,
-    output: 60,
-  },
-  'openai/gpt-4-turbo': {
-    input: 10,
-    output: 30,
-  },
   'openai/gpt-4.1': {
     input: 2,
     output: 8,
@@ -60,19 +47,10 @@ export const USAGE_PRICES = {
     output: 1.6,
     cache_read: 0.1,
   },
-  'openai/gpt-4.1-nano': {
-    input: 0.1,
-    output: 0.4,
-    cache_read: 0.025,
-  },
   'openai/gpt-4o': {
     input: 2.5,
     output: 10,
     cache_read: 1.25,
-  },
-  'openai/gpt-4o-2024-05-13': {
-    input: 5,
-    output: 15,
   },
   'openai/gpt-4o-2024-08-06': {
     input: 2.5,
@@ -89,25 +67,6 @@ export const USAGE_PRICES = {
     output: 0.6,
     cache_read: 0.075,
   },
-  'openai/gpt-5': {
-    input: 1.25,
-    output: 10,
-    cache_read: 0.125,
-  },
-  'openai/gpt-5-mini': {
-    input: 0.25,
-    output: 2,
-    cache_read: 0.025,
-  },
-  'openai/gpt-5-nano': {
-    input: 0.05,
-    output: 0.4,
-    cache_read: 0.005,
-  },
-  'openai/gpt-5-pro': {
-    input: 15,
-    output: 120,
-  },
   'openai/gpt-5.1': {
     input: 1.25,
     output: 10,
@@ -118,26 +77,11 @@ export const USAGE_PRICES = {
     output: 14,
     cache_read: 0.175,
   },
-  'openai/gpt-5.2-chat-latest': {
-    input: 1.75,
-    output: 14,
-    cache_read: 0.175,
-  },
   'openai/gpt-5.2-pro': {
     input: 21,
     output: 168,
   },
-  'openai/gpt-5.3-chat-latest': {
-    input: 1.75,
-    output: 14,
-    cache_read: 0.175,
-  },
   'openai/gpt-5.3-codex': {
-    input: 1.75,
-    output: 14,
-    cache_read: 0.175,
-  },
-  'openai/gpt-5.3-codex-spark': {
     input: 1.75,
     output: 14,
     cache_read: 0.175,
@@ -201,17 +145,17 @@ export const USAGE_PRICES = {
     ],
   },
   'openai/gpt-5.6': {
-    input: 4,
-    output: 20,
-    cache_read: 0.4,
-    cache_write: 5,
+    input: 5,
+    output: 30,
+    cache_read: 0.5,
+    cache_write: 6.25,
     tiers: [
       {
         above: 272000,
-        input: 8,
-        output: 30,
-        cache_read: 0.8,
-        cache_write: 10,
+        input: 10,
+        output: 45,
+        cache_read: 1,
+        cache_write: 12.5,
       },
     ],
   },
@@ -231,17 +175,17 @@ export const USAGE_PRICES = {
     ],
   },
   'openai/gpt-5.6-sol': {
-    input: 4,
-    output: 20,
-    cache_read: 0.4,
-    cache_write: 5,
+    input: 5,
+    output: 30,
+    cache_read: 0.5,
+    cache_write: 6.25,
     tiers: [
       {
         above: 272000,
-        input: 8,
-        output: 30,
-        cache_read: 0.8,
-        cache_write: 10,
+        input: 10,
+        output: 45,
+        cache_read: 1,
+        cache_write: 12.5,
       },
     ],
   },
@@ -275,7 +219,35 @@ export const USAGE_PRICES = {
       },
     ],
   },
+  'openai/gpt-6-astra-healthcare': {
+    input: 10,
+    output: 50,
+    cache_read: 1,
+    tiers: [
+      {
+        above: 272000,
+        input: 20,
+        output: 75,
+        cache_read: 2,
+      },
+    ],
+  },
   'openai/gpt-6-luna': {
+    input: 0.1,
+    output: 0.5,
+    cache_read: 0.01,
+    cache_write: 0.125,
+    tiers: [
+      {
+        above: 272000,
+        input: 0.2,
+        output: 0.75,
+        cache_read: 0.02,
+        cache_write: 0.25,
+      },
+    ],
+  },
+  'openai/gpt-6-luna-healthcare': {
     input: 0.1,
     output: 0.5,
     cache_read: 0.01,
@@ -320,6 +292,19 @@ export const USAGE_PRICES = {
       },
     ],
   },
+  'openai/gpt-6.1-sol-healthcare': {
+    input: 2,
+    output: 10,
+    cache_read: 0.1,
+    tiers: [
+      {
+        above: 272000,
+        input: 4,
+        output: 15,
+        cache_read: 0.2,
+      },
+    ],
+  },
   'openai/gpt-6.1-terra': {
     input: 1,
     output: 5,
@@ -335,33 +320,131 @@ export const USAGE_PRICES = {
       },
     ],
   },
-  'openai/o1': {
-    input: 15,
-    output: 60,
-    cache_read: 7.5,
+  'openai/gpt-6.1-terra-healthcare': {
+    input: 1,
+    output: 5,
+    cache_read: 0.05,
+    cache_write: 1.25,
+    tiers: [
+      {
+        above: 272000,
+        input: 2,
+        output: 7.5,
+        cache_read: 0.1,
+        cache_write: 2.5,
+      },
+    ],
   },
-  'openai/o1-pro': {
-    input: 150,
-    output: 600,
+  'openai/gpt-6.2-astra': {
+    input: 8,
+    output: 40,
+    cache_read: 0.4,
+    cache_write: 10,
+    tiers: [
+      {
+        above: 272000,
+        input: 16,
+        output: 60,
+        cache_read: 0.8,
+        cache_write: 20,
+      },
+    ],
   },
-  'openai/o3': {
+  'openai/gpt-6.2-astra-healthcare': {
+    input: 8,
+    output: 40,
+    cache_read: 0.4,
+    cache_write: 10,
+    tiers: [
+      {
+        above: 272000,
+        input: 16,
+        output: 60,
+        cache_read: 0.8,
+        cache_write: 20,
+      },
+    ],
+  },
+  'openai/gpt-6.2-sol': {
     input: 2,
-    output: 8,
+    output: 10,
+    cache_read: 0.1,
+    cache_write: 2.5,
+    tiers: [
+      {
+        above: 272000,
+        input: 4,
+        output: 15,
+        cache_read: 0.2,
+        cache_write: 5,
+      },
+    ],
+  },
+  'openai/gpt-6.2-sol-healthcare': {
+    input: 2,
+    output: 10,
+    cache_read: 0.1,
+    cache_write: 2.5,
+    tiers: [
+      {
+        above: 272000,
+        input: 4,
+        output: 15,
+        cache_read: 0.2,
+        cache_write: 5,
+      },
+    ],
+  },
+  'openai/gpt-6.3-astra': {
+    input: 8,
+    output: 40,
+    cache_read: 0.4,
+    cache_write: 10,
+    tiers: [
+      {
+        above: 272000,
+        input: 16,
+        output: 60,
+        cache_read: 0.8,
+        cache_write: 20,
+      },
+    ],
+  },
+  'openai/gpt-6.3-astra-healthcare': {
+    input: 8,
+    output: 40,
+    cache_read: 0.4,
+    cache_write: 10,
+    tiers: [
+      {
+        above: 272000,
+        input: 16,
+        output: 60,
+        cache_read: 0.8,
+        cache_write: 20,
+      },
+    ],
+  },
+  'openai/gpt-daybreak-blue-latest': {
+    input: 5,
+    output: 30,
     cache_read: 0.5,
+    cache_write: 6.25,
+    tiers: [
+      {
+        above: 272000,
+        input: 10,
+        output: 45,
+        cache_read: 1,
+        cache_write: 12.5,
+      },
+    ],
   },
-  'openai/o3-mini': {
-    input: 1.1,
-    output: 4.4,
-    cache_read: 0.55,
-  },
-  'openai/o3-pro': {
-    input: 20,
-    output: 80,
-  },
-  'openai/o4-mini': {
-    input: 1.1,
-    output: 4.4,
-    cache_read: 0.275,
+  'openai/gpt-daybreak-red-latest': {
+    input: 12.5,
+    output: 75,
+    cache_read: 1.25,
+    cache_write: 15.625,
   },
   'openai/text-embedding-3-large': {
     input: 0.13,
@@ -387,6 +470,12 @@ export const USAGE_PRICES = {
     cache_read: 0.25,
     cache_write: 12.5,
   },
+  'anthropic/claude-fable-5-2': {
+    input: 8,
+    output: 40,
+    cache_read: 0.2,
+    cache_write: 10,
+  },
   'anthropic/claude-haiku-4-5': {
     input: 1,
     output: 5,
@@ -398,6 +487,21 @@ export const USAGE_PRICES = {
     output: 5,
     cache_read: 0.1,
     cache_write: 1.25,
+  },
+  'anthropic/claude-haiku-5-5': {
+    input: 0.1,
+    output: 0.5,
+    cache_read: 0.01,
+    cache_write: 0.125,
+    tiers: [
+      {
+        above: 100000,
+        input: 0.5,
+        output: 2.5,
+        cache_read: 0.05,
+        cache_write: 0.625,
+      },
+    ],
   },
   'anthropic/claude-opus-4-5': {
     input: 5,
@@ -435,17 +539,17 @@ export const USAGE_PRICES = {
     cache_read: 0.5,
     cache_write: 6.25,
   },
-  'anthropic/claude-sonnet-4-5': {
-    input: 3,
-    output: 15,
-    cache_read: 0.3,
-    cache_write: 3.75,
+  'anthropic/claude-opus-5-5': {
+    input: 4,
+    output: 20,
+    cache_read: 0.2,
+    cache_write: 5,
   },
-  'anthropic/claude-sonnet-4-5-20250929': {
-    input: 3,
-    output: 15,
-    cache_read: 0.3,
-    cache_write: 3.75,
+  'anthropic/claude-opus-5-6': {
+    input: 4,
+    output: 20,
+    cache_read: 0.2,
+    cache_write: 5,
   },
   'anthropic/claude-sonnet-4-6': {
     input: 3,
@@ -457,6 +561,18 @@ export const USAGE_PRICES = {
     input: 2,
     output: 10,
     cache_read: 0.2,
+    cache_write: 2.5,
+  },
+  'anthropic/claude-sonnet-5-5': {
+    input: 2,
+    output: 10,
+    cache_read: 0.1,
+    cache_write: 2.5,
+  },
+  'anthropic/claude-sonnet-5-6': {
+    input: 2,
+    output: 10,
+    cache_read: 0.1,
     cache_write: 2.5,
   },
 } as const;

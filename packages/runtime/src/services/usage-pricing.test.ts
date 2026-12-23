@@ -56,12 +56,16 @@ describe('pinned USD pricing', () => {
   });
   it('prices Codex’s newer models at the vendor’s own rates, in both context tiers', () => {
     // Standard rates per million tokens, [input, cached input, output], short (≤ 272K input tokens) then long:
-    // https://developers.openai.com/api/docs/pricing, read 2026-10-27.
+    // https://developers.openai.com/api/docs/pricing, read 2026-12-22.
     const rates = [
       ['gpt-6-luna', [0.1, 0.01, 0.5], [0.2, 0.02, 0.75]],
       ['gpt-6-sol', [2, 0.2, 10], [4, 0.4, 15]],
       ['gpt-6.1-sol', [2, 0.1, 10], [4, 0.2, 15]],
       ['gpt-6.1-terra', [1, 0.05, 5], [2, 0.1, 7.5]],
+      ['gpt-6.2-sol', [2, 0.1, 10], [4, 0.2, 15]],
+      ['gpt-6.2-astra', [8, 0.4, 40], [16, 0.8, 60]],
+      ['gpt-6.3-astra', [8, 0.4, 40], [16, 0.8, 60]],
+      ['gpt-5.6-sol', [5, 0.5, 30], [10, 1, 45]],
     ] as const;
     const usd = ([input, cached, output]: readonly [number, number, number]) =>
       (100 * input + 900 * cached + 50 * output) / 1_000_000;
