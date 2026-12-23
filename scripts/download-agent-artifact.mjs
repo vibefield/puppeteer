@@ -55,7 +55,7 @@ export function resolveArtifactDownload(config, platform, version, { tag } = {})
   };
 }
 
-async function fetchArtifact(spec, fetchImpl) {
+export async function fetchArtifact(spec, fetchImpl) {
   const failures = [];
   for (const url of spec.urls) {
     try {
@@ -184,7 +184,7 @@ function readArchiveEntry(archive, entry, format, tool, maxBytes) {
   return execFileSync(tool, args, { maxBuffer: maxBytes + 1 });
 }
 
-function extractExecutable(archiveBytes, spec, output) {
+export function extractExecutable(archiveBytes, spec, output) {
   const archive = `${output}.download.${spec.format === 'zip' ? 'zip' : 'tar.gz'}`;
   writeFileSync(archive, archiveBytes);
   try {
