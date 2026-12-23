@@ -88,6 +88,9 @@ function fakeObserver() {
     onError: () => () => undefined,
     poll: async () => undefined,
     wake: () => undefined,
+    sandboxProfile: () => undefined,
+    loggedTokens: () => undefined,
+    directory: () => '/nowhere',
     stop: () => {
       stopped = true;
     },
@@ -505,16 +508,19 @@ describe('createPendingControlSession', () => {
 });
 
 describe('buildGrokTuiArgs', () => {
-  it('forwards model and safety posture to a fresh native TUI session', () => {
+  it('forwards model, effort, and safety posture to a fresh native TUI session', () => {
     expect(
       buildGrokTuiArgs('/tmp/grok.sock', 'session-1', {
         model: 'grok-code-fast',
+        effort: 'xhigh',
         permissionMode: 'plan',
         sandbox: 'workspace-write',
       }),
     ).toEqual([
       '--model',
       'grok-code-fast',
+      '--reasoning-effort',
+      'xhigh',
       '--permission-mode',
       'plan',
       '--sandbox',

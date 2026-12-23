@@ -1143,7 +1143,7 @@ describe('createBuiltinProviders launch options', () => {
     });
   });
 
-  it('forwards Grok model, safety posture, capabilities, approvals, and elicitations', async () => {
+  it('forwards Grok model, effort, safety posture, capabilities, approvals, and elicitations', async () => {
     const onApproval = vi.fn(() => 'denied' as const);
     const onElicitation = vi.fn(() => ({ action: 'decline' as const }));
     const clientCapabilities = { terminal: true };
@@ -1155,6 +1155,7 @@ describe('createBuiltinProviders launch options', () => {
       host,
       agentOptions: {
         model: 'grok-code-fast',
+        effort: 'low',
         permissionMode: 'plan',
         sandbox: 'workspace-write',
         clientCapabilities,
@@ -1169,6 +1170,7 @@ describe('createBuiltinProviders launch options', () => {
       cwd: '/work/repo',
       resume: undefined,
       model: 'grok-code-fast',
+      effort: 'low',
       permissionMode: 'plan',
       sandbox: 'workspace-write',
       clientCapabilities,

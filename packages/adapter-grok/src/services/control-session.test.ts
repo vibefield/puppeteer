@@ -26,7 +26,7 @@ import { readAcpCapture, replayAcpCapture, type CapturedAcpFrame } from '../test
 import { GROK_QUEUE_CHANGED_METHOD } from '../normalization/queue.js';
 import type { GrokObservedEvent, GrokSessionObserver } from '../normalization/types.js';
 import { createGrokSessionObserver, type GrokSessionObserverOptions } from '../observation/session-observer.js';
-import { grokControlOptions } from './acp-control.js';
+import { grokControlOptions, type GrokControl } from './acp-control.js';
 import { createPendingControlSession } from './control-session.js';
 
 // The committed, sanitized 1.0.70 census captures (binary-only evidence; see
@@ -149,6 +149,9 @@ function stubObserver() {
     onError: () => () => undefined,
     poll: async () => undefined,
     wake: () => undefined,
+    sandboxProfile: () => undefined,
+    loggedTokens: () => undefined,
+    directory: () => '/nowhere',
     stop: () => undefined,
   };
   return { observer, emit: (event: GrokObservedEvent) => listeners.forEach((listener) => listener(event)) };
@@ -680,6 +683,93 @@ describe('The control rail and the durable-log observer', () => {
       await binding.dispose();
       await rm(directory, { recursive: true, force: true });
     }
+  });
+});
+
+describe('A session’s effort on the monitor', () => {
+  it('is the one its summary holds, through a switch and on to a model that takes none', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puppeteer-grok-effort-control-'));
+    const updatesPath = join(directory, 'updates.jsonl');
+    await writeFile(updatesPath, '');
+    const acp = fakeAcp();
+    const observer = createGrokSessionObserver(updatesPath, { pollIntervalMs: 60_000 });
+    const binding = createPendingControlSession(acp.binding.sessionId, 'rt', () => acp.binding, observer);
+    const projection = projectAgentEvents(binding);
+    /** Grok tells every client of the change, and writes it to the summary. A model that takes no effort has none. */
+    const runs = async (model_id: string, reasoning_effort?: string) => {
+      const update = { sessionUpdate: 'model_changed', model_id, reasoning_effort };
+      acp.emit(
+        { type: 'adapter:native-event', adapter: 'grok', nativeType: 'model_changed' },
+        { method: '_x.ai/session_notification', params: { sessionId: 'grok-session', update } },
+        'native-protocol',
+      );
+      await writeFile(
+        join(directory, 'summary.json'),
+        JSON.stringify({ current_model_id: model_id, reasoning_effort }),
+      );
+      await observer.poll();
+      return monitorOf(projection.envelopes).effort?.value;
+    };
+    try {
+      expect(await runs('grok-4.7', 'high')).toBe('high');
+      expect(await runs('grok-4.7', 'low')).toBe('low');
+      expect(await runs('grok-code')).toBeUndefined();
+    } finally {
+      projection.dispose();
+      await binding.dispose();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('What a pane’s own agent is asked over the control rail', () => {
+  /** The rail with Grok's agent at its other end, as the driver hands it over. */
+  function pane(sandbox: { launched?: string; saved?: string } = {}) {
+    const acp = fakeAcp();
+    const control: GrokControl = { ...acp.binding, agent: {} as GrokControl['agent'] };
+    const observer = { ...stubObserver().observer, sandboxProfile: () => sandbox.saved };
+    const configured = sandbox.launched === undefined ? {} : { sandbox: sandbox.launched };
+    const binding = createPendingControlSession(control.sessionId, 'rt', () => control, observer, configured);
+    return { acp, binding };
+  }
+
+  const lends = ({ services }: AgentAdapterBinding) => ({
+    modelSwitch: services.modelSwitch !== undefined,
+    context: services.context !== undefined,
+  });
+  const both = { modelSwitch: true, context: true };
+  const neither = { modelSwitch: false, context: false };
+
+  it('lends the model switch and the context for as long as the rail stands', async () => {
+    const closing = pane();
+    expect(lends(closing.binding)).toEqual(both);
+    closing.acp.emit({ type: 'adapter:native-event', adapter: 'acp', nativeType: 'transport.closed' });
+    expect(lends(closing.binding)).toEqual(neither);
+    await closing.binding.dispose();
+
+    const { binding } = pane();
+    await binding.dispose();
+    expect(lends(binding)).toEqual(neither);
+  });
+
+  // The leader would answer for its own copy of the session, and take a change for it: the pane would run on as it was.
+  it('lends neither on a sandboxed pane, whose TUI runs an agent of its own', async () => {
+    for (const [sandbox, lent] of [
+      [{ saved: 'workspace' }, neither],
+      [{ launched: 'workspace', saved: 'off' }, neither],
+      [{ launched: 'off', saved: 'off' }, both],
+    ] as const) {
+      const { binding } = pane(sandbox);
+      expect(lends(binding), JSON.stringify(sandbox)).toEqual(lent);
+      await binding.dispose();
+    }
+  });
+
+  it('lends no context without the session’s log, which its figures are held to', async () => {
+    const control: GrokControl = { ...fakeAcp().binding, agent: {} as GrokControl['agent'] };
+    const binding = createPendingControlSession(control.sessionId, 'rt', () => control);
+    expect(lends(binding)).toEqual({ modelSwitch: true, context: false });
+    await binding.dispose();
   });
 });
 

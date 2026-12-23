@@ -11,16 +11,29 @@ import { grokUpdatesPath, latestGrokSessionId } from './session-discovery.js';
 
 const temporaryDirectories: string[] = [];
 
-it('uses the native model cache for live context before the first signals snapshot', async () => {
+it.each([
+  { size: 'the model’s own', summary: {}, capacityTokens: 256_000 },
+  { size: 'the one picked for the session', summary: { context_window: 500_000 }, capacityTokens: 500_000 },
+  {
+    size: 'the model’s own over a pick it does not offer',
+    summary: { context_window: 1_000_000 },
+    capacityTokens: 256_000,
+  },
+])('knows the window before the first signals snapshot: $size', async ({ summary, capacityTokens }) => {
   const directory = await mkdtemp(join(tmpdir(), 'puppeteer-grok-initial-context-'));
   temporaryDirectories.push(directory);
   const updatesPath = grokUpdatesPath('/repo', 'session', directory);
   await mkdir(dirname(updatesPath), { recursive: true });
   await writeFile(
     join(directory, 'models_cache.json'),
-    JSON.stringify({ models: { 'grok-4.6': { context_window: 500_000 } } }),
+    JSON.stringify({
+      models: { 'grok-4.7': { info: { context_window: 256_000, context_windows: [256_000, 500_000] } } },
+    }),
   );
-  await writeFile(join(dirname(updatesPath), 'summary.json'), JSON.stringify({ current_model_id: 'grok-4.6' }));
+  await writeFile(
+    join(dirname(updatesPath), 'summary.json'),
+    JSON.stringify({ current_model_id: 'grok-4.7', ...summary }),
+  );
   await writeFile(
     updatesPath,
     JSON.stringify({
@@ -40,7 +53,7 @@ it('uses the native model cache for live context before the first signals snapsh
     await observer.poll();
     expect(received).toContainEqual(
       expect.objectContaining({
-        event: { type: 'context-window:updated', usedTokens: 1_897, capacityTokens: 500_000 },
+        event: { type: 'context-window:updated', usedTokens: 1_897, capacityTokens },
         timestamp: '2026-09-11T23:05:27.000Z',
       }),
     );
@@ -773,6 +786,7 @@ describe('createGrokSessionObserver', () => {
         ['P1', 'bootstrap', 'imposter: ok', false],
         ['P2', 'live', 'imposter: ok', false],
       ]);
+      expect(observer.directory()).toBe(dirname(path));
     } finally {
       observer.stop();
     }
@@ -932,6 +946,71 @@ describe('createGrokSessionObserver', () => {
         nativeEvent: { info: { cwd: '/repo' }, current_model_id: 'grok-4.5' },
       },
     ]);
+  });
+
+  it('says the effort level the session runs, each change of it, and none for a model that takes none', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puppeteer-grok-effort-'));
+    temporaryDirectories.push(directory);
+    const updatesPath = join(directory, 'updates.jsonl');
+    const summaryPath = join(directory, 'summary.json');
+    await writeFile(updatesPath, '');
+    const observer = createGrokSessionObserver(updatesPath, { pollIntervalMs: 60_000, summaryPath });
+    const levels: (string | null)[] = [];
+    observer.onEvent(({ event }) => {
+      if (event.type === 'effort:updated') levels.push(event.effort);
+    });
+    for (const summary of [
+      { current_model_id: 'grok-4.7', reasoning_effort: 'xhigh' },
+      { current_model_id: 'grok-4.7', reasoning_effort: 'xhigh', num_messages: 4 },
+      { current_model_id: 'grok-4.7', reasoning_effort: 'low' },
+      { current_model_id: 'grok-code' },
+      { current_model_id: 'grok-code', num_messages: 400 },
+    ]) {
+      await writeFile(summaryPath, JSON.stringify(summary));
+      await observer.poll();
+    }
+    observer.stop();
+    expect(levels).toEqual(['xhigh', 'low', null]);
+  });
+
+  it('knows the sandbox profile Grok saved with the session', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puppeteer-grok-sandbox-'));
+    temporaryDirectories.push(directory);
+    const updatesPath = join(directory, 'updates.jsonl');
+    const summaryPath = join(directory, 'summary.json');
+    await writeFile(updatesPath, '');
+    await writeFile(summaryPath, JSON.stringify({ info: { cwd: '/repo' }, sandbox_profile: 'workspace' }));
+    const observer = createGrokSessionObserver(updatesPath, { pollIntervalMs: 60_000, summaryPath });
+    expect(observer.sandboxProfile()).toBeUndefined();
+    await observer.poll();
+    observer.stop();
+    expect(observer.sandboxProfile()).toBe('workspace');
+  });
+
+  it('knows the last total the log shows, replayed or live: a stamped one, or the one a compaction left', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puppeteer-grok-total-'));
+    temporaryDirectories.push(directory);
+    const path = join(directory, 'updates.jsonl');
+    const chunk = { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'private' } };
+    const stamped = (totalTokens: number) => jsonl(record(chunk, 'prompt-1', { totalTokens }));
+    // Grok stamps no total on this row, and its next one may be long in coming.
+    const compaction = { sessionUpdate: 'auto_compact_completed', tokens_before: 210_000, tokens_after: 21_000 };
+    await writeFile(path, stamped(180_000));
+    const observer = createGrokSessionObserver(path, { pollIntervalMs: 60_000 });
+    const totals = [observer.loggedTokens()];
+    for (const rows of [
+      '',
+      stamped(210_000),
+      jsonl({ method: '_x.ai/session/update', params: { sessionId: 'grok-session', update: compaction } }),
+      jsonl(record(chunk, 'prompt-1')),
+      stamped(24_500),
+    ]) {
+      await appendFile(path, rows);
+      await observer.poll();
+      totals.push(observer.loggedTokens());
+    }
+    observer.stop();
+    expect(totals).toEqual([undefined, 180_000, 210_000, 21_000, 21_000, 24_500]);
   });
 
   /** Grok 1.0.92 keeps a session's title in summary.json alone: a `/rename` appends nothing to updates.jsonl. */

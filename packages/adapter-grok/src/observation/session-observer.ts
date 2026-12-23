@@ -28,6 +28,9 @@ interface GrokSummary {
   currentModelId?: unknown;
   /** The session's title: the one Grok wrote for it, or the one a person's `/rename` gave it. Absent while it has none. */
   generated_title?: unknown;
+  /** The effort level the session runs. Absent while its model takes none. */
+  reasoning_effort?: unknown;
+  sandbox_profile?: unknown;
   [key: string]: unknown;
 }
 
@@ -76,6 +79,10 @@ export function createGrokSessionObserver(
   let lastCompactionCount: number | undefined;
   let lastEnvironment: string | undefined;
   let lastModelId: string | undefined;
+  /** The effort last said: null while none was. */
+  let lastEffort: string | null = null;
+  let sandboxProfile: string | undefined;
+  let loggedTokens: number | undefined;
   /** The title last read from summary.json: null is none, and undefined is no read yet. */
   let lastTitle: string | null | undefined;
   /** Each JSON file's key at its last successful parse, so a partial in-place rewrite is read again. */
@@ -166,6 +173,10 @@ export function createGrokSessionObserver(
       // Grok writes signals.json at turn boundaries. During a long tool loop,
       // update metadata carries the same context occupancy shown by its TUI.
       const usedTokens = record.params?._meta?.totalTokens;
+      const update = record.params?.update;
+      // A compaction's own record carries no total beside it, only what it left.
+      const total = update?.sessionUpdate === 'auto_compact_completed' ? update.tokens_after : usedTokens;
+      if (typeof total === 'number') loggedTokens = total;
       const timestamp = grokRecordTimestamp(record);
       const at = timestamp ? Date.parse(timestamp) : undefined;
       if (
@@ -373,6 +384,7 @@ export function createGrokSessionObserver(
       const summary = JSON.parse(await readFile(summaryPath, 'utf8')) as GrokSummary;
       parsedSummaryKey = key;
       lastActivityAt = Date.now();
+      if (typeof summary.sandbox_profile === 'string') sandboxProfile = summary.sandbox_profile;
       // The title is the session's state, not a happening, and Grok keeps it here alone: a `/rename` writes no update
       // record. The first read says the title the session has, and a later read says a new one, or none after
       // `/rename --auto` until Grok writes another. It is as of the read, so it is never a replay.
@@ -393,6 +405,17 @@ export function createGrokSessionObserver(
             nativeEvent: { code: 'grok-summary-title' },
           });
         }
+      }
+      const effort = typeof summary.reasoning_effort === 'string' ? summary.reasoning_effort : null;
+      if (effort !== lastEffort) {
+        lastEffort = effort;
+        emit({
+          event: { type: 'effort:updated', intent: 'observed', effort },
+          phase: bootstrap ? 'bootstrap' : 'live',
+          source: 'native-log',
+          confidence: 'authoritative',
+          nativeEvent: { code: 'grok-summary-effort' },
+        });
       }
       const currentCwd =
         typeof summary.info?.cwd === 'string'
@@ -422,12 +445,16 @@ export function createGrokSessionObserver(
           const needsCapacity = contextCapacity === undefined || lastModelId !== undefined;
           lastModelId = modelId;
           // Fresh sessions do not have signals.json until their first turn
-          // finishes. Grok's own model cache supplies capacity in the meantime.
+          // finishes. Grok's own model cache supplies capacity in the meantime:
+          // the size picked for the session where the model offers it, or else
+          // the model's own.
           try {
             const cache = JSON.parse(
               await readFile(options.modelsCachePath ?? join(dirname(sessionsRoot), 'models_cache.json'), 'utf8'),
             );
-            const capacity = cache?.models?.[modelId]?.context_window;
+            const model = cache?.models?.[modelId]?.info;
+            const picked = summary.context_window;
+            const capacity = model?.context_windows?.includes(picked) ? picked : model?.context_window;
             if (needsCapacity && typeof capacity === 'number' && Number.isFinite(capacity) && capacity > 0)
               contextCapacity = capacity;
           } catch {
@@ -483,6 +510,9 @@ export function createGrokSessionObserver(
       return () => errorListeners.delete(listener);
     },
     poll,
+    sandboxProfile: () => sandboxProfile,
+    loggedTokens: () => loggedTokens,
+    directory: () => currentSessionDirectory,
     wake() {
       if (stopped) return;
       lastActivityAt = Date.now();

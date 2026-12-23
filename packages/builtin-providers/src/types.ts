@@ -42,7 +42,7 @@ export type AcpAgentOptions = Omit<CreateAcpSessionOptions, 'cwd' | 'resume' | '
 
 export type GrokAgentOptions = Pick<
   CreateGrokSessionOptions,
-  'model' | 'permissionMode' | 'sandbox' | 'clientCapabilities' | 'onApproval' | 'onElicitation'
+  'model' | 'effort' | 'permissionMode' | 'sandbox' | 'clientCapabilities' | 'onApproval' | 'onElicitation'
 >;
 
 export type KimiAgentOptions = Pick<

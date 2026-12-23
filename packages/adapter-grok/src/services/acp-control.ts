@@ -1,6 +1,7 @@
 import {
   createAcpSession,
   createStdioAcpConnector,
+  type AcpAgent,
   type AcpAgentConnection,
   type CreateAcpSessionOptions,
 } from '@vibefield/puppeteer-adapter-acp';
@@ -53,8 +54,13 @@ export function grokControlOptions(
   };
 }
 
+/** A session's control, and the agent at the other end of its connection, where it has one to lend. */
+export interface GrokControl extends AgentAdapterBinding {
+  readonly agent?: Required<AcpAgent> | undefined;
+}
+
 /** Open ACP control through the shared leader, optionally loading a session. */
-export function openGrokControl(
+export async function openGrokControl(
   executable: string,
   cwd: string,
   socketPath: string,
@@ -65,14 +71,17 @@ export function openGrokControl(
   >,
   env?: NodeJS.ProcessEnv,
   composition: GrokControlComposition = { viewer: 'none' },
-): Promise<AgentAdapterBinding> {
+): Promise<GrokControl> {
   const args = ['agent', '--leader', '--leader-socket', socketPath, 'stdio'];
-  return createAcpSession({
+  const connect = createStdioAcpConnector({ executable, args, cwd, env });
+  let connection: AcpAgentConnection<Required<AcpAgent>> | undefined;
+  const binding = await createAcpSession({
     cwd,
-    connector: createStdioAcpConnector({ executable, args, cwd, env }),
+    connector: (toClient) => (connection = connect(toClient)),
     ...(sessionId ? { resume: sessionId } : {}),
     ...grokControlOptions(options, composition),
   });
+  return { ...binding, agent: connection?.agent };
 }
 
 /** How long one re-assert may take before its client is closed. The isolated rig's took about a quarter second. */

@@ -64,11 +64,11 @@ export const GROK_MONITOR_CAPABILITIES: readonly ObservationCapability[] = [
     family: 'effort',
     support: 'degraded',
     actorScope: 'root',
-    latency: 'response',
-    source: 'grok-model-changed-extension',
+    latency: 'file-flush',
+    source: 'grok-summary-json-and-model-changed-extension',
     contractVersion: GROK_CONTRACT,
     limitations: [
-      'reasoning_effort exists in mirror source but not in the pinned 1.0.106 census; model_changed carried model_id only.',
+      'reasoning_effort exists in mirror source but not in the pinned 1.0.106 captures, whose model takes no effort: their summary.json has none, and model_changed carried model_id only.',
     ],
   },
   {

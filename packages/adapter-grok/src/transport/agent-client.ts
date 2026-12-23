@@ -1,7 +1,7 @@
 /**
  * One `grok agent --no-leader stdio` process: ACP as newline-delimited JSON-RPC
  * over the child's stdin and stdout, for the provider-scoped reads (account
- * usage, profile identity) that need no TUI session. Each read owns one
+ * usage, profile identity, model list) that need no TUI session. Each read owns one
  * short-lived process. A request the agent sends is refused with -32601: these
  * reads grant it no client capability.
  */
@@ -18,9 +18,10 @@ import { resolveGrokExecutable } from '../detection.js';
  */
 export const GROK_BILLING_ACP_METHOD = '_x.ai/billing';
 export const GROK_AUTH_INFO_ACP_METHOD = '_x.ai/auth/info';
+export const GROK_MODELS_ACP_METHOD = '_x.ai/models/list';
 
 export const JSONRPC_METHOD_NOT_FOUND = -32_601;
-const GROK_AGENT_ARGS = ['agent', '--no-leader', 'stdio'] as const;
+export const GROK_AGENT_ARGS = ['agent', '--no-leader', 'stdio'] as const;
 
 export interface GrokAgentTransport {
   send(message: unknown): void;

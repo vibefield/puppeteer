@@ -18,6 +18,7 @@ const GrokContinuationStateSchema = z.union([
 
 export interface GrokNativeInvocationOptions {
   model?: string | undefined;
+  effort?: string | undefined;
   permissionMode?: string | undefined;
   sandbox?: string | undefined;
   resumeLatest?: boolean | undefined;
@@ -70,11 +71,13 @@ export function normalizeGrokNativeInvocation(
     const field =
       argument === '--model'
         ? 'model'
-        : argument === '--permission-mode'
-          ? 'permissionMode'
-          : argument === '--sandbox'
-            ? 'sandbox'
-            : undefined;
+        : argument === '--reasoning-effort'
+          ? 'effort'
+          : argument === '--permission-mode'
+            ? 'permissionMode'
+            : argument === '--sandbox'
+              ? 'sandbox'
+              : undefined;
     const value = field ? argv[index + 1] : undefined;
     if (!field || !value || value.startsWith('-') || options[field] !== undefined) {
       return { status: 'rejected', reason: REJECTED, argument };

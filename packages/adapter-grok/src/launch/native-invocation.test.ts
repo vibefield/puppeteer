@@ -31,8 +31,10 @@ describe('Grok native invocation normalization', () => {
       options: { resumeLatest: true },
     });
     expect(
-      normalizeGrokNativeInvocation(invocation(['--resume', sessionId, '--model', 'fast', '--sandbox', 'strict'])),
-    ).toEqual({ status: 'accepted', resume: sessionId, options: { model: 'fast', sandbox: 'strict' } });
+      normalizeGrokNativeInvocation(
+        invocation(['--resume', sessionId, '--model', 'fast', '--effort', 'low', '--sandbox', 'strict']),
+      ),
+    ).toEqual({ status: 'accepted', resume: sessionId, options: { model: 'fast', effort: 'low', sandbox: 'strict' } });
   });
 
   it('resumes by id alone: a title is refused with the reason Codex gives, and a bare -r stays the latest', () => {
