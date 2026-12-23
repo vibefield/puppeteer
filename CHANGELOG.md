@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.0](https://github.com/vibefield/puppeteer/compare/v0.4.17...v0.5.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **adapter-grok:** change a running session's model and effort, and read what its context window holds ([#149](https://github.com/vibefield/puppeteer/issues/149))
+* **adapter-codex:** stop a turn, hand words to the thread itself, and keep what a run began with ([#147](https://github.com/vibefield/puppeteer/issues/147))
+* **monitor,views:** a row's cost and tokens come from its session's record, and Spend can draw an hour, today or a week ([#144](https://github.com/vibefield/puppeteer/issues/144))
+
+### Features
+
+* **adapter-claude:** a running Claude session says what its context window holds, part by part ([#150](https://github.com/vibefield/puppeteer/issues/150)) ([a11312c](https://github.com/vibefield/puppeteer/commit/a11312c5038167460e1938fc3a1feb9552405b08))
+* **adapter-claude:** Claude Code's Ultracode is a control of its own, at a launch and in a running session ([#151](https://github.com/vibefield/puppeteer/issues/151)) ([c73ced2](https://github.com/vibefield/puppeteer/commit/c73ced23670575ef065b1d9d7bdc20084d4936b2))
+* **adapter-codex:** stop a turn, hand words to the thread itself, and keep what a run began with ([#147](https://github.com/vibefield/puppeteer/issues/147)) ([d2e9950](https://github.com/vibefield/puppeteer/commit/d2e99507f5df685f156fc7f1dc1db55163e66c0d))
+* **adapter-grok:** change a running session's model and effort, and read what its context window holds ([#149](https://github.com/vibefield/puppeteer/issues/149)) ([633097a](https://github.com/vibefield/puppeteer/commit/633097ada53aac90139cd8964c2108f3a91ef94f))
+* **adapters:** support current agent CLIs and ACP SDK 2.15.0 ([#140](https://github.com/vibefield/puppeteer/issues/140)) ([84f4826](https://github.com/vibefield/puppeteer/commit/84f48260b05372ff900339c89843902634ec1216))
+* **core,views:** the seams a host needs to draw a pane's model, context and cost as its own controls ([#146](https://github.com/vibefield/puppeteer/issues/146)) ([4126fff](https://github.com/vibefield/puppeteer/commit/4126fff206a91740d1c7fb9d279fc8ad74dc0a1c))
+* **monitor,views:** a row's cost and tokens come from its session's record, and Spend can draw an hour, today or a week ([#144](https://github.com/vibefield/puppeteer/issues/144)) ([671414b](https://github.com/vibefield/puppeteer/commit/671414b2cebcf5980e2a42fa17c567f23c77f43c))
+
+
+### Bug Fixes
+
+* **adapter-claude:** a /branch moves the pane to the branch, as /resume does ([#145](https://github.com/vibefield/puppeteer/issues/145)) ([6242992](https://github.com/vibefield/puppeteer/commit/6242992e56acf54439090211c14e3273f0c897ac))
+* **adapter-claude:** change the model and effort, and send a message, without touching what a person has half written ([#148](https://github.com/vibefield/puppeteer/issues/148)) ([fa511ee](https://github.com/vibefield/puppeteer/commit/fa511eef3625b15bc676b69987bd058a644fe6f1))
+* **runtime:** the live estimate prices the models sold today ([#152](https://github.com/vibefield/puppeteer/issues/152)) ([a86bc8d](https://github.com/vibefield/puppeteer/commit/a86bc8d767c85a47f0200dabb0ddb5a19000296d))
+
 ## [0.4.17](https://github.com/vibefield/puppeteer/compare/v0.4.16...v0.4.17) (2026-11-28)
 
 
