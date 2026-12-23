@@ -5,7 +5,9 @@ import { existsSync, realpathSync, rmSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { resolveCodexExecutable } from '../detection.js';
+import { AppServerToken } from './app-server-token.js';
 import type { AppServerEndpoint } from './ws-transport.js';
 
 let serverCounter = 0;
@@ -23,12 +25,16 @@ function terminateWindowsTree(pid: number): Promise<void> {
 
 export type AppServerTransportKind = 'unix' | 'websocket';
 
-export function defaultAppServerTransportKind(platform: NodeJS.Platform = process.platform): AppServerTransportKind {
-  return platform === 'win32' ? 'websocket' : 'unix';
+/** How an app-server's process went: the code it exited with, or the signal that ended it. */
+export interface AppServerExit {
+  readonly code: number | null;
+  readonly signal: NodeJS.Signals | null;
 }
 
 export interface AppServerHandle {
   process: ChildProcess;
+  /** Settles when the process is gone, whoever ended it. Never rejects. */
+  readonly exited: Promise<AppServerExit>;
   /** Available after `ready()`; consumers never need platform-specific addressing. */
   endpoint(): AppServerEndpoint;
   /** Resolves once the UDS accepts a connection or the ephemeral loopback address is reported. */
@@ -39,10 +45,15 @@ export interface AppServerHandle {
 
 export interface SpawnAppServerOptions {
   executable?: string;
-  /** Defaults to UDS on POSIX and ephemeral loopback WebSocket on Windows. */
+  /** Defaults to an ephemeral loopback WebSocket. Codex asks nobody who connects to its UDS (findings C13). */
   transport?: AppServerTransportKind;
   /** Optional explicit UDS path; valid only with the Unix transport. */
   socketPath?: string;
+  /**
+   * The folder the server runs in, and the one a thread works in when its start names none. Codex's TUI names none for
+   * a `/new` on a remote server. Defaults to this process's own.
+   */
+  cwd?: string;
   /**
    * Extra environment for the app-server child, merged over this process's own.
    *
@@ -63,13 +74,15 @@ export interface SpawnAppServerOptions {
 }
 
 /**
- * Spawn one private Codex app-server. POSIX prefers a fresh UDS under the REAL
- * temp dir (macOS `/tmp` is a symlink the app-server's lstat rejects); Windows
- * binds an ephemeral IPv4 loopback WebSocket and discovers its actual port from
- * the app-server's startup banner.
+ * Spawn one private Codex app-server. It binds an ephemeral IPv4 loopback
+ * WebSocket, whose actual port its startup banner says, and lets in only who
+ * brings the word its endpoint carries (`app-server-token.ts`; Codex can ask
+ * since 0.121.0, the first release a pane runs with). `transport: 'unix'` binds
+ * a fresh UDS under the REAL temp dir (macOS `/tmp` is a symlink the
+ * app-server's lstat rejects), open to every program of this user.
  */
 export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandle {
-  const transportKind = opts.transport ?? defaultAppServerTransportKind();
+  const transportKind = opts.transport ?? 'websocket';
   if (transportKind === 'websocket' && opts.socketPath) {
     throw new Error('socketPath is valid only for the Codex Unix app-server transport');
   }
@@ -79,11 +92,16 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
       : undefined;
   if (socketPath) rmSync(socketPath, { force: true });
   const requestedAddress = socketPath ? `unix://${socketPath}` : 'ws://127.0.0.1:0';
+  const token = transportKind === 'websocket' ? new AppServerToken() : undefined;
   const child = spawn(
     resolveCodexExecutable(opts.executable),
-    ['app-server', ...(opts.args ?? []), '--listen', requestedAddress],
+    [
+      ...['app-server', ...(opts.args ?? []), '--listen', requestedAddress],
+      ...(token ? ['--ws-auth', 'capability-token', '--ws-token-sha256', token.digest] : []),
+    ],
     {
       stdio: ['ignore', 'ignore', 'pipe'],
+      ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }),
       ...(opts.inheritEnvironment === false
         ? { env: { ...opts.env } }
         : opts.env
@@ -103,14 +121,17 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
   });
   void readyPromise.catch(() => undefined);
   let processSettled = false;
-  let resolveProcessExit!: () => void;
-  const processExit = new Promise<void>((resolve) => {
+  let resolveProcessExit!: (exit: AppServerExit) => void;
+  const processExit = new Promise<AppServerExit>((resolve) => {
     resolveProcessExit = resolve;
   });
   let disposal: Promise<void> | undefined;
 
+  // An environment that forces colours (FORCE_COLOR, which a terminal host sets) puts escape codes into what the
+  // app-server prints, between the words of its start line too, so it is read without them (2026-12-22).
+  const printed = (): string => stripVTControlCharacters(stderr);
   const readinessError = (message: string): Error => {
-    const diagnostics = stderr.trim();
+    const diagnostics = printed().trim();
     return new Error(diagnostics ? `${message}\n${diagnostics}` : message);
   };
   const settleReady = (endpoint: AppServerEndpoint): void => {
@@ -126,10 +147,10 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
     if (readyPoll) clearTimeout(readyPoll);
     rejectReady(error);
   };
-  const settleProcess = (): void => {
+  const settleProcess = (exit: AppServerExit): void => {
     if (processSettled) return;
     processSettled = true;
-    resolveProcessExit();
+    resolveProcessExit(exit);
   };
   // The socket file exists from the server's bind(), before its listen(), and a
   // connect made in between is refused (ECONNREFUSED), so the file alone does not
@@ -159,16 +180,16 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
     // before their listener accepts.
     if (socketPath) probeUnix();
     if (transportKind !== 'websocket') return;
-    const match = /listening on:\s+(ws:\/\/(?:\[[^\]]+\]|[^:\s]+):\d+)/.exec(stderr);
-    if (match?.[1]) settleReady({ kind: 'websocket', url: match[1] });
+    const match = /listening on:\s+(ws:\/\/(?:\[[^\]]+\]|[^:\s]+):\d+)/.exec(printed());
+    if (match?.[1]) settleReady({ kind: 'websocket', url: match[1], token });
   });
   child.once('error', (error) => {
     failReady(readinessError(`failed to start Codex app-server: ${error.message}`));
-    settleProcess();
+    settleProcess({ code: null, signal: null });
   });
   child.once('exit', (code, signal) => {
     failReady(readinessError(`Codex app-server exited before ready (code ${code}, signal ${signal ?? 'none'})`));
-    settleProcess();
+    settleProcess({ code, signal });
   });
   if (socketPath) {
     const poll = (): void => {
@@ -199,6 +220,7 @@ export function spawnAppServer(opts: SpawnAppServerOptions = {}): AppServerHandl
 
   return {
     process: child,
+    exited: processExit,
     endpoint() {
       if (!resolvedEndpoint) throw new Error('Codex app-server endpoint requested before ready');
       return resolvedEndpoint;

@@ -53,6 +53,8 @@ export interface CodexModelSwitchOptions {
   isDisposed(): boolean;
   /** The app-server's `thread/settings/updated` for the observed thread, as this connection heard it. */
   onSettings(params: Record<string, unknown>): void;
+  /** Leave the thread the connection was on at each `follow` (`bringsToolServers`). */
+  leavesThreads?: boolean | undefined;
   requestTimeoutMs?: number | undefined;
 }
 
@@ -149,11 +151,16 @@ export function createCodexModelSwitch(options: CodexModelSwitchOptions): CodexM
     },
     follow(threadId): void {
       const opened = rail;
-      if (opened === undefined || closed || options.isDisposed() || subscribed === threadId) return;
+      const left = subscribed;
+      if (opened === undefined || closed || options.isDisposed() || left === threadId) return;
       subscribed = threadId;
       void opened
         .then(async (client) => {
-          if (rail !== opened || subscribed !== threadId) return;
+          if (rail !== opened) return;
+          if (options.leavesThreads && left !== undefined) {
+            client.request('thread/unsubscribe', { threadId: left }).catch(() => undefined);
+          }
+          if (subscribed !== threadId) return;
           await client.request('thread/resume', { threadId, excludeTurns: true });
         })
         .catch(() => undefined);

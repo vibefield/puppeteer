@@ -217,7 +217,7 @@ Drove `codex app-server` (stdio JSON-RPC) end-to-end against live Codex, read-on
 
 Resolves §6 deferral #3, live against codex 0.144.2. Versioned method probes are retained under `packages/surface/vendors/codex/probes/codex@0.144.2/`.
 
-**The socket transport is WebSocket, not NDJSON — on BOTH unix and TCP.** `codex app-server --listen` accepts `stdio://` (NDJSON), `unix://<sock>`, and `ws://IP:PORT`. Every _socket_ transport (unix **and** TCP) frames JSON-RPC as **WebSocket**; only `stdio://` is NDJSON. Raw NDJSON/`Content-Length` to a socket gets silence (it's waiting for a WS upgrade). **WebSocket-over-UDS is verified** (`c6-ws-uds` probe: `HTTP/1.1 101 Switching Protocols` over the unix socket, then `initialize`/`thread/start`). **UDS is the preferred C6 transport** — no port allocation/collision, filesystem-permission scoped, not network-exposed. Gotchas: `--listen unix://` needs a **real path** (macOS `/tmp` is a symlink → the app-server's `lstat` rejects it with "not a directory"); the server logs "binds localhost only" and exposes `/readyz` + `/healthz`. **Localhost/UDS needs NO auth token** (the `--remote-auth-token-env` bearer is for remote/pairing access). Client note: Node's **built-in `WebSocket` is TCP-only**, so WS-over-UDS needs either the `ws` package (`ws+unix://`) or a ~70-line hand-rolled WS client (the probe proves it's small).
+**The socket transport is WebSocket, not NDJSON — on BOTH unix and TCP.** `codex app-server --listen` accepts `stdio://` (NDJSON), `unix://<sock>`, and `ws://IP:PORT`. Every _socket_ transport (unix **and** TCP) frames JSON-RPC as **WebSocket**; only `stdio://` is NDJSON. Raw NDJSON/`Content-Length` to a socket gets silence (it's waiting for a WS upgrade). **WebSocket-over-UDS is verified** (`c6-ws-uds` probe: `HTTP/1.1 101 Switching Protocols` over the unix socket, then `initialize`/`thread/start`). **UDS is the preferred C6 transport** — no port allocation/collision, filesystem-permission scoped, not network-exposed (corrected 2026-12-22: the adapter listens on loopback, where Codex can ask who connects; see C13). Gotchas: `--listen unix://` needs a **real path** (macOS `/tmp` is a symlink → the app-server's `lstat` rejects it with "not a directory"); the server logs "binds localhost only" and exposes `/readyz` + `/healthz`. **Localhost/UDS needs NO auth token** (the `--remote-auth-token-env` bearer is for remote/pairing access; corrected 2026-12-22: Codex asks for none there by itself, and that leaves it open to every program of the user, C13). Client note: Node's **built-in `WebSocket` is TCP-only**, so WS-over-UDS needs either the `ws` package (`ws+unix://`) or a ~70-line hand-rolled WS client (the probe proves it's small).
 
 **Same JSON-RPC over WS.** `initialize → thread/start → notifications` behave exactly as stdio. `thread/list` → `{ data: [...] }`; `thread/read` → `{ thread: {...} }` (incl. the rollout path).
 
@@ -229,7 +229,7 @@ Resolves §6 deferral #3, live against codex 0.144.2. Versioned method probes ar
 
 **Materialization caveat (found building the observer):** a thread has **no rollout until its first user message** — `thread/resume`/`thread/read` right after `thread/started` error with "no rollout found" / "not materialized yet; includeTurns unavailable before first user message". So the observer **retries `thread/resume`** after `thread/started` until the first turn materializes the thread (a moment later), then observes forward. `thread/started` **does** broadcast to other connections (verified), so discovery is fine; only the resume must wait for materialization.
 
-**C6 verdict: GO, now implemented.** `adapter-codex` owns the private app-server process, endpoint selection, controller connection, real TUI launch, and shutdown ordering. POSIX keeps the filesystem-scoped WS-over-UDS path. Windows uses Codex's supported ephemeral loopback listener (`ws://127.0.0.1:0`), parses the bound address from the startup banner, and routes both controller and TUI through it. The resume-picker observation proxy mirrors either endpoint kind. §6 #3 is resolved without leaking a platform choice to consumers.
+**C6 verdict: GO, now implemented.** `adapter-codex` owns the private app-server process, endpoint selection, controller connection, real TUI launch, and shutdown ordering. POSIX keeps the filesystem-scoped WS-over-UDS path (until 2026-12-22; since then every platform listens as Windows does, C13). Windows uses Codex's supported ephemeral loopback listener (`ws://127.0.0.1:0`), parses the bound address from the startup banner, and routes both controller and TUI through it. The resume-picker observation proxy mirrors either endpoint kind. §6 #3 is resolved without leaking a platform choice to consumers.
 
 The 0.150.0 exact-artifact proof adds two lifecycle details absent from the early
 C6 probe: disposal waits for the private app-server process to exit before a
@@ -1289,3 +1289,205 @@ All six headless census scenarios passed on Linux x64. Replay validated 233 fram
 The same-platform PTY tests used disposable profiles and a loopback provider. Cross-platform
 acquisition and protected verification remain pending. The invocation landing series and
 macOS authentication probe were not repeated.
+
+# C11 — Stopping a turn at 0.179.0, 2026-12-21
+
+What `turn/interrupt` ends and what it leaves, for the adapter's turn stop. Measured with the installed 0.179.0 program
+on macOS arm64: the real TUI in a PTY, a disposable profile, a scripted loopback provider, and an OS sandbox that allowed
+no other network and no write outside the run's folder. 0.179.0 is newer than this Surface's lock and its frames are not
+committed, so these are observations and not Surface evidence. "Source" is the tagged public source.
+
+## The request
+
+- `turn/interrupt {threadId, turnId}` is answered `{}` when the turn has ended, just before `turn/completed` with status
+  `interrupted`. It took 6 to 76 ms, and 246 ms once on a heavily loaded machine. A connection without `experimentalApi`
+  may send it.
+- Any other turn id is refused with -32600: `expected active turn id … but found …`, or `no active turn to interrupt`.
+  Nothing is stopped. The check came with 0.126.0; 0.120.0 to 0.125.0 interrupt whatever turn runs (source). An empty id
+  is a startup interrupt, which names no turn and stops whatever is starting.
+- A second request for the same turn, sent while the core still holds it, submits a second interrupt, and the core's
+  interrupt carries no turn id (source, 0.150.0 to 0.179.0). From 0.177.3 one that arrives while the turn is being
+  aborted waits for the same end instead.
+- The TUI's Esc sends the same request. It differs in two ways: it retries once with the running turn's id after a
+  mismatch, and it first pauses an active goal (`thread/goal/set`).
+
+## What ends with the turn
+
+| The turn was in | Afterwards |
+|---|---|
+| a model reply | gone; a draft in the composer stays, and a queued message goes back into it unsent |
+| a command, waited for or in the background | **the command runs on**; `item/completed` comes when it ends by itself |
+| a person's own `!` command | killed; `item/completed` says `failed` |
+| a `/review` | the review ends, `Reviewer failed to output a response.` |
+| an approval | the item ends `declined`, nothing was run, `serverRequest/resolved` follows |
+| a compaction, manual or automatic | cancelled; **no** `item/completed` for the `contextCompaction` item |
+| an MCP call | the server gets `notifications/cancelled`; **no** `item/completed`, then or later |
+| a wait for a sub-agent | the sub-agent **works on** to its own end, and its end does not wake the parent |
+| a goal | the turn ends; the goal stays active, and its work resumes after the next turn that finishes |
+
+A parent whose own turn has ended while a sub-agent works has no turn to interrupt. The request is refused.
+
+## What the thread says about a running turn
+
+- `thread/resume` answers `status.type: "active"` while a turn runs. The history then lists that turn last, as
+  `inProgress`, and lists every earlier turn that never ended as `inProgress` too. On a thread that is not active they
+  are all `interrupted` (source, 0.120.0 to 0.179.0; the running turn measured).
+- A thread made by `/new` can be resumed only once its first prompt runs, so no connection but the TUI's hears that
+  turn start. The history's running turn is the only word of it.
+- Codex records a turn before it says that the thread is active. A connection that joins the thread in between reads that
+  turn as `interrupted` in the history and then hears its `turn/started` (measured once, on a loaded machine).
+- A `/review` starts under one turn id and ends under another: `turn/started` names the reviewer's turn, and its
+  `rootTurnId` is the review's own, which its items and its `turn/completed` carry. The interrupt takes the reviewer's.
+- A sub-agent's end is a `subAgentActivity` item of kind `completed` on the parent's thread (since at least 0.173.0).
+- A turn that a goal starts holds no user message. Its first item is an answer or a call, and until that comes only
+  `turn/started` says that it runs. No field there says what began it.
+
+## When the app-server exits
+
+- Killed, it says nothing. Its connections close, and no `turn/completed` comes for the turn that ran.
+- Asked with SIGTERM, it lets the model finish, sends the turn's last items and exits with code 0, without
+  `turn/completed` (one run).
+- The TUI keeps what is in its composer and tries the same address again for two minutes. Then it says that the session
+  could not be restored and that the draft can be copied, and it stays open. 0.150.0 and earlier quit at once, 0.155.0
+  and later try again (source).
+
+# C12 — A message handed to a TUI's thread at 0.179.0, 2026-12-21
+
+What `turn/start` from a second connection does on a thread a native TUI has open, for the adapter's prompts. Measured as
+C11 was, with the installed 0.179.0 program, and again on 0.173.0. "Source" is the tagged public source.
+
+## What becomes of it
+
+The answer names the turn that takes the message, within 25 ms, and does not say whether the message began that turn or
+joined it. The message is the thread's when a `userMessage` item with its `clientId` completes.
+
+| The thread was | Afterwards |
+|---|---|
+| idle | a turn of its own; recorded about 20 ms after it was sent |
+| in a model reply | taken by the running turn, recorded when that reply ends (9 s later in one run) |
+| in a command | taken by the running turn, recorded at once |
+| at an open approval | the question stays open; recorded once the person has answered it |
+| in either, and the turn is stopped first | **dropped**: never recorded, and the model is never told, not in the next turn either |
+| in a `/review` or a compaction | refused with -32603, `ActiveTurnNotSteerable`; nothing is kept |
+
+- The refusal is in the answer since 0.148.0. 0.146.0 answers first and refuses with an `error` notification (source).
+- Text over 1048576 characters is refused with -32602. An empty text starts a turn.
+
+## Beside a typed message
+
+- The TUI draws the message and its answer. A half-written line in the composer stays there and is not sent.
+- The TUI has a thread without a name named at the first message it hears there. A message that was recorded before the
+  TUI opened the thread is history to it, and the thread stays without a name until the next one.
+- The turn's approvals reach every client on the thread, so the TUI asks the person and takes the answer.
+- The request to the model and the rollout's lines are the same but for the message's client id. A typed turn also says
+  `turnTrigger: "user"` and sets the thread's settings once more.
+- The TUI tells the thread at once when a person changes the model, effort, plan mode, approval policy or sandbox
+  (`thread/settings/update`, since 0.133.0 by source), so a turn that names none of them runs as the person chose.
+- Two settings are the TUI's own and reach the thread only with a typed turn:
+  - The reasoning summary. When the configuration chooses none, the TUI asks for `auto` on OpenAI's models (since 0.174.0
+    by source), while the models' own default is none.
+  - The speed. When nobody chose one, the TUI asks for the model's `defaultServiceTier`, which is `priority` for
+    `gpt-6-sol` and `gpt-6-luna`, and the core does not apply it by itself.
+- The text is words alone: `/compact` and `!ls` run nothing. `$skill` loads the skill. The path of a picture stays a path,
+  where the composer attaches a pasted one that stands alone.
+- The record keeps the text exactly, control characters too. The TUI takes those out as it draws since 0.144.0; 0.143.0
+  does not (source).
+
+# C13 — Who reaches a run's app-server at 0.179.0, 2026-12-22
+
+What keeps another program of the same user out of the adapter's private app-server. Such a program reads the address on
+the TUI's command line, and once connected it can use the run's tools under the run's name, read the conversation and
+start a turn in it. Measured as C11 was, with the installed 0.179.0 program. "Source" is the tagged public source.
+
+## What the app-server asks
+
+- `--ws-auth capability-token --ws-token-sha256 <hex>` makes it ask for a token whose SHA-256 is that digest. The digest
+  form came with 0.121.0 (source). A client brings the token as `Authorization: Bearer <token>` in its upgrade request.
+- No token, another one, or the digest in its place is answered 401. Once a client is in, nothing is asked again and
+  nothing expires (source).
+- **Only the `ws://` listener asks.** The `unix://` one is started without these settings and does not say so (source,
+  0.166.0 to 0.179.0; not measured).
+- A request with an `Origin` header is refused with 403. `/readyz` and `/healthz` answer without a token (source).
+- An `app-server` that does not know an option exits with code 2, and one told to ask without a digest with code 1.
+- In all else a `ws://` client is to it what a `unix://` one is (source). Only the unix listener takes a lock while the
+  databases of its `CODEX_HOME` are brought up to date, but eight `ws://` ones started together on a new home all served.
+
+## What the TUI does
+
+- It takes a token only from an environment variable (`--remote-auth-token-env`), and another program of the user can
+  read that. The address it takes is `ws://host:port` without a path, or `unix://PATH`, so no secret fits there either.
+- It brings that token on each connection it opens, to `wss://` or a loopback `ws://` alone. 0.135.0 and 0.157.1 have the
+  option by source, and 0.173.0, 0.177.4 and 0.179.0 do it.
+- What runs in a conversation does not have the TUI's environment. The agent's commands, a person's own `!` command and
+  the MCP servers are started by the app-server, with its own (the same three).
+- It keeps to one connection for as long as it runs. Before 0.167.0 its `/resume` list opened a second one (source).
+- A `codex resume` that begins with the list opens a connection for the list, closes it, and opens another for the
+  conversation 7 ms later.
+- When the connection drops it comes back by itself: at once, then after 1, 2, 4 and each further 8 s, for two minutes
+  (source). It was back after 5 to 189 ms. Refused, it says "Reconnecting to server…" and goes on trying.
+- At its start a refusal ends it. It prints the HTTP status and exits with code 1.
+- It goes to a `ws://` address through the proxy that `HTTP_PROXY` or `ALL_PROXY` names, on this machine too, unless
+  `NO_PROXY` exempts it. The websocket library Codex is built with has done so since at least 0.90.0 (source).
+- It offers `x-codex-app-server-compression: zstd-stream-v1` each time. The app-server takes that up only with the
+  feature `app_server_websocket_compression`, which is off by default. Then a relay between the two can read nothing.
+
+# C14 — What a thread the TUI opens runs at, at 0.179.0, 2026-12-22
+
+The model, effort, sandbox and approval after a move the person types in the pane. Measured as C11 was, with a scripted
+model, on the installed 0.173.0, 0.177.4 and 0.179.0 programs. "Source" is the tagged public source.
+
+## Codex alone, started with all four on its command line (0.179.0)
+
+| The move | The thread runs at |
+|---|---|
+| `/new`, `/clear`, `/fork` | all four of the command line |
+| the same after a `/model` pick | the command line's model and effort again |
+| the same after a `/permissions` pick | the pick |
+| `/resume` | all four of the older conversation's own |
+
+## A TUI on `--remote`
+
+- Its command line has none of them. What a client gave the thread at its start it shows, and does not carry over.
+- `thread/start` names none of the four, and the app-server takes its configuration's. After a `/permissions` pick it
+  names the profile (`permissions`), the approval and the reviewer. 0.177.4 names its own configuration's sandbox and
+  approval each time, and 0.173.0 the model and the effort too.
+- `thread/fork` names the pane's model and effort, and no sandbox or approval.
+- The TUI compares a fork's answer with the parent: the approval, the reviewer, the sandbox and
+  `activePermissionProfile` (source). One that differs it refuses, "The server did not confirm the requested fork
+  permissions or directories." A thread started with a `sandbox` has no active profile, and a fork that names none has
+  the configuration's, `:workspace`. So `/fork` and `/side` were both refused on a thread that a client had started with
+  `workspace-write` and `on-request`, the configuration's own.
+- `thread/resume` names none of the four.
+
+## The app-server
+
+- `thread/resume` with a sandbox or an approval is followed when no client is on the thread. One still loaded is then
+  loaded again, which ends the commands it left in the background. While a client is on it they are ignored, and the
+  answer says what the thread keeps.
+- In plan mode `thread/settings/updated` names plan mode's effort as the thread's.
+
+# C15 — Which model a count of tokens belongs to, at 0.179.0, 2026-12-22
+ `thread/tokenUsage/updated` names no model. What a live price can go by instead. Measured as C11 was, with a scripted
+model, on the installed 0.173.0, 0.177.4 and 0.179.0 programs. "Source" is the tagged public source.
+
+- The count names its turn (`turnId`), since at least 0.135.0 (source). Of 2,892 counts in 503 recorded sealed runs,
+  2,863 named the turn that had begun last on their thread, 25 were an old total told at a resume, and 4 came to a
+  client that had joined while the turn ran.
+- The order is `thread/settings/updated`, `turn/started`, a count after each request, `turn/completed`. What a person
+  or a client chose since the last turn is told before the next one begins. The TUI's first typed message is such a
+  choice: it names a service tier where the thread's start named none.
+- **A running turn keeps its model.** A `thread/settings/update` in the middle of one is told at once, and the turn's
+  later requests still asked the model before.
+- **A turn can begin with a compaction on the model of the turn before.** It did for `gpt-6.1-sol` to `gpt-5.5`, whose
+  `comp_hash` differs, and for `gpt-6.1-sol` to `gpt-6-luna` with 300,000 tokens read, more than luna holds.
+- OpenAI's own compaction (`compaction_trigger`) is not in the count: the total stood still over it. With a provider
+  that has none the compaction is a plain request, and its count comes between the start and the end of the
+  `contextCompaction` item.
+- **The same total can be told again**, with the `last` it had: when a plain compaction begins, and after a request
+  that failed or was cut short once its headers were in (source). After a compaction it comes with an estimate as
+  `last`, its other fields 0.
+- A resume that loads a conversation tells its old total right after the answer, for the turn that used it, to the
+  connection that asked. For one already loaded, and for a fork, only a request that asks for the turns too is told it
+  (no `excludeTurns`, source), and the TUI's own is not such a one. A fork's first count then has the parent's use in
+  it.
+- `model/rerouted` is told once a turn, for the first request another model answered (source).

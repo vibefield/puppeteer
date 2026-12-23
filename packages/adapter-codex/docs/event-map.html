@@ -1018,7 +1018,7 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
             ><a class="hook-chip use-used" href="#cx-m-turn-start"><code>turn/start</code></a
             ><a class="hook-chip use-used" href="#cx-m-thread-inject-items"><code>thread/inject_items</code></a
             ><a class="hook-chip use-unused" href="#cx-m-turn-steer"><code>turn/steer</code></a
-            ><a class="hook-chip use-partial" href="#cx-m-turn-interrupt"><code>turn/interrupt</code></a
+            ><a class="hook-chip use-used" href="#cx-m-turn-interrupt"><code>turn/interrupt</code></a
             ><a class="hook-chip use-unused" href="#cx-m-review-start"><code>review/start</code></a
             ><a class="hook-chip use-unused" href="#cx-m-command-exec"><code>command/exec</code></a
             ><a class="hook-chip use-unused" href="#cx-m-command-exec-write"><code>command/exec/write</code></a
@@ -2645,7 +2645,16 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                 <h5>Source section</h5>
                 <p class="muted-p">Official docs § Start a turn</p>
                 <h5>Puppeteer</h5>
-                <p class="hook-usage"><strong>Puppeteer:</strong> Called / handled for agent session lifecycle.</p>
+                <p class="hook-usage">
+                  <strong>Puppeteer:</strong> How a prompt reaches the thread (<code>services/prompt.ts</code>), for the
+                  structured driver and beside a native TUI. It names the thread, the text and a
+                  <code>clientUserMessageId</code> of its own, and is confirmed when a live <code>userMessage</code>
+                  carries that id back. The thread keeps its own settings; beside a TUI it also asks for the reasoning
+                  summary the TUI would (0.174.0). It goes out once the TUI has opened the thread, or ten seconds after
+                  the launch, because the TUI names the thread by the first message it hears there. A slash command, a
+                  staged draft and a Codex older than 0.144.0 are still pasted into the TUI. Findings C12 has what
+                  becomes of a message a running turn meets.
+                </p>
               </div>
             </article>
             <article class="hook-card use-used" id="cx-m-thread-inject-items">
@@ -2718,11 +2727,11 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                 <p class="muted-p">Official docs § Steer an active turn</p>
               </div>
             </article>
-            <article class="hook-card use-partial" id="cx-m-turn-interrupt">
+            <article class="hook-card use-used" id="cx-m-turn-interrupt">
               <header class="hook-card-h">
                 <div class="hook-card-title">
                   <a class="hook-anchor" href="#cx-m-turn-interrupt"><code>turn/interrupt</code></a>
-                  <span class="tag t-partial">Partial</span>
+                  <span class="tag t-used">Used</span>
                 </div>
               </header>
               <div class="hook-card-body">
@@ -2738,7 +2747,12 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                 <h5>Source section</h5>
                 <p class="muted-p">Official docs § Interrupt a turn</p>
                 <h5>Puppeteer</h5>
-                <p class="hook-usage"><strong>Puppeteer:</strong> Available on edge paths or partially wired.</p>
+                <p class="hook-usage">
+                  <strong>Puppeteer:</strong> The turn stop (<code>services/turn-stop.ts</code>): sent with the observed
+                  thread and the id of the turn that runs there, once per turn, and never with an id the adapter did not
+                  read. Not offered below 0.126.0, which interrupts whatever turn runs, nor while no thread is attached.
+                  Findings C11 has what the interrupted turn leaves running.
+                </p>
               </div>
             </article>
             <article class="hook-card use-unused" id="cx-m-review-start">
@@ -6237,7 +6251,14 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                   source of truth for turn items.
                 </p>
                 <h5>Puppeteer</h5>
-                <p class="hook-usage"><strong>Puppeteer:</strong> Normalized into AgentEvent / state.</p>
+                <p class="hook-usage">
+                  <strong>Puppeteer:</strong> Normalized into AgentEvent / state. An <code>interrupted</code> turn also
+                  closes what Codex sends no end for: its open tool calls but commands
+                  (<code>tool:failed</code>, <code>turn interrupted</code>) and an open compaction
+                  (<code>cancelled</code>). A command runs on and ends with its own <code>item/completed</code>; it no
+                  longer counts as the agent's activity. An app-server that exits sends no such end, so the adapter ends
+                  the running turn itself: <code>turn:failed</code>, with the exit as its reason (findings C11).
+                </p>
               </div>
             </article>
             <article class="hook-card use-unused" id="cx-n-turn-diff-updated">
@@ -6414,7 +6435,12 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
                   source of truth for turn items.
                 </p>
                 <h5>Puppeteer</h5>
-                <p class="hook-usage"><strong>Puppeteer:</strong> Normalized into AgentEvent / state.</p>
+                <p class="hook-usage">
+                  <strong>Puppeteer:</strong> Normalized into AgentEvent / state. <code>turn:started</code> waits for the
+                  message that began the turn, and a turn that a goal starts has none, so the monitor row works from here:
+                  under a key of its own, until the <code>turn/completed</code> of the observed thread, until the TUI
+                  leaves that thread, or until the app-server exits.
+                </p>
               </div>
             </article>
             <article class="hook-card use-unused" id="cx-n-usermessage">
@@ -7049,12 +7075,12 @@ codex app-server generate-json-schema --out ./schemas</code></pre>
           </div>
           <pre class="flow">
 // Official getting-started + remote TUI
-codex app-server --listen unix://&lt;sock&gt;
+codex app-server --listen ws://127.0.0.1:0 --ws-auth capability-token --ws-token-sha256 &lt;digest&gt;
   → initialize { clientInfo.name: "puppeteer", ... }
   → initialized
   → thread/start | thread/resume
   → thread/inject_items { items: [] }
-  → host: codex resume &lt;id&gt; --remote …
+  → host: codex resume &lt;id&gt; --remote ws://127.0.0.1:&lt;relay&gt; (the adapter's tap: lets in one TUI, by a token of its own, and adds the app-server's)
   → notifications → CodexNotificationNormalizer
   → approval ServerRequests → interaction:* (observer: the TUI asks, serverRequest/resolved settles; driver: default deny)
   → submitPrompt → turn/start (+ clientUserMessageId when set)</pre>

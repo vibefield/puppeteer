@@ -7,7 +7,9 @@
  * visible faithfulness test there is: you could not run it by hand.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -152,6 +154,61 @@ describe('ai --codex', () => {
     expect(reply.result.userAgent).toMatch(/\d+\.\d+/);
     // Presentation moved to stderr so it cannot land in the middle of NDJSON.
     expect(run.stderr()).toContain('IMPOSTER');
+  });
+});
+
+/** One upgrade request at a loopback listener, and the status line it is answered with. */
+function knock(url: string, bearer?: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const { hostname, port } = new URL(url);
+    const socket = connect({ host: hostname, port: Number(port) });
+    socket.setTimeout(5000, () => socket.destroy(new Error('no answer to the upgrade')));
+    socket.once('error', reject);
+    socket.once('data', (answer: Buffer) => {
+      socket.destroy();
+      resolve(answer.toString('latin1').split('\r\n')[0]!);
+    });
+    socket.write(
+      `GET / HTTP/1.1\r\nHost: ${hostname}:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
+        `Sec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n` +
+        `${bearer === undefined ? '' : `Authorization: Bearer ${bearer}\r\n`}\r\n`,
+    );
+  });
+}
+
+describe('ai --codex app-server on a loopback port', () => {
+  const listening = async (run: Run): Promise<string> => {
+    await waitFor(() => /listening on: ws:\/\/127\.0\.0\.1:\d+/.test(run.stderr()), 'the start line');
+    return /listening on: (ws:\S+)/.exec(run.stderr())![1]!;
+  };
+
+  it('says where it listens, as the vendor does, and serves who comes', async () => {
+    const url = await listening(start(['--codex', 'app-server', '--listen', 'ws://127.0.0.1:0']));
+    await expect(knock(url)).resolves.toBe('HTTP/1.1 101 Switching Protocols');
+  });
+
+  it('lets in only who brings the token its command line shows the digest of', async () => {
+    const token = randomBytes(32).toString('base64url');
+    const digest = createHash('sha256').update(token).digest('hex');
+    const url = await listening(
+      start([
+        ...['--codex', 'app-server', '--listen', 'ws://127.0.0.1:0'],
+        ...['--ws-auth', 'capability-token', '--ws-token-sha256', digest],
+      ]),
+    );
+    await expect(knock(url)).resolves.toBe('HTTP/1.1 401 Unauthorized');
+    await expect(knock(url, digest)).resolves.toBe('HTTP/1.1 401 Unauthorized');
+    await expect(knock(url, token)).resolves.toBe('HTTP/1.1 101 Switching Protocols');
+  });
+
+  it('refuses a digest it cannot use, rather than serving everybody', async () => {
+    const run = start([
+      ...['--codex', 'app-server', '--listen', 'ws://127.0.0.1:0'],
+      ...['--ws-auth', 'capability-token', '--ws-token-sha256', 'not-a-digest'],
+    ]);
+    await waitFor(() => run.child.exitCode !== null, 'the refusal');
+    expect(run.child.exitCode).toBe(2);
+    expect(run.stderr()).toContain('--ws-token-sha256');
   });
 });
 

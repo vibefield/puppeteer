@@ -115,14 +115,24 @@ export interface CodexConfiguredIntent {
   sandboxPolicy?: unknown;
 }
 
+/**
+ * The root's running turn, from its own start to its own end. `turn:started` cannot say it: it waits for the message
+ * that began the turn (`turn.ts`), and a turn a goal starts by itself has none, so the row would read idle while Codex
+ * thinks. The key is this plane's own: `turn:completed` and `turn:failed` retract `turn`, never it.
+ */
+const ROOT_TURN = 'root-turn';
+const WORKING = { kind: 'activity', activityKind: 'other', active: true, line: 'Working' } as const;
+
 /** Stateful app-server projector. Raw provider payloads remain on normalized candidates. */
 export class CodexMonitorEvidence {
   private readonly epoch: string;
   private sequence = 0;
   private usageSequence = 0;
-  private readonly usageCounters = new Map<string, { counter: CodexUsageCounter; model: string }>();
+  private readonly usageCounters = new Map<string, { counter: CodexUsageCounter; model: string | undefined }>();
   private readonly usageModels = new Map<string, Pick<UsagePricing, 'providerId' | 'modelId' | 'serviceTier'>>();
   private readonly usageModelRevisions = new Map<string, number>();
+  /** The turn each thread began last, the model it began at, and whether a compaction runs in it. */
+  private readonly usageTurns = new Map<string, { id: string; model: string; compacting: boolean }>();
 
   private rememberUsageModel(
     threadId: string,
@@ -148,6 +158,11 @@ export class CodexMonitorEvidence {
   private pendingModelNames: Map<string, MonitorFamilyValueMap['model']> | undefined;
   private readonly childParents = new Map<string, string>();
   private readonly childRoles = new Map<string, string | undefined>();
+  /** The root's commands and compaction that Codex has not said the end of. */
+  private readonly openCommands = new Set<string>();
+  private openCompaction: string | undefined;
+  /** The root runs a turn. */
+  private rootTurn = false;
 
   constructor(private readonly options: CodexMonitorEvidenceOptions) {
     if (options.pendingModelCatalog) this.pendingModelNames = new Map();
@@ -483,20 +498,25 @@ export class CodexMonitorEvidence {
         const previous = this.usageCounters.get(notificationThreadId!);
         const model = this.usageModels.get(notificationThreadId!) ?? { providerId: 'unknown' };
         const modelKey = this.usageModelKey(notificationThreadId!);
+        // The model that did the work this count adds. A count names its turn: what was chosen between two turns is no
+        // mix, and what is chosen inside one leaves the rest of it without a price. A count of an earlier turn than the
+        // last begun, or one told while a compaction runs, says nothing of the model chosen since: Codex may compact on
+        // the model of the turn before, when the new one holds less or compacts in another way (findings C15).
+        const turn = this.usageTurns.get(notificationThreadId!);
+        const turnId = str(params.turnId);
+        const ownTurn = turn !== undefined && turn.id === turnId && !turn.compacting;
+        const usedAt = ownTurn ? turn.model : turn && turnId ? previous?.model : modelKey;
         const duplicate =
           previous &&
           counter &&
           (['total', 'input', 'cached', 'written', 'output'] as const).every(
             (field) => previous.counter[field] === counter[field],
           );
-        if (duplicate && phase === 'live') {
-          this.usageCounters.set(notificationThreadId!, { counter, model: modelKey });
-        }
+        if (counter && phase === 'live') this.usageCounters.set(notificationThreadId!, { counter, model: usedAt });
         const usedTokens = finiteNonNegative(last?.totalTokens);
         const capacityTokens = finiteNonNegative(usage?.modelContextWindow);
         const metricKey = actor ? `actor:${actor.runKey}` : 'root';
         if (counter && phase === 'live' && !duplicate) {
-          this.usageCounters.set(notificationThreadId!, { counter, model: modelKey });
           this.usageSequence += 1;
           const usageKey = `sample:${this.epoch}:${notificationThreadId}:${this.usageSequence}`;
           updates.push(
@@ -510,7 +530,7 @@ export class CodexMonitorEvidence {
                       counter,
                       previous?.counter,
                       model,
-                      previous?.model === modelKey,
+                      usedAt === modelKey && (previous?.model === modelKey || (ownTurn && 'last-request')),
                       codexUsageCounter(last),
                     ),
                   }
@@ -640,7 +660,12 @@ export class CodexMonitorEvidence {
         break;
       }
 
-      case 'turn/started':
+      case 'turn/started': {
+        const turnId = str(rec(params.turn)?.id);
+        if (turnId && phase === 'live') {
+          const model = this.usageModelKey(notificationThreadId!);
+          this.usageTurns.set(notificationThreadId!, { id: turnId, model, compacting: false });
+        }
         if (actor) {
           updates.push(
             upsert('delegation', `actor:${actor.runKey}`, { kind: 'actor', actor, state: 'active' }),
@@ -653,8 +678,12 @@ export class CodexMonitorEvidence {
             }),
           );
           quality = 'strong';
+        } else if (phase === 'live') {
+          this.rootTurn = true;
+          updates.push(upsert('status', ROOT_TURN, { ...WORKING }));
         }
         break;
+      }
 
       case 'turn/completed':
         if (actor) {
@@ -668,6 +697,9 @@ export class CodexMonitorEvidence {
             }),
           );
           quality = 'strong';
+        } else {
+          updates.push(...this.endRootTurn());
+          if (str(rec(params.turn)?.status) === 'interrupted') updates.push(...this.interruptedWork());
         }
         break;
 
@@ -676,7 +708,17 @@ export class CodexMonitorEvidence {
         const item = rec(params.item);
         const itemType = str(item?.type);
         const started = method === 'item/started';
+        const rootItemId = root ? str(item?.id) : undefined;
+        if (itemType === 'commandExecution' && rootItemId) {
+          if (started) this.openCommands.add(rootItemId);
+          else this.openCommands.delete(rootItemId);
+        }
+        if (itemType === 'contextCompaction' && phase === 'live') {
+          const turn = this.usageTurns.get(notificationThreadId!);
+          if (turn) turn.compacting = started;
+        }
         if (itemType === 'contextCompaction' && root) {
+          this.openCompaction = started ? rootItemId : undefined;
           updates.push(
             upsert('compaction', 'root', {
               kind: 'compaction',
@@ -747,12 +789,13 @@ export class CodexMonitorEvidence {
             const child = this.registerChild(childId, notificationThreadId);
             if (child) {
               const kind = str(item?.kind);
-              const active = kind !== 'interrupted' && phase === 'live';
+              const ended = kind === 'interrupted' || kind === 'completed';
+              const active = !ended && phase === 'live';
               updates.push(
                 upsert('delegation', `actor:${child.runKey}`, {
                   kind: 'actor',
                   actor: child,
-                  state: kind === 'interrupted' ? 'stopped' : active ? 'active' : 'unknown',
+                  state: ended ? 'stopped' : active ? 'active' : 'unknown',
                   ...(active ? { activity: kind === 'interacted' ? 'Subagent interacted' : 'Subagent started' } : {}),
                 }),
               );
@@ -805,6 +848,47 @@ export class CodexMonitorEvidence {
       quality,
       evidence: this.evidence(itemEvidenceId(method, params, nextSequence)),
     });
+  }
+
+  private endRootTurn(): MonitorFamilyUpdate[] {
+    if (!this.rootTurn) return [];
+    this.rootTurn = false;
+    return [retract('status', ROOT_TURN)];
+  }
+
+  /** The TUI is leaving the root's thread. A turn that runs there goes on, and its end is not this run's to hear. */
+  leaveThreadBatch(observedAt: string): AdapterMonitorObservationBatch | null {
+    const updates = this.endRootTurn();
+    return updates.length ? this.batch('thread-left', observedAt, updates) : null;
+  }
+
+  /**
+   * What an interrupted root turn leaves without an end. Codex ends the turn and not the commands it started, this
+   * turn's or an earlier one's: they run on, and each says its own end when it comes. The agent does not work on them
+   * meanwhile, so they stop counting as its activity, under the key their `tool:started` counted by. A compaction is
+   * cut short with the turn, and nothing else says so (0.179.0, findings C11).
+   */
+  private interruptedWork(): MonitorFamilyUpdate[] {
+    const updates: MonitorFamilyUpdate[] = [...this.openCommands].map((id) =>
+      upsert('status', `tool:${id}`, { kind: 'activity', activityKind: 'tool', active: false }),
+    );
+    if (this.openCompaction !== undefined) {
+      const trigger = this.openCompaction;
+      this.openCompaction = undefined;
+      updates.push(upsert('compaction', 'root', { kind: 'compaction', active: false, trigger, outcome: 'cancelled' }));
+    }
+    return updates;
+  }
+
+  /** The app-server is gone, and with it all it ran: the root's turn and what that left open, and every sub-agent. */
+  serverGoneBatch(observedAt: string): AdapterMonitorObservationBatch | null {
+    const updates = [...this.endRootTurn(), ...this.interruptedWork()];
+    for (const threadId of this.childParents.keys()) {
+      const actor = this.actor(threadId);
+      if (actor)
+        updates.push(upsert('delegation', `actor:${actor.runKey}`, { kind: 'actor', actor, state: 'stopped' }));
+    }
+    return updates.length ? this.batch('server-gone', observedAt, updates) : null;
   }
 
   /** Observation/control rail loss degrades evidence; it never claims host-process death. */

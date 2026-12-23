@@ -1,9 +1,14 @@
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import {
   isAgentLaunchRefusedError,
   safeParseAgentEvent,
   type AdapterEventCandidate,
   type AgentEventEnvelope,
+  type AgentRunBriefing,
+  type PromptReceipt,
 } from '@vibefield/puppeteer-core';
 import {
   createMonitorAccumulatorState,
@@ -30,6 +35,12 @@ type ServerGeneration = 'paginated' | 'gated';
 
 interface ControllableOptions {
   config?: Record<string, unknown>;
+  /** Answer `config/read` with this error instead. */
+  configError?: { code: number; message: string };
+  /** The model provider `thread/resume` names for the thread. */
+  provider?: string;
+  /** What `initialize` answers as the server's `userAgent`; null answers none. */
+  userAgent?: string | null;
   deferRead?: boolean;
   deferCatalog?: boolean;
   server?: ServerGeneration;
@@ -43,6 +54,8 @@ interface ControllableOptions {
   threadReadError?: { code: number; message: string };
   /** Answer every `thread/resume` with this error instead. */
   resumeError?: { code: number; message: string; data?: unknown };
+  /** Answer every `thread/inject_items` with this error instead. */
+  injectError?: { code: number; message: string };
   /** Answer every `thread/turns/list` page with the same turns and the same cursor. */
   repeatCursor?: boolean;
   /** Serve this many `thread/turns/list` pages of one new turn each, every one with a new cursor. */
@@ -119,7 +132,10 @@ function controllable(
             resumeFails--;
             refuse(msg.id, -1, 'no rollout found for thread id');
           } else if (storedThread) {
-            reply(msg.id, { thread: { ...storedThread, turns: params.excludeTurns === true ? [] : storedTurns } });
+            reply(msg.id, {
+              thread: { ...storedThread, turns: params.excludeTurns === true ? [] : storedTurns },
+              ...(options.provider === undefined ? {} : { modelProvider: options.provider }),
+            });
           } else {
             reply(msg.id, {});
           }
@@ -147,9 +163,13 @@ function controllable(
             },
           });
         } else if (msg.method === 'initialize') {
-          reply(msg.id, { userAgent: 'puppeteer/0.147.0' });
+          const userAgent = options.userAgent === undefined ? 'puppeteer/0.147.0' : options.userAgent;
+          reply(msg.id, userAgent === null ? {} : { userAgent });
         } else if (msg.method === 'config/read') {
-          reply(msg.id, { config: options.config ?? {} });
+          if (options.configError) refuse(msg.id, options.configError.code, options.configError.message);
+          else reply(msg.id, { config: options.config ?? {} });
+        } else if (msg.method === 'thread/inject_items' && options.injectError) {
+          refuse(msg.id, options.injectError.code, options.injectError.message);
         } else {
           reply(msg.id, {}); // inject_items, …
         }
@@ -1483,6 +1503,7 @@ describe('observer run briefing', () => {
           { field: 'mcpServers', code: 'CONFLICTING_LAUNCH_FIELD' },
           { field: 'allowTools', code: 'CONFLICTING_LAUNCH_FIELD' },
         ]);
+        expect(observer.briefing).toEqual({ instructions: 'role' });
         expect(close).not.toHaveBeenCalled();
       } finally {
         await observer.dispose();
@@ -1501,6 +1522,7 @@ describe('observer run briefing', () => {
         const resume = server.calls().find((call) => call.method === 'thread/resume')!;
         expect(JSON.stringify(resume.params)).not.toContain('door');
         expect(observer.briefingWithheld).toEqual([{ field: 'mcpServers', code: 'CONFLICTING_LAUNCH_FIELD' }]);
+        expect(observer.briefing).toEqual({});
       } finally {
         await observer.dispose();
       }
@@ -1553,6 +1575,7 @@ describe('observer run briefing', () => {
       });
       try {
         expect(observer.briefingWithheld).toEqual([]);
+        expect(observer.briefing).toEqual({ mcpServers: servers });
         expect(JSON.stringify(server.calls().find((call) => call.method === 'thread/start')!.params)).toContain('door');
       } finally {
         await observer.dispose();
@@ -1602,6 +1625,74 @@ describe('observer run briefing', () => {
     } finally {
       await observer.dispose();
     }
+  });
+});
+
+describe('a brief that changed since the thread heard one', () => {
+  /** The rollout of a thread that was told `brief` with its context. */
+  async function heard(brief: string): Promise<string> {
+    const path = join(await mkdtemp(join(tmpdir(), 'codex-heard-')), 'rollout.jsonl');
+    const content = [{ type: 'input_text', text: brief }];
+    const records = [
+      { type: 'response_item', payload: { type: 'message', role: 'developer', content } },
+      { type: 'turn_context', payload: { cwd: '/x' } },
+    ];
+    await writeFile(path, records.map((record) => `${JSON.stringify(record)}\n`).join(''));
+    return path;
+  }
+  const told = (t: ReturnType<typeof controllable>) =>
+    t
+      .calls()
+      .filter((call) => call.method === 'thread/inject_items')
+      .map((call) => {
+        const { threadId, items } = call.params as { threadId: string; items: { content: { text: string }[] }[] };
+        return [threadId, items[0]!.content[0]!.text.split('\n').at(-1)];
+      });
+  const resume = async (instructions: string | undefined, options: ControllableOptions = {}) => {
+    const t = controllable(0, { thread: { id: 'th-1', path: await heard('the first brief'), turns: [] } }, options);
+    const obs = await createCodexObserver({
+      transport: t.transport,
+      threadId: 'th-1',
+      resumeOverrides: { cwd: '/x', ...(instructions === undefined ? {} : { instructions }) },
+    });
+    return { t, obs };
+  };
+
+  it('is told at the resume, before the run takes a prompt', async () => {
+    const { t, obs } = await resume('the second brief');
+    expect(told(t)).toEqual([['th-1', 'the second brief']]);
+    await obs.dispose();
+  });
+
+  it.each([
+    ['the same brief', 'the first brief'],
+    ['no brief', undefined],
+  ])('is not told to a run with %s', async (_, instructions) => {
+    const { t, obs } = await resume(instructions);
+    expect(told(t)).toEqual([]);
+    await obs.dispose();
+  });
+
+  it('is told to a thread the person resumes in the pane, and not to one begun or forked there', async () => {
+    const { t, obs } = await resume('the second brief');
+    await obs.followThread({ id: 'th-new' }, 'new');
+    await obs.followThread({ id: 'th-forked' }, 'fork');
+    expect(told(t)).toHaveLength(1);
+    await obs.followThread({ id: 'th-older' }, 'resume');
+    expect(told(t).slice(1)).toEqual([['th-older', 'the second brief']]);
+    await obs.dispose();
+  });
+
+  it('is said to be untold when Codex refuses it, and the thread is joined all the same', async () => {
+    const { obs } = await resume('the second brief', { injectError: { code: -32600, message: 'not here' } });
+    const projection = projectAgentEvents(obs);
+    expect(
+      projection.envelopes.flatMap(({ event }) =>
+        event.type === 'session:started' ? [event.type] : 'diagnostic' in event ? [event.diagnostic?.code] : [],
+      ),
+    ).toEqual(['session:started', 'codex-brief-untold']);
+    projection.dispose();
+    await obs.dispose();
   });
 });
 
@@ -1662,6 +1753,57 @@ describe('createCodexObserver follows the thread its TUI moves to', () => {
     await obs.dispose();
   });
 
+  describe('a thread the TUI left', () => {
+    const unsubscribed = (t: ReturnType<typeof controllable>) =>
+      t
+        .calls()
+        .filter((call) => call.method === 'thread/unsubscribe')
+        .map((call) => (call.params as { threadId?: string }).threadId);
+    const observe = (t: ReturnType<typeof controllable>, briefing: AgentRunBriefing) =>
+      createCodexObserver({
+        transport: t.transport,
+        threadId: 'th-1',
+        resumeOverrides: { cwd: '/x', ...briefing },
+      });
+    const OWN_SERVER = { mcpServers: { field: { command: 'door' } } };
+
+    it('is left here too in a run with its own tool servers, so that Codex ends the ones it holds', async () => {
+      const t = controllable(0);
+      const obs = await observe(t, OWN_SERVER);
+      await obs.followThread({ id: 'th-2' }, 'new');
+      // the TUI may stay where it came from, as after a /fork, and says when it does not
+      expect(unsubscribed(t)).toEqual([]);
+      obs.leaveThread('th-1');
+      expect(unsubscribed(t)).toEqual(['th-1']);
+      await obs.dispose();
+    });
+
+    it('is left only once the run is elsewhere, for a TUI that leaves before it goes (0.144.0)', async () => {
+      const t = controllable(0);
+      const obs = await observe(t, OWN_SERVER);
+      obs.leaveThread('th-1');
+      expect(unsubscribed(t)).toEqual([]);
+      await obs.followThread({ id: 'th-2' }, 'new');
+      expect(unsubscribed(t)).toEqual(['th-1']);
+      await obs.followThread({ id: 'th-3' }, 'resume');
+      expect(unsubscribed(t)).toEqual(['th-1']);
+      await obs.dispose();
+    });
+
+    it.each([
+      ['no briefing', {}],
+      ['instructions alone', { instructions: 'role' }],
+    ])('stays as it was in a run with %s', async (_, briefing) => {
+      const t = controllable(0);
+      const obs = await observe(t, briefing);
+      obs.leaveThread('th-1');
+      await obs.followThread({ id: 'th-2' }, 'new');
+      obs.leaveThread('th-1');
+      expect(unsubscribed(t)).toEqual([]);
+      await obs.dispose();
+    });
+  });
+
   function deliverTurn(t: ReturnType<typeof controllable>, threadId: string, turnId: string) {
     // a turn is said once its prompt is: Codex starts the turn, then completes the user message that starts it
     t.deliver({ jsonrpc: '2.0', method: 'turn/started', params: { threadId, turn: { id: turnId } } });
@@ -1710,6 +1852,27 @@ describe('createCodexObserver follows the thread its TUI moves to', () => {
         projection.envelopes.filter((e) => e.event.type === 'turn:started').map((e) => [e.turnId, e.nativeSessionId]),
       ).toEqual([['turn-new', 'th-2']]),
     );
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it.each([
+    ['new', { inputTokens: 90, outputTokens: 10 }],
+    // Their first count holds what was used before this run went there.
+    ['fork', { gap: 'baseline' }],
+    ['resume', { gap: 'baseline' }],
+  ] as const)('knows what the first answer used in a thread begun in the run alone (%s)', async (move, pricing) => {
+    const t = controllable(0, { thread: { id: 'th-2' } });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+    const projection = projectAgentEvents(obs);
+    await obs.followThread({ id: 'th-2' }, move);
+    const used = { totalTokens: 100, inputTokens: 90, cachedInputTokens: 0, outputTokens: 10 };
+    const params = { threadId: 'th-2', tokenUsage: { total: used, last: used } };
+    t.deliver({ jsonrpc: '2.0', method: 'thread/tokenUsage/updated', params });
+    const counted = projection.envelopes
+      .flatMap(({ event }) => (event.type === 'monitor:batch' ? event.batch.updates : []))
+      .flatMap((update) => (update.family === 'usage' && update.operation === 'upsert' ? [update.value.pricing] : []));
+    expect(counted).toEqual([expect.objectContaining(pricing)]);
     projection.dispose();
     await obs.dispose();
   });
@@ -1765,5 +1928,653 @@ describe('createCodexObserver follows the thread its TUI moves to', () => {
     ]);
     projection.dispose();
     await obs.dispose();
+  });
+});
+
+describe('the row of a run, by its turns', () => {
+  const item = (method: 'item/started' | 'item/completed', turnId: string, value: Record<string, unknown>) => ({
+    method,
+    params: { threadId: 'th-owned', turnId, item: value },
+  });
+  const started = (turnId: string) => ({
+    method: 'turn/started',
+    params: { threadId: 'th-owned', turn: { id: turnId, items: [], status: 'inProgress' } },
+  });
+  const prompt = (turnId: string) => [
+    started(turnId),
+    item('item/completed', turnId, {
+      type: 'userMessage',
+      id: `u-${turnId}`,
+      content: [{ type: 'text', text: 'go' }],
+    }),
+  ];
+  const ended = (turnId: string, status: 'completed' | 'interrupted' | 'failed') => ({
+    method: 'turn/completed',
+    params: { threadId: 'th-owned', turn: { id: turnId, items: [], status, error: null } },
+  });
+  const command = { type: 'commandExecution', id: 'exec-cmd', command: 'sleep 60', status: 'inProgress' };
+  async function run() {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+    const projection = projectAgentEvents(obs);
+    return {
+      deliver: (...messages: readonly unknown[]) => messages.forEach((message) => t.deliver(message)),
+      row: () => monitorFromEvents(projection.envelopes),
+      tools: () =>
+        projection.envelopes.flatMap(({ event }) =>
+          event.type === 'tool:completed' || event.type === 'tool:failed' ? [event.type] : [],
+        ),
+      move: (id: string) => obs.followThread({ id }, 'resume'),
+      async end() {
+        projection.dispose();
+        await obs.dispose();
+      },
+    };
+  }
+
+  it.each([
+    ['completed', 'idle'],
+    ['interrupted', 'idle'],
+    ['failed', 'blocked'],
+  ] as const)('works from the start of a turn no message begins, as a goal starts its own (%s)', async (end, row) => {
+    const one = await run();
+    expect(one.row().status).toBe('idle');
+    one.deliver(started('t1'));
+    expect(one.row()).toMatchObject({ status: 'working', activity: { line: 'Working' } });
+    one.deliver(ended('t1', end));
+    expect(one.row().status).toBe(row);
+    await one.end();
+  });
+
+  it('leaves such a turn behind with the thread the TUI left', async () => {
+    const one = await run();
+    one.deliver(started('t1'));
+    await one.move('th-2');
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
+
+  it.each([
+    ['an MCP call', { type: 'mcpToolCall', id: 'exec-mcp', tool: 'hold', arguments: {} }],
+    ['a command', command],
+    ['a compaction', { type: 'contextCompaction', id: 'compact-1' }],
+  ])('goes idle with the turn, though Codex sends no end for %s it was in', async (_what, work) => {
+    const one = await run();
+    one.deliver(...prompt('t1'), item('item/started', 't1', work));
+    expect(one.row().status).toBe('working');
+    one.deliver(ended('t1', 'interrupted'));
+    expect(one.row()).toMatchObject({ status: 'idle', compaction: { active: false } });
+    // And it stays so through the next turn.
+    one.deliver(...prompt('t2'), ended('t2', 'completed'));
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
+
+  it('stays idle when a command that went on says its end, which is told then', async () => {
+    const one = await run();
+    one.deliver(...prompt('t1'), item('item/started', 't1', command), ended('t1', 'interrupted'));
+    expect(one.tools()).toEqual([]);
+    one.deliver(item('item/completed', 't1', { ...command, status: 'completed', exitCode: 0 }));
+    expect(one.tools()).toEqual(['tool:completed']);
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
+
+  it('counts no command an earlier turn left in the background either', async () => {
+    const one = await run();
+    one.deliver(...prompt('t1'), item('item/started', 't1', command), ended('t1', 'completed'));
+    // A turn that ends by itself leaves the row to its commands, as before.
+    expect(one.row().status).toBe('working');
+    one.deliver(...prompt('t2'), ended('t2', 'interrupted'));
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
+
+  it('works while a sub-agent it left behind works, and is idle once that one says it completed', async () => {
+    const one = await run();
+    const helper = (method: 'item/started' | 'item/completed', kind: 'started' | 'completed') =>
+      item(method, 't1', { type: 'subAgentActivity', id: `sub-${kind}`, kind, agentThreadId: 'th-child' });
+    one.deliver(...prompt('t1'), helper('item/started', 'started'), helper('item/completed', 'started'));
+    one.deliver(ended('t1', 'interrupted'));
+    expect(one.row().status).toBe('working');
+    one.deliver(helper('item/started', 'completed'), helper('item/completed', 'completed'));
+    expect(one.row().status).toBe('idle');
+    await one.end();
+  });
+
+  it('cancels no compaction that had already completed', async () => {
+    const one = await run();
+    const compaction = { type: 'contextCompaction', id: 'compact-1' };
+    one.deliver(...prompt('t1'), item('item/started', 't1', compaction), item('item/completed', 't1', compaction));
+    const { lastOutcome } = one.row().compaction;
+    one.deliver(ended('t1', 'interrupted'));
+    expect(one.row().compaction).toMatchObject({ active: false, count: 1 });
+    expect(one.row().compaction.lastOutcome).toBe(lastOutcome);
+    await one.end();
+  });
+
+  it('says a compaction it cut short was cancelled, and leaves the context as it was', async () => {
+    const one = await run();
+    one.deliver(
+      {
+        method: 'thread/tokenUsage/updated',
+        params: {
+          threadId: 'th-owned',
+          tokenUsage: {
+            total: { totalTokens: 50, inputTokens: 50, cachedInputTokens: 0, outputTokens: 0 },
+            last: { totalTokens: 50, inputTokens: 50, cachedInputTokens: 0, outputTokens: 0 },
+            modelContextWindow: 100,
+          },
+        },
+      },
+      started('t1'),
+      item('item/started', 't1', { type: 'contextCompaction', id: 'compact-1' }),
+      ended('t1', 'interrupted'),
+    );
+    expect(one.row()).toMatchObject({
+      compaction: { active: false, lastOutcome: 'cancelled' },
+      context: { usedTokens: 50, capacityTokens: 100 },
+    });
+    await one.end();
+  });
+});
+
+describe('a turn that was already running when its thread was joined', () => {
+  // A `/new` thread can be resumed only once its first prompt runs, so that turn's start is never heard live.
+  const userMessage = {
+    type: 'userMessage',
+    id: 'u-now',
+    clientId: 'c-1',
+    content: [{ type: 'text', text: 'the first words', text_elements: [] }],
+  };
+  const running = {
+    thread: {
+      id: 'th-new',
+      status: { type: 'active', activeFlags: [] },
+      turns: [
+        { id: 't-cut', status: 'inProgress', items: [{ ...userMessage, id: 'u-cut' }] },
+        { id: 't-now', status: 'inProgress', items: [userMessage] },
+      ],
+    },
+  };
+  const live = (method: string, params: Record<string, unknown>) => ({
+    jsonrpc: '2.0',
+    method,
+    params: { threadId: 'th-new', ...params },
+  });
+  const turnsOfRun = (projection: ReturnType<typeof projectAgentEvents>) =>
+    projection.envelopes
+      .filter(({ event }) => event.type.startsWith('turn:'))
+      .map(({ event, replay }) => ({ ...event, ...(replay ? { replay } : {}) }));
+  const started = { type: 'turn:started', turnId: 't-now', prompt: 'the first words' };
+
+  it.each(['paginated', 'gated'] as const)('is said as started, now and with its prompt (%s)', async (server) => {
+    const t = controllable(0, running, { server });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([started]);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('working');
+    t.deliver(live('turn/completed', { turn: { id: 't-now', items: [], status: 'interrupted', error: null } }));
+    expect(turnsOfRun(projection)).toEqual([
+      started,
+      { type: 'turn:completed', turnId: 't-now', outcome: 'interrupted' },
+    ]);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('idle');
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('has the row working though no message began it', async () => {
+    const own = {
+      ...running,
+      thread: { ...running.thread, turns: [{ id: 't-now', status: 'inProgress', items: [] }] },
+    };
+    const t = controllable(0, own);
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    const projection = projectAgentEvents(obs);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('working');
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('is said once when its start was heard while the history was read', async () => {
+    const t = controllable(0, running, { deferRead: true });
+    const creating = createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    await vi.waitFor(() => expect(t.historyRequested()).toBe(true));
+    t.deliver(live('turn/started', { turn: { id: 't-now', items: [], status: 'inProgress' } }));
+    t.deliver(live('item/completed', { turnId: 't-now', item: userMessage }));
+    t.releaseRead();
+    const obs = await creating;
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([started]);
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('is told live when it began while the history was read, though that history calls it interrupted', async () => {
+    // Codex lists a turn it has recorded as interrupted for as long as the thread is not said to be active.
+    const cut = { id: 't-now', status: 'interrupted', completedAt: null, items: [userMessage] };
+    const starting = { thread: { id: 'th-new', status: { type: 'idle' }, turns: [cut] } };
+    const t = controllable(0, starting, { deferRead: true });
+    const creating = createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    await vi.waitFor(() => expect(t.historyRequested()).toBe(true));
+    t.deliver(live('turn/started', { turn: { id: 't-now', items: [], status: 'inProgress' } }));
+    t.deliver(live('item/completed', { turnId: 't-now', item: userMessage }));
+    t.releaseRead();
+    const obs = await creating;
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([started]);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('working');
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('is history when nothing says it starts: a killed session left it behind', async () => {
+    const cut = { id: 't-cut', status: 'interrupted', completedAt: null, items: [userMessage] };
+    const t = controllable(0, { thread: { id: 'th-new', status: { type: 'idle' }, turns: [cut] } });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([
+      { type: 'turn:started', turnId: 't-cut', prompt: 'the first words', replay: true },
+      { type: 'turn:completed', turnId: 't-cut', outcome: 'interrupted', replay: true },
+    ]);
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('is said before the end that was heard while the history was read', async () => {
+    const t = controllable(0, running, { deferRead: true });
+    const creating = createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    await vi.waitFor(() => expect(t.historyRequested()).toBe(true));
+    t.deliver(live('turn/completed', { turn: { id: 't-now', items: [], status: 'completed', error: null } }));
+    t.releaseRead();
+    const obs = await creating;
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([started, { type: 'turn:completed', turnId: 't-now' }]);
+    projection.dispose();
+    await obs.dispose();
+  });
+
+  it('is not said of a thread nothing runs on', async () => {
+    const t = controllable(0, { thread: { ...running.thread, status: { type: 'idle' } } });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-new' });
+    const projection = projectAgentEvents(obs);
+    expect(turnsOfRun(projection)).toEqual([]);
+    projection.dispose();
+    await obs.dispose();
+  });
+});
+
+describe('the turn stop of an observed thread', () => {
+  type Server = ReturnType<typeof controllable>;
+  const boundary = (method: 'turn/started' | 'turn/completed', threadId: string, id: string) => ({
+    jsonrpc: '2.0',
+    method,
+    params: { threadId, turn: { id, items: [], status: method === 'turn/started' ? 'inProgress' : 'completed' } },
+  });
+  /** Every turn Codex was asked to interrupt. */
+  const asked = (t: Server) =>
+    t
+      .calls()
+      .filter((call) => call.method === 'turn/interrupt')
+      .map((call) => call.params);
+  const NONE_RUNS = { accepted: false, reason: 'no turn is running' };
+  /** A thread as Codex answers for it while a turn runs: an earlier one that never ended is listed as running too. */
+  const busy = {
+    thread: {
+      id: 'th-busy',
+      status: { type: 'active', activeFlags: [] },
+      turns: [
+        { id: 't-cut', status: 'inProgress', items: [] },
+        { id: 't-now', status: 'inProgress', items: [] },
+      ],
+    },
+  };
+
+  it('stops the running turn over its own connection, from the moment that turn starts', async () => {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+    expect(obs.turnStop?.stop).toEqual({ kind: 'native' });
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    // Nobody reads the events yet, so the turn waits behind the replay. Its stop does not.
+    t.deliver(boundary('turn/started', 'th-owned', 't1'));
+    await expect(obs.turnStop!.submit()).resolves.toEqual({ accepted: true });
+    expect(asked(t)).toEqual([{ threadId: 'th-owned', turnId: 't1' }]);
+    t.deliver(boundary('turn/completed', 'th-owned', 't1'));
+    t.deliver(boundary('turn/started', 'th-child', 't-child'));
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    expect(asked(t)).toHaveLength(1);
+    await obs.dispose();
+    await expect(Promise.resolve(obs.turnStop?.submit())).resolves.toMatchObject({ accepted: false });
+  });
+
+  it.each(['paginated', 'gated'] as const)(
+    'stops the turn its thread was already running when it was joined (%s)',
+    async (server) => {
+      const t = controllable(0, busy, { server });
+      const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-busy' });
+      await expect(obs.turnStop!.submit()).resolves.toEqual({ accepted: true });
+      expect(asked(t)).toEqual([{ threadId: 'th-busy', turnId: 't-now' }]);
+      await obs.dispose();
+    },
+  );
+
+  it('takes no turn for running that ended while the history was read, or on a thread that is idle', async () => {
+    const t = controllable(0, busy, { deferRead: true });
+    const creating = createCodexObserver({ transport: t.transport, threadId: 'th-busy' });
+    await vi.waitFor(() => expect(t.historyRequested()).toBe(true));
+    t.deliver(boundary('turn/completed', 'th-busy', 't-now'));
+    t.releaseRead();
+    const obs = await creating;
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    await obs.dispose();
+
+    const idle = controllable(0, { thread: { ...busy.thread, status: { type: 'idle' } } });
+    const other = await createCodexObserver({ transport: idle.transport, threadId: 'th-busy' });
+    await expect(other.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    expect([...asked(t), ...asked(idle)]).toEqual([]);
+    await other.dispose();
+  });
+
+  it('takes no turn for running from a history it could not read in full, whose last turn is an old one', async () => {
+    const t = controllable(0, busy, {
+      pageSize: 1,
+      turnsListError: { page: 1, code: -32603, message: 'internal error' },
+      threadReadError: { code: -32603, message: 'internal error' },
+    });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-busy' });
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    expect(asked(t)).toEqual([]);
+    await obs.dispose();
+  });
+
+  it('is the new thread, and never the old one, once the TUI moved', async () => {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+    t.deliver(boundary('turn/started', 'th-1', 't-old'));
+    const moving = obs.followThread({ id: 'th-2' }, 'new');
+    // The new thread is not joined yet: nothing there can be stopped, and the old one is not this session's any more.
+    expect(obs.turnStop).toBeUndefined();
+    await moving;
+    await expect(obs.turnStop!.submit()).resolves.toEqual(NONE_RUNS);
+    t.deliver(boundary('turn/started', 'th-2', 't-new'));
+    await expect(obs.turnStop!.submit()).resolves.toEqual({ accepted: true });
+    expect(asked(t)).toEqual([{ threadId: 'th-2', turnId: 't-new' }]);
+    await obs.dispose();
+  });
+
+  it.each(['puppeteer/0.125.0 (test)', 'puppeteer', null])(
+    'is not named on a Codex that would stop whatever turn runs, or that gives no version (%s)',
+    async (userAgent) => {
+      const t = controllable(0, {}, { userAgent });
+      const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+      expect(obs.turnStop).toBeUndefined();
+      await obs.dispose();
+    },
+  );
+
+  it('is not named before a thread is attached, nor once the connection closed', async () => {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport });
+    expect(obs.turnStop).toBeUndefined();
+    await obs.attachThread('th-picked');
+    expect(obs.turnStop).toBeDefined();
+    t.fireClose();
+    expect(obs.turnStop).toBeUndefined();
+    await obs.dispose();
+  });
+});
+
+it.each([
+  ['puppeteer/0.166.0 (test)', false],
+  ['puppeteer/0.167.0 (test)', true],
+  [null, false],
+])('says whether the TUI of %s keeps to one connection', async (userAgent, oneConnection) => {
+  const t = controllable(0, {}, { userAgent });
+  const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+  expect(obs.oneConnection).toBe(oneConnection);
+  await obs.dispose();
+});
+
+it.each([
+  ['puppeteer/0.132.0 (test)', false],
+  ['puppeteer/0.133.0 (test)', true],
+  [null, false],
+])('says whether %s tells what a person changes in the pane', async (userAgent, tellsSettings) => {
+  const t = controllable(0, {}, { userAgent });
+  const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+  expect(obs.tellsSettings).toBe(tellsSettings);
+  await obs.dispose();
+});
+
+describe('an app-server that is gone', () => {
+  const REASON = "Codex's app-server exited (SIGKILL)";
+  const say = (method: string, params: Record<string, unknown>) => ({
+    jsonrpc: '2.0',
+    method,
+    params: { threadId: 'th-owned', ...params },
+  });
+  const started = say('turn/started', { turn: { id: 't1', items: [], status: 'inProgress' } });
+  const completed = say('turn/completed', { turn: { id: 't1', items: [], status: 'completed', error: null } });
+  const item = (method: 'item/started' | 'item/completed', value: Record<string, unknown>) =>
+    say(method, { turnId: 't1', item: value });
+  const prompt = item('item/completed', { type: 'userMessage', id: 'u1', content: [{ type: 'text', text: 'go' }] });
+  /** Every end the run told, and of a call its error. */
+  const ends = (projection: ReturnType<typeof projectAgentEvents>): unknown[] =>
+    projection.envelopes.flatMap(({ event, source }): unknown[] =>
+      event.type === 'turn:failed' || event.type === 'turn:completed'
+        ? [{ ...event, source }]
+        : event.type === 'tool:failed'
+          ? [{ type: event.type, toolCallId: event.toolCallId, error: event.error, source }]
+          : [],
+    );
+  async function run() {
+    const t = controllable(0);
+    const obs = await createCodexObserver({ transport: t.transport, start: { cwd: '/tmp/ws' } });
+    return { t, obs };
+  }
+
+  it.each([
+    [
+      'its exit is heard first',
+      (one: Awaited<ReturnType<typeof run>>) => [() => one.obs.serverGone(REASON), one.t.fireClose],
+    ],
+    [
+      'its connection closes first',
+      (one: Awaited<ReturnType<typeof run>>) => [one.t.fireClose, () => one.obs.serverGone(REASON)],
+    ],
+  ])('ends the running turn as failed, and all that ran in it (%s)', async (_order, steps) => {
+    const one = await run();
+    const projection = projectAgentEvents(one.obs);
+    for (const message of [
+      started,
+      prompt,
+      item('item/started', { type: 'commandExecution', id: 'cmd', command: 'sleep 60', status: 'inProgress' }),
+      item('item/started', { type: 'mcpToolCall', id: 'call', tool: 'hold', arguments: {} }),
+      item('item/started', { type: 'subAgentActivity', id: 'sub', kind: 'started', agentThreadId: 'th-child' }),
+    ])
+      one.t.deliver(message);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('working');
+    for (const step of steps(one)) step();
+    expect(ends(projection)).toEqual([
+      { type: 'tool:failed', toolCallId: 'call', error: REASON, source: 'runtime' },
+      { type: 'turn:failed', turnId: 't1', error: REASON, source: 'runtime' },
+    ]);
+    const row = monitorFromEvents(projection.envelopes);
+    expect(row).toMatchObject({ status: 'blocked', blockers: [{ kind: 'failure', detail: REASON }] });
+    expect(row.activity).toBeUndefined();
+    // Said again, it ends nothing twice.
+    one.obs.serverGone(REASON);
+    expect(ends(projection)).toHaveLength(2);
+    projection.dispose();
+    await one.obs.dispose();
+  });
+
+  it('says the start too of a turn no message began', async () => {
+    const one = await run();
+    const projection = projectAgentEvents(one.obs);
+    one.t.deliver(started);
+    one.obs.serverGone(REASON);
+    one.t.fireClose();
+    expect(projection.envelopes.map(({ event }) => event).filter(({ type }) => type.startsWith('turn:'))).toEqual([
+      { type: 'turn:started', turnId: 't1' },
+      { type: 'turn:failed', turnId: 't1', error: REASON },
+    ]);
+    projection.dispose();
+    await one.obs.dispose();
+  });
+
+  it("leaves a turn its own end when Codex said it before it went, and an idle thread's row idle", async () => {
+    const one = await run();
+    const projection = projectAgentEvents(one.obs);
+    one.t.deliver(started);
+    one.t.deliver(prompt);
+    one.obs.serverGone(REASON);
+    one.t.deliver(completed);
+    one.t.fireClose();
+    expect(ends(projection)).toEqual([{ type: 'turn:completed', turnId: 't1', source: 'native-hook' }]);
+    expect(monitorFromEvents(projection.envelopes).status).toBe('idle');
+    projection.dispose();
+    await one.obs.dispose();
+  });
+
+  it('is no failure when only this connection closed, nor once the session is disposed', async () => {
+    const closed = await run();
+    const projection = projectAgentEvents(closed.obs);
+    closed.t.deliver(started);
+    closed.t.deliver(prompt);
+    closed.t.fireClose();
+    expect(ends(projection)).toEqual([]);
+    await closed.obs.dispose();
+    closed.obs.serverGone(REASON);
+    expect(ends(projection)).toEqual([]);
+    projection.dispose();
+  });
+
+  it('is told behind the replay, like everything else', async () => {
+    const one = await run();
+    one.t.deliver(started);
+    one.t.deliver(prompt);
+    one.t.fireClose();
+    one.obs.serverGone(REASON);
+    const projection = projectAgentEvents(one.obs);
+    expect(projection.envelopes.map(({ event }) => event).filter(({ type }) => type.startsWith('turn:'))).toEqual([
+      { type: 'turn:started', turnId: 't1', prompt: 'go' },
+      { type: 'turn:failed', turnId: 't1', error: REASON },
+    ]);
+    projection.dispose();
+    await one.obs.dispose();
+  });
+});
+
+describe('the words handed to an observed thread', () => {
+  const openai = { thread: { id: 'th-1', cwd: '/repo', status: { type: 'idle' }, turns: [] } };
+
+  async function observed(historyResult: unknown = openai, options: ControllableOptions = {}) {
+    const t = controllable(0, historyResult, { userAgent: 'puppeteer/0.179.0 (test)', provider: 'openai', ...options });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+    obs.events.onCandidate(() => undefined);
+    const handed = () =>
+      t.calls().flatMap(({ method, params }) => (method === 'turn/start' ? [params as Record<string, unknown>] : []));
+    const records = (clientId: unknown, threadId = 'th-1', turnId = 'turn-1') =>
+      t.deliver({
+        jsonrpc: '2.0',
+        method: 'item/completed',
+        params: { threadId, turnId, item: { type: 'userMessage', id: 'i1', clientId, content: [] } },
+      });
+    return { t, obs, handed, records };
+  }
+
+  it("goes in a turn of the thread's own settings, confirmed when Codex records it", async () => {
+    const { obs, handed, records } = await observed(openai, { config: { model_reasoning_summary: 'concise' } });
+    const receipt = obs.prompt!.submit({ text: 'Are you there?' });
+    await vi.waitFor(() => expect(handed()).toHaveLength(1));
+    expect(handed()[0]).toEqual({
+      threadId: 'th-1',
+      input: [{ type: 'text', text: 'Are you there?' }],
+      clientUserMessageId: expect.any(String),
+    });
+    records(handed()[0]!.clientUserMessageId);
+    await expect(receipt).resolves.toEqual({ status: 'confirmed', turnId: 'turn-1' });
+  });
+
+  it('is confirmed by the thread it went to, though the terminal has moved on, and never by a history', async () => {
+    const { t, obs, handed, records } = await observed();
+    let receipt: PromptReceipt | undefined;
+    void obs.prompt!.submit({ text: 'Are you there?' }).then((settled) => (receipt = settled));
+    await vi.waitFor(() => expect(handed()).toHaveLength(1));
+    const clientId = handed()[0]!.clientUserMessageId;
+    // The fork the terminal goes to carries the message in its past.
+    openai.thread.turns.push({ id: 'old', status: 'completed', items: [{ type: 'userMessage', clientId }] } as never);
+    await obs.followThread({ id: 'th-2' }, 'fork');
+    await vi.waitFor(() => expect(t.calls().filter(({ method }) => method === 'thread/turns/list')).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    openai.thread.turns.length = 0;
+    expect(receipt).toBeUndefined();
+
+    records(clientId, 'th-1', 'turn-9');
+    await vi.waitFor(() => expect(receipt).toEqual({ status: 'confirmed', turnId: 'turn-9' }));
+  });
+
+  it.each([
+    ['nobody chose one', {}, { summary: 'auto' }],
+    ['the person turned it off', { config: { model_reasoning_summary: 'none' } }, {}],
+    ["the provider is not OpenAI's", { provider: 'local' }, {}],
+    ['the terminal is older than that habit', { userAgent: 'puppeteer/0.173.0 (test)' }, {}],
+    ['the configuration cannot be read', { configError: { code: -32603, message: 'broken' } }, {}],
+  ] as const)(
+    'asks for the reasoning summary the terminal would: %s',
+    async (_case, options: ControllableOptions, expected) => {
+      const { t, obs, handed } = await observed(openai, options);
+      void obs.prompt!.submit({ text: 'Are you there?' });
+      await vi.waitFor(() => expect(handed()).toHaveLength(1));
+      const { threadId: _thread, input: _input, clientUserMessageId: _id, ...asked } = handed()[0]!;
+      expect(asked).toEqual(expected);
+      for (const { method, params } of t.calls())
+        if (method === 'config/read') expect(params).toEqual({ includeLayers: false, cwd: '/repo' });
+      await obs.dispose();
+    },
+  );
+
+  it('settles what still waits when the connection closes or the observer is disposed', async () => {
+    for (const [end, words] of [
+      ['close', 'transport closed'],
+      ['dispose', 'session disposed'],
+    ] as const) {
+      const { t, obs, handed } = await observed();
+      const receipt = obs.prompt!.submit({ text: 'Are you there?' });
+      await vi.waitFor(() => expect(handed()).toHaveLength(1));
+      if (end === 'close') t.fireClose();
+      else await obs.dispose();
+      await expect(receipt).resolves.toMatchObject({ status: 'uncertain', reason: expect.stringContaining(words) });
+    }
+  });
+
+  it.each(['puppeteer/0.143.0 (test)', 'puppeteer', null])(
+    'is not offered on a Codex whose terminal would not draw them safely, or that names no version (%s)',
+    async (userAgent) => {
+      const { obs } = await observed(openai, { userAgent });
+      expect(obs.prompt).toBeUndefined();
+    },
+  );
+
+  it('is offered from 0.144.0, once a thread is attached, and until the connection closes', async () => {
+    const t = controllable(0, openai, { userAgent: 'puppeteer/0.144.0 (test)' });
+    const obs = await createCodexObserver({ transport: t.transport });
+    expect(obs.prompt).toBeUndefined();
+    await obs.attachThread('th-1');
+    expect(obs.prompt).toBeDefined();
+    t.fireClose();
+    expect(obs.prompt).toBeUndefined();
+  });
+
+  it('is not offered while the terminal is between two threads', async () => {
+    const t = controllable(0, openai, { userAgent: 'puppeteer/0.179.0 (test)' });
+    const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+    expect(obs.prompt).toBeDefined();
+    const moved = obs.followThread({ id: 'th-2' }, 'new');
+    expect(obs.prompt).toBeUndefined();
+    await moved;
+    expect(obs.prompt).toBeDefined();
   });
 });

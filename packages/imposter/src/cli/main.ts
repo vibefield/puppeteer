@@ -23,7 +23,7 @@ import {
   serverRequestId,
   type AppServerChannel,
 } from '../session/channels/jsonrpc.ts';
-import { connectUnixWebSocket, listenUnixWebSocket } from '../session/channels/ws-unix.ts';
+import { connectWebSocket, listenWebSocket, webSocketAddress, type WebSocketAddress } from '../session/channels/ws.ts';
 import { connectLeaderAcp, listenLeaderRelay } from '../session/channels/leader-ipc.ts';
 import { installPromptLine } from './prompt-line.ts';
 import { createServeDispatcher, matchesInvocation } from '../session/serve.ts';
@@ -64,7 +64,7 @@ function detectionText(persona: Persona, field: string, fallback: string): strin
 }
 
 /** Address schemes this build can actually serve. A persona may declare only these. */
-const IMPLEMENTED_TRANSPORTS = new Set(['unix']);
+const IMPLEMENTED_TRANSPORTS = new Set(['unix', 'ws']);
 
 /**
  * Own the coordination socket used by a leader-based vendor.
@@ -279,20 +279,23 @@ async function runLeaderViewer(
  *
  * No flag means stdio, which is the vendor's own default. An address the
  * imposter cannot honour is an error and never a quiet fallback to stdio: the
- * adapter waits for a socket file that would never appear, and "hung" is a much
- * worse thing to debug than "refused".
+ * adapter waits for a listener that would never appear, and "hung" is a much
+ * worse thing to debug than "refused". A digest it cannot read is an error too,
+ * for the other choice is to serve everybody.
  */
-function listenTarget(persona: Persona, argv: readonly string[]): { socketPath?: string } | { error: string } {
+function listenTarget(
+  persona: Persona,
+  argv: readonly string[],
+): { address?: WebSocketAddress; tokenDigest?: string } | { error: string } {
   const spec = persona.serve?.$server?.listen;
   if (!spec) return {};
-  const address = flagValue(argv, [spec.flag]);
-  if (address === undefined) return {};
+  const url = flagValue(argv, [spec.flag]);
+  if (url === undefined) return {};
 
-  const match = /^([a-z][a-z0-9+.-]*):\/\/(.+)$/i.exec(address);
-  if (!match) {
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\/./i.exec(url)?.[1]?.toLowerCase();
+  if (scheme === undefined) {
     return { error: `${spec.flag} expects an address like ${spec.transports[0] ?? 'unix'}:///path/to.sock` };
   }
-  const scheme = match[1]!.toLowerCase();
   if (!spec.transports.includes(scheme)) {
     return {
       error: `persona ${persona.vendor} does not serve over ${scheme}:// (declares ${spec.transports.join(', ')})`,
@@ -301,14 +304,24 @@ function listenTarget(persona: Persona, argv: readonly string[]): { socketPath?:
   if (!IMPLEMENTED_TRANSPORTS.has(scheme)) {
     return { error: `the imposter cannot serve over ${scheme}:// yet (has ${[...IMPLEMENTED_TRANSPORTS].join(', ')})` };
   }
-  return { socketPath: match[2]! };
+  const address = webSocketAddress(url);
+  if (address === undefined) return { error: `${spec.flag} cannot listen on ${url}` };
+  const auth = spec.auth;
+  const mode = auth && flagValue(argv, [auth.flag]);
+  if (!auth || mode === undefined) return { address };
+  if (mode !== auth.mode) return { error: `the imposter knows only ${auth.flag} ${auth.mode}` };
+  const tokenDigest = flagValue(argv, [auth.digestFlag]);
+  if (!tokenDigest || !/^[0-9a-f]{64}$/i.test(tokenDigest)) {
+    return { error: `${auth.digestFlag} expects a SHA-256 digest in hex` };
+  }
+  return { address, tokenDigest };
 }
 
 /**
  * Join a session another process owns, and draw it (§11.5).
  *
  * The vendor's own TUI is a CLIENT of its app-server — `codex resume <id>
- * --remote unix://…` renders a thread the server is running. The imposter is
+ * --remote <address>` renders a thread the server is running. The imposter is
  * the same shape here: no session, no op timeline, no scenario driver. It sends the
  * prompt the person types and draws the notifications that come back, which is
  * exactly as much as the real one does over this connection.
@@ -323,9 +336,9 @@ async function runAttached(
   address: string,
   log: (message: string) => void,
 ): Promise<number> {
-  const match = /^([a-z][a-z0-9+.-]*):\/\/(.+)$/i.exec(address);
-  if (!match || match[1]!.toLowerCase() !== 'unix') {
-    process.stderr.write(`the imposter can only attach over unix:// (got "${address}")\n`);
+  const server = webSocketAddress(address);
+  if (server === undefined) {
+    process.stderr.write(`the imposter can only attach over unix:// or ws:// (got "${address}")\n`);
     return 2;
   }
   // `resume <id>` — the id the server already owns. Bare `--remote` would ask
@@ -335,7 +348,7 @@ async function runAttached(
 
   let connection;
   try {
-    connection = await connectUnixWebSocket(match[2]!);
+    connection = await connectWebSocket(server);
   } catch (error) {
     process.stderr.write(`could not attach to ${address}: ${error instanceof Error ? error.message : String(error)}\n`);
     return 1;
@@ -382,7 +395,7 @@ async function runAttached(
   };
 
   screen.scenario('attached');
-  log(`attaching to ${threadId} on ${match[2]!}`);
+  log(`attaching to ${threadId} on ${address}`);
   await channel.request('thread/resume', { threadId }).catch((error: unknown) => failed('resume failed', error));
 
   installPromptLine({
@@ -479,7 +492,7 @@ export async function main(argv: readonly string[], argv0?: string): Promise<num
   if (leader && matchesInvocation(rest, leader)) return runLeader(persona, rest, log);
 
   // ATTACH comes before everything else, because it is the one invocation that
-  // owns no session at all (§11.5). `codex resume <id> --remote unix://…` is a
+  // owns no session at all (§11.5). `codex resume <id> --remote <address>` is a
   // window onto a thread another process owns, and an imposter that started its
   // own session here would put a second, unobserved authored flow on the screen
   // while the adapter watched the first — the screen contradicting the wire,
@@ -771,7 +784,7 @@ export async function main(argv: readonly string[], argv0?: string): Promise<num
       return 2;
     }
 
-    if (listener.socketPath === undefined) {
+    if (listener.address === undefined) {
       // stdio: the client IS the parent process, so its EOF ends the session.
       attach({ input: process.stdin, output: process.stdout }, () => void shutdown());
       await new Promise(() => {});
@@ -782,13 +795,18 @@ export async function main(argv: readonly string[], argv0?: string): Promise<num
     // the native TUI connect and disconnect independently, and a real
     // app-server does not exit when one of them leaves. It ends on the signal
     // its owner sends, which `dispose()` already does.
-    const server = await listenUnixWebSocket({
-      socketPath: listener.socketPath,
+    const server = await listenWebSocket({
+      address: listener.address,
+      tokenDigest: listener.tokenDigest,
       onConnection: (connection) => attach(connection, () => connection.close()),
       log,
     });
-    log(`app-server listening on ${server.socketPath}`);
-    screen.notice(`serving ${server.socketPath}`);
+    const readiness = serverSpec?.listen?.readiness;
+    if (readiness !== undefined && !('path' in listener.address)) {
+      process.stderr.write(`${readiness.replaceAll('$url', server.url)}\n`);
+    }
+    log(`app-server listening on ${server.url}`);
+    screen.notice(`serving ${server.url}`);
     closers.push(() => server.close());
     await new Promise(() => {});
     return 0;

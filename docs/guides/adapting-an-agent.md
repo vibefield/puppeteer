@@ -603,7 +603,7 @@ A served entry must correspond to an ASM event with:
 
 Model notifications as notifications. Preserve native initialization gates, request ordering, session/thread binding, resume/load semantics, attach roles, and server-request routing. A viewer and a controller may be separate native roles; do not let both answer one approval.
 
-If the vendor needs a transport the Imposter does not implement, add the transport deliberately. Current socket serving supports `unix`; silently falling back to stdio would make the adapter wait for a socket that never appears.
+If the vendor needs a transport the Imposter does not implement, add the transport deliberately. Current socket serving supports `unix` and `ws`; silently falling back to stdio would make the adapter wait for a socket that never appears.
 
 ### 6.5 Write executable scenarios
 

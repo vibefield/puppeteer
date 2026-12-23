@@ -16,6 +16,7 @@ export * from './transport/model-provider-error.js';
 export * from './services/account-usage.js';
 export * from './services/distribution.js';
 export * from './services/extensions.js';
+export * from './services/turn-stop.js';
 export * from './services/profiles.js';
 export * from './services/prewarm.js';
 export * from './transport/ws-transport.js';

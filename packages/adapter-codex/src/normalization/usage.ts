@@ -28,12 +28,16 @@ export function codexUsageCounter(value: Record<string, unknown> | undefined): C
   };
 }
 
-/** Cache reads and writes are disjoint subsets of input, as in Codex's Counts::reported (findings C10). */
+/**
+ * Cache reads and writes are disjoint subsets of input, as in Codex's Counts::reported (findings C10).
+ * `sameModel` is whether one model did all of the work since `previous`, or `last-request` when it is known for the last
+ * request alone: a counter that grew by more than that has a mix in it.
+ */
 export function codexUsagePricing(
   current: CodexUsageCounter,
   previous: CodexUsageCounter | undefined,
   model: Pick<UsagePricing, 'providerId' | 'modelId' | 'serviceTier'>,
-  sameModel: boolean,
+  sameModel: boolean | 'last-request',
   last: CodexUsageCounter | undefined,
 ): UsagePricing {
   if (!previous) return { ...model, gap: 'baseline' };
@@ -60,6 +64,7 @@ export function codexUsagePricing(
   // Only a delta equal to the last request proves the prompt size for context tiers.
   const singleRequest =
     last?.input === input && last.cached === cached && (last.written ?? 0) === written && last.output === output;
+  if (sameModel === 'last-request' && !singleRequest) return { ...model, gap: 'model-change' };
   return {
     ...model,
     inputTokens: input - cached - written,

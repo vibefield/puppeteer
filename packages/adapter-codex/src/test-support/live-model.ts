@@ -18,6 +18,8 @@ export interface CodexLiveModelRequest {
 export interface CodexLiveModelProvider {
   readonly baseUrl: string;
   readonly requests: CodexLiveModelRequest[];
+  /** Leave the turns asked for from here on unanswered until the returned function is called. */
+  hold(): () => void;
   close(): Promise<void>;
 }
 
@@ -95,11 +97,12 @@ export function isolatedCodexLiveEnvironment(root: string, home: string): Record
 export async function startCodexLoopbackProvider(): Promise<CodexLiveModelProvider> {
   const requests: CodexLiveModelRequest[] = [];
   let turn = 0;
+  let held: Promise<void> | undefined;
   const server = createServer((request, response) => {
     let raw = '';
     request.setEncoding('utf8');
     request.on('data', (chunk) => (raw += chunk));
-    request.on('end', () => {
+    request.on('end', async () => {
       let body: unknown = raw;
       try {
         body = JSON.parse(raw);
@@ -108,6 +111,8 @@ export async function startCodexLoopbackProvider(): Promise<CodexLiveModelProvid
       }
       const kind = requestKind(body);
       requests.push({ method: request.method, url: request.url, body, kind });
+      if (kind === 'turn') await held;
+      if (response.destroyed) return;
       if (request.method !== 'POST' || !request.url?.startsWith('/v1/responses')) {
         response.writeHead(404, { 'content-type': 'application/json' });
         response.end(JSON.stringify({ error: { message: 'unsupported loopback route' } }));
@@ -154,6 +159,14 @@ export async function startCodexLoopbackProvider(): Promise<CodexLiveModelProvid
   return {
     baseUrl: `http://127.0.0.1:${address.port}`,
     requests,
+    hold: () => {
+      let release = (): void => undefined;
+      held = new Promise<void>((resolve) => (release = resolve));
+      return () => {
+        held = undefined;
+        release();
+      };
+    },
     close: () =>
       new Promise<void>((resolve, reject) => {
         server.closeAllConnections();

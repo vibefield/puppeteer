@@ -16,7 +16,12 @@ For an attached/resumed thread, the first counter is a baseline. A proven new
 thread starts from zero, so its first request is included. Resets, missing
 buckets, unknown models, and ambiguous model transitions leave explicit gaps.
 Every observed model or tier transition invalidates the interval, including a
-switch away and back before the next counter.
+switch away and back before the next counter. A turn's start closes the interval
+before it: a transition between two turns mixes nothing, so the turn's first
+request is priced by the model the turn began at, if the counter grew by that
+request alone. A transition inside a turn leaves the rest of that turn unpriced. A
+counter that names an earlier turn, or one told while a compaction runs, is never
+priced by the model chosen since: Codex may compact on the model of the turn before.
 Input includes cached input in Codex, and output includes reasoning: neither
 subset may be charged twice.
 

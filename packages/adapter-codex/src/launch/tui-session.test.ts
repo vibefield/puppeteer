@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdapterEventCandidate, AgentHost } from '@vibefield/puppeteer-core';
+import {
+  AdapterEventCandidateSchema,
+  type AdapterEventCandidate,
+  type AgentHost,
+  type AgentRunBriefing,
+  type AgentTurnStopService,
+} from '@vibefield/puppeteer-core';
+
+type TapDoor = { onGuest?: (nth: number) => void; onTurnedAway?: () => void; open?: boolean; word?: string };
 
 const fakes = vi.hoisted(() => {
   const observerListeners = new Set<(candidate: AdapterEventCandidate) => void>();
@@ -15,14 +23,22 @@ const fakes = vi.hoisted(() => {
     observerDispose: vi.fn(),
     observerOnThread: vi.fn((_listener: (info: { threadId: string }) => void) => () => true),
     observerSettingsUpdated: vi.fn(),
+    observerServerGone: vi.fn(),
+    /** Ends the app-server's process, as `AppServerHandle.exited` says it. */
+    serverExits: undefined as unknown as (exit: { code: number | null; signal: string | null }) => void,
     serverDispose: vi.fn(),
     serverReady: vi.fn(),
     spawnServer: vi.fn(),
     transport: {},
+    connect: vi.fn(),
     tapReady: vi.fn(),
+    tapShut: vi.fn(),
     tapDispose: vi.fn(),
     tapClientMessage: undefined as ((message: unknown) => void) | undefined,
-    tapServerReader: undefined as { waiting(): boolean; message(message: unknown): void } | undefined,
+    tapServerReader: undefined as { waiting(frame: Buffer): boolean; message(message: unknown): void } | undefined,
+    tapAmends: undefined as ((message: unknown) => unknown) | undefined,
+    tapDoor: undefined as TapDoor | undefined,
+    tapEndpoint: vi.fn(),
   };
 });
 
@@ -35,7 +51,7 @@ vi.mock('../transport/app-server-process.js', () => ({
 }));
 
 vi.mock('../transport/ws-transport.js', () => ({
-  connectAppServerEndpoint: vi.fn(() => fakes.transport),
+  connectAppServerEndpoint: fakes.connect,
   appServerRemoteAddress: vi.fn((endpoint: { kind: string; path?: string; url?: string }) =>
     endpoint.kind === 'unix' ? `unix://${endpoint.path}` : endpoint.url,
   ),
@@ -43,20 +59,25 @@ vi.mock('../transport/ws-transport.js', () => ({
     (
       _upstream: { kind: string; path?: string; url?: string },
       onClientMessage: (message: unknown) => void,
-      onServerMessage?: { waiting(): boolean; message(message: unknown): void },
+      onServerMessage?: { waiting(frame: Buffer): boolean; message(message: unknown): void },
+      amendClientMessage?: (message: unknown) => unknown,
+      door?: TapDoor,
     ) => {
       fakes.tapClientMessage = onClientMessage;
       fakes.tapServerReader = onServerMessage;
+      fakes.tapAmends = amendClientMessage;
+      fakes.tapDoor = door;
       return {
-        endpoint: () => ({ kind: 'unix', path: '/tmp/codex-tap.sock' }),
+        endpoint: fakes.tapEndpoint,
         ready: fakes.tapReady,
+        shut: fakes.tapShut,
         dispose: fakes.tapDispose,
       };
     },
   ),
 }));
 
-import { createCodexTuiSession, prepareCodexTuiSession } from './tui-session.js';
+import { createCodexTuiSession, prepareCodexTuiSession, type CreateCodexTuiSessionOptions } from './tui-session.js';
 
 function host(): AgentHost {
   return {
@@ -79,6 +100,11 @@ function threadRecords(prompt: string, turnId: string): void {
   for (const listener of [...fakes.observerListeners]) listener(candidate);
 }
 
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+/** A frame of the server's that names nothing the relay looks for. */
+const QUIET = Buffer.from('{"method":"turn/started"}');
+
 describe('Codex TUI preparation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -88,7 +114,11 @@ describe('Codex TUI preparation', () => {
     fakes.tapReady.mockResolvedValue(undefined);
     fakes.tapDispose.mockResolvedValue(undefined);
     fakes.observerDispose.mockResolvedValue(undefined);
+    fakes.connect.mockImplementation(() => fakes.transport);
+    fakes.tapEndpoint.mockReturnValue({ kind: 'unix', path: '/tmp/codex-tap.sock' });
+    const exited = new Promise((resolve) => (fakes.serverExits = resolve));
     fakes.spawnServer.mockReturnValue({
+      exited,
       process: { pid: 4242 },
       endpoint: () => ({ kind: 'unix', path: '/tmp/codex.sock' }),
       ready: fakes.serverReady,
@@ -102,6 +132,7 @@ describe('Codex TUI preparation', () => {
       attachThread: vi.fn(),
       onThread: fakes.observerOnThread,
       settingsUpdated: fakes.observerSettingsUpdated,
+      serverGone: fakes.observerServerGone,
       dispose: fakes.observerDispose,
     });
   });
@@ -267,6 +298,31 @@ describe('Codex TUI preparation', () => {
     expect(fakes.spawnServer).not.toHaveBeenCalled();
   });
 
+  it.each(
+    Object.entries({
+      fresh: {},
+      resumed: { resume: 'thread-old' },
+      typed: { resume: 'thread-old', keepThreadCwd: true, tuiArguments: ['--search'] },
+      picker: { resumeInvocation: ['resume'] },
+    }),
+  )("offers the observer's turn stop while it has one, and types nothing to use it (%s)", async (_path, launch) => {
+    const terminalHost = host();
+    const observer = {
+      ...(await fakes.createObserver()),
+      turnStop: undefined as AgentTurnStopService | undefined,
+    };
+    fakes.createObserver.mockResolvedValue(observer);
+    const prepared = await prepareCodexTuiSession({ cwd: '/work', host: terminalHost, ...launch });
+    const session = await prepared.adopt('existing-pane');
+    // Nothing to stop yet: the picker has not chosen, or this Codex is too old.
+    expect(session.services.turnStop).toBeUndefined();
+    observer.turnStop = { stop: { kind: 'native' }, submit: vi.fn(async () => ({ accepted: true as const })) };
+    expect(session.services.turnStop?.stop).toEqual({ kind: 'native' });
+    await expect(session.services.turnStop!.submit()).resolves.toEqual({ accepted: true });
+    expect(terminalHost.automateTerminal).not.toHaveBeenCalled();
+    await prepared.dispose();
+  });
+
   it('owns the thread before launch and adopts one existing terminal idempotently', async () => {
     const terminalHost = host();
     const onApproval = vi.fn(() => 'approved' as const);
@@ -356,6 +412,282 @@ describe('Codex TUI preparation', () => {
       reason: 'human-input-conflict',
     });
     expect(fakes.observerListeners.size).toBe(0);
+  });
+
+  describe('words for a thread that takes them itself', () => {
+    const receipt = { status: 'confirmed', turnId: 'turn-1' } as const;
+
+    async function adopted(prompt: { submit: ReturnType<typeof vi.fn> } | undefined, opened = true) {
+      const observer = (await fakes.createObserver()) as Record<string, unknown>;
+      fakes.createObserver.mockResolvedValue({ ...observer, prompt, followThread: vi.fn(async () => undefined) });
+      const terminalHost = host();
+      const session = await (await prepareCodexTuiSession({ cwd: '/work', host: terminalHost })).adopt('pane');
+      if (opened) open();
+      return { session, typed: vi.mocked(terminalHost.automateTerminal) };
+    }
+
+    /** The TUI opens the thread it was launched with. */
+    function open(answer: object = { result: { thread: { id: 'thread-1' } } }): void {
+      fakes.tapClientMessage!({ id: 1, method: 'thread/resume', params: { threadId: 'thread-1' } });
+      fakes.tapServerReader!.message({ id: 1, ...answer });
+    }
+
+    it.each([
+      'Are you there?',
+      '!rm -rf build',
+      '/Users/me/notes.md is out of date',
+      '/tmp/notes.md',
+      ' /compact',
+      '/Compact',
+      'run /compact next',
+      'two\n/compact',
+    ])('hands %j to the thread and types nothing', async (text) => {
+      const prompt = { submit: vi.fn(async () => receipt) };
+      const { session, typed } = await adopted(prompt);
+      await expect(session.services.prompt.submit({ text, confirmationTimeoutMs: 7 })).resolves.toEqual(receipt);
+      expect(prompt.submit).toHaveBeenCalledExactlyOnceWith({ text, confirmationTimeoutMs: 7 });
+      expect(typed).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { text: '/compact' },
+      { text: '/review the last change' },
+      { text: '/side one\ntwo' },
+      { text: '/plan-mode' },
+      // Staged in the composer for the person to finish, which only the terminal can do.
+      { text: 'half a thought', mode: 'paste-only' as const },
+    ])('types what only the terminal can take (%j)', async (submission) => {
+      const prompt = { submit: vi.fn(async () => receipt) };
+      const { session, typed } = await adopted(prompt, false);
+      await session.services.prompt.submit({ ...submission, confirmationTimeoutMs: 5 });
+      expect(prompt.submit).not.toHaveBeenCalled();
+      expect(typed).toHaveBeenCalledExactlyOnceWith('pane', {
+        kind: 'paste',
+        text: submission.text,
+        submit: submission.mode === undefined,
+      });
+    });
+
+    it('types while there is no thread that takes them', async () => {
+      const { session, typed } = await adopted(undefined, false);
+      await session.services.prompt.submit({ text: 'Are you there?', confirmationTimeoutMs: 5 });
+      expect(typed).toHaveBeenCalledOnce();
+    });
+
+    it('keeps them until the TUI has opened the thread, whose name it makes from the first message it hears', async () => {
+      const prompt = { submit: vi.fn(async () => receipt) };
+      const { session, typed } = await adopted(prompt, false);
+      const answer = session.services.prompt.submit({ text: 'Are you there?' });
+      await tick();
+      open({ error: { message: 'busy' } });
+      await tick();
+      expect(prompt.submit).not.toHaveBeenCalled();
+      open();
+      await expect(answer).resolves.toEqual(receipt);
+      expect(prompt.submit).toHaveBeenCalledOnce();
+      expect(typed).not.toHaveBeenCalled();
+    });
+
+    it('hands them over all the same when the TUI is slow to open it', async () => {
+      vi.useFakeTimers();
+      try {
+        const prompt = { submit: vi.fn(async () => receipt) };
+        const { session } = await adopted(prompt, false);
+        const answer = session.services.prompt.submit({ text: 'Are you there?' });
+        await vi.advanceTimersByTimeAsync(9_999);
+        expect(prompt.submit).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        await expect(answer).resolves.toEqual(receipt);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('keeps none past the end of the session or of its app-server', async () => {
+      const over = { status: 'rejected', reason: 'codex session is disposed', retryable: false } as const;
+      const disposed = await adopted({ submit: vi.fn(async () => over) }, false);
+      const first = disposed.session.services.prompt.submit({ text: 'Are you there?' });
+      await disposed.session.dispose();
+      await expect(first).resolves.toEqual(over);
+
+      const prompt = { submit: vi.fn(async () => receipt) };
+      const gone = await adopted(prompt, false);
+      const second = gone.session.services.prompt.submit({ text: 'Are you there?' });
+      fakes.serverExits({ code: null, signal: 'SIGKILL' });
+      await expect(second).resolves.toMatchObject({ status: 'rejected', reason: expect.stringContaining('SIGKILL') });
+      expect(prompt.submit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('an app-server that exits by itself', () => {
+    it.each([
+      [{ code: null, signal: 'SIGKILL' }, "Codex's app-server exited (SIGKILL). Resume this session to go on."],
+      [{ code: 101, signal: null }, "Codex's app-server exited (code 101). Resume this session to go on."],
+    ])('is told to the observer, and refuses words that nothing would read (%j)', async (exit, reason) => {
+      const terminal = host();
+      const session = await createCodexTuiSession({ cwd: '/work', host: terminal });
+      fakes.serverExits(exit);
+      await tick();
+      expect(fakes.observerServerGone.mock.calls).toEqual([[reason]]);
+      for (const text of ['go on', '/compact']) {
+        await expect(session.services.prompt.submit({ text })).resolves.toEqual({ status: 'rejected', reason });
+      }
+      expect(terminal.automateTerminal).not.toHaveBeenCalled();
+      // A draft is the person's, and the TUI may still stand there with it.
+      await expect(session.services.prompt.submit({ text: 'a draft', mode: 'paste-only' })).resolves.toEqual({
+        status: 'confirmed',
+      });
+      await session.dispose();
+    });
+
+    it('is not what a dispose ends, nor a move to another thread', async () => {
+      fakes.serverDispose.mockImplementation(async () => fakes.serverExits({ code: null, signal: 'SIGTERM' }));
+      const followThread = vi.fn(async () => undefined);
+      fakes.createObserver.mockResolvedValue({ ...(await fakes.createObserver()), followThread });
+      const session = await createCodexTuiSession({ cwd: '/work', host: host() });
+      fakes.tapClientMessage!({ id: 7, method: 'thread/resume', params: { threadId: 'thread-2' } });
+      fakes.tapServerReader!.message({ id: 7, result: { thread: { id: 'thread-2' } } });
+      await tick();
+      expect(followThread).toHaveBeenCalledOnce();
+      expect(fakes.observerServerGone).not.toHaveBeenCalled();
+      await session.dispose();
+      await tick();
+      expect(fakes.serverDispose).toHaveBeenCalledOnce();
+      expect(fakes.observerServerGone).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the door of its app-server', () => {
+    const asks = { kind: 'websocket', url: 'ws://127.0.0.1:4500', token: {} };
+
+    /** A run on such a Codex, and what the session says of its door as a runtime hears it. */
+    async function run(endpoint: object, observer: object, launch: object = {}) {
+      fakes.spawnServer.mockReturnValue({ ...fakes.spawnServer(), endpoint: () => endpoint });
+      fakes.createObserver.mockResolvedValue({ ...(await fakes.createObserver()), ...observer });
+      const session = await createCodexTuiSession({ cwd: '/work', host: host(), ...launch });
+      const said: AdapterEventCandidate[] = [];
+      session.events.onCandidate((candidate) => {
+        expect(AdapterEventCandidateSchema.safeParse(candidate)).toMatchObject({ success: true });
+        said.push(candidate);
+      });
+      return { session, said };
+    }
+    const diagnostic = (code: string) => ({
+      event: { type: 'adapter:native-event', adapter: 'codex', diagnostic: { code, message: expect.any(String) } },
+    });
+
+    it('takes one guest, where Codex asks who connects and its TUI keeps to one connection', async () => {
+      const { session, said } = await run(asks, { oneConnection: true });
+      expect(fakes.tapDoor?.open).toBe(false);
+      expect(said).toEqual([]);
+      await session.dispose();
+    });
+
+    it.each([
+      ['a TUI that opens a second connection of its own', asks, { oneConnection: false }],
+      ['an app-server that asks nobody', { kind: 'unix', path: '/tmp/codex.sock' }, { oneConnection: true }],
+    ])('stays open for %s, and the run says so', async (_, endpoint, observer) => {
+      const { session, said } = await run(endpoint, observer);
+      expect(fakes.tapDoor?.open).toBe(true);
+      expect(said).toMatchObject([diagnostic('codex-door-open')]);
+      await session.dispose();
+    });
+
+    it.each([
+      ['a thread', {}, {}],
+      ['a picker that has not chosen', { sessionId: undefined }, { resumeInvocation: ['resume'] }],
+    ])('says that another program was turned away, in a run on %s', async (_, observer, launch) => {
+      const { session, said } = await run(asks, { oneConnection: true, ...observer }, launch);
+      fakes.tapDoor!.onTurnedAway!();
+      expect(said).toMatchObject([{ sessionId: session.sessionId, ...diagnostic('codex-door-refused') }]);
+      // The id of a picker that has not chosen names no thread of Codex's.
+      expect(said[0]).not.toHaveProperty('nativeSessionId');
+      await session.dispose();
+    });
+
+    it.each([
+      ['the thread it was launched for', undefined, 1],
+      ['the latest conversation', ['resume', '--last'], 1],
+      // The TUI closes the connection it lists on, and opens another for what the person chose.
+      ['a conversation chosen from its list', ['resume', '--all'], 2],
+    ])('says once that somebody came in after a guest that left, in a run on %s', async (_, resumeInvocation, own) => {
+      const { session, said } = await run(asks, { oneConnection: true }, { resumeInvocation });
+      const guest = fakes.tapDoor!.onGuest!;
+      for (let nth = 1; nth <= own; nth += 1) guest(nth);
+      expect(said).toEqual([]);
+      for (const nth of [own + 1, own + 2]) {
+        guest(nth);
+        expect(said).toMatchObject([diagnostic('codex-door-again')]);
+      }
+      await session.dispose();
+    });
+
+    it('is reached past a proxy that the environment of the TUI names', async () => {
+      const env = { CODEX_HOME: '/profiles/work', NO_PROXY: 'corp.example' };
+      const launch = async () => (await prepareCodexTuiSession({ cwd: '/work', host: host(), env })).launch;
+      await expect(launch()).resolves.toMatchObject({ env });
+      fakes.tapEndpoint.mockReturnValue({ kind: 'websocket', url: 'ws://127.0.0.1:4501' });
+      const { args, env: given } = await launch();
+      expect(args).toContain('ws://127.0.0.1:4501');
+      expect(given).toEqual({ CODEX_HOME: '/profiles/work', NO_PROXY: 'corp.example,127.0.0.1' });
+    });
+
+    it('gives the TUI a word of its own for it, in its environment alone', async () => {
+      fakes.tapEndpoint.mockReturnValue({ kind: 'websocket', url: 'ws://127.0.0.1:4501' });
+      const words: string[] = [];
+      for (const resumeInvocation of [undefined, ['resume', '--last']]) {
+        const terminals = host();
+        const { session } = await run(
+          asks,
+          { oneConnection: true },
+          { host: terminals, tuiArguments: ['--search'], resumeInvocation },
+        );
+        const { args, env } = vi.mocked(terminals.spawnTerminal).mock.calls[0]![0];
+        const word = fakes.tapDoor!.word!;
+        expect(word).toMatch(/^[\w-]{43}$/);
+        const named = 'PUPPETEER_CODEX_SCREEN_TOKEN';
+        expect(args.slice(2)).toEqual([
+          '--remote',
+          'ws://127.0.0.1:4501',
+          '--remote-auth-token-env',
+          named,
+          '--search',
+        ]);
+        expect(env).toEqual({ NO_PROXY: '127.0.0.1', [named]: word });
+        // What the agent runs is started by the app-server, which has no such word.
+        expect(JSON.stringify(fakes.spawnServer.mock.calls)).not.toContain(word);
+        words.push(word);
+        await session.dispose();
+      }
+      expect(words[0]).not.toBe(words[1]);
+    });
+
+    it('asks for no word where it stays open, whose address may take none', async () => {
+      const terminals = host();
+      const { session } = await run(asks, { oneConnection: false }, { host: terminals });
+      expect(fakes.tapDoor!.word).toBeUndefined();
+      expect(vi.mocked(terminals.spawnTerminal).mock.calls[0]![0]).toEqual({
+        command: 'codex',
+        args: ['resume', 'thread-1', '--remote', 'unix:///tmp/codex-tap.sock'],
+        cwd: '/work',
+      });
+      await session.dispose();
+    });
+
+    it('is shut once the app-server is gone, whose address nothing dials again', async () => {
+      const { session } = await run(asks, { oneConnection: true });
+      await tick();
+      fakes.connect.mockClear();
+      fakes.serverExits({ code: 1, signal: null });
+      await tick();
+      expect(fakes.tapShut).toHaveBeenCalledOnce();
+      await expect(session.services.modelSwitch!.submit({ kind: 'model', modelId: 'gpt-other' })).resolves.toEqual({
+        status: 'rejected',
+        reason: "Codex's app-server exited (code 1). Resume this session to go on.",
+      });
+      expect(fakes.connect).not.toHaveBeenCalled();
+      await session.dispose();
+    });
   });
 
   it('settles a prompt still waiting for its record as uncertain when the session is disposed', async () => {
@@ -454,8 +786,10 @@ describe('Codex TUI preparation', () => {
     // A carried variadic follows the address, and the prompt follows `--`: neither can be swallowed.
     expect(args.findIndex((argument) => argument.startsWith('--image'))).toBeGreaterThan(args.indexOf('--remote') + 1);
     expect(args.slice(-2)).toEqual(['--', '-v is broken']);
+    // the server runs where the person does: a `/new` names no folder and works in the server's own
     expect(fakes.spawnServer).toHaveBeenCalledWith({
       executable: '/opt/codex',
+      cwd: '/work/repo',
       args: ['--config=web_search=live', '--disable=goals'],
     });
     await prepared.dispose();
@@ -486,7 +820,7 @@ describe('Codex TUI preparation', () => {
       'unix:///tmp/codex-tap.sock',
       '--no-alt-screen',
     ]);
-    expect(fakes.spawnServer).toHaveBeenCalledWith({ executable: '/opt/codex' });
+    expect(fakes.spawnServer).toHaveBeenCalledWith({ executable: '/opt/codex', cwd: '/work/repo' });
     await prepared.dispose();
   });
 
@@ -502,6 +836,7 @@ describe('Codex TUI preparation', () => {
     expect(helperEnvironment).toHaveBeenCalledWith({ CODEX_HOME: '/profiles/work' });
     expect(fakes.spawnServer).toHaveBeenCalledWith({
       executable: '/opt/codex',
+      cwd: '/work/repo',
       env: { PATH: '/agent/bin', CODEX_HOME: '/profiles/work' },
       inheritEnvironment: false,
     });
@@ -523,9 +858,11 @@ describe('Codex TUI preparation', () => {
         'must not carry the remote transport',
       );
     }
-    await expect(
-      prepareCodexTuiSession({ ...base, appServerArguments: ['--listen=ws://127.0.0.1:1'] }),
-    ).rejects.toThrow('must not carry the listener');
+    for (const argument of ['--listen=ws://127.0.0.1:1', '--ws-auth', '--ws-token-sha256=00', '--ws-token-file']) {
+      await expect(prepareCodexTuiSession({ ...base, appServerArguments: [argument] })).rejects.toThrow(
+        'must not carry the listener',
+      );
+    }
     expect(fakes.spawnServer).not.toHaveBeenCalled();
   });
 
@@ -606,26 +943,30 @@ describe('Codex TUI preparation', () => {
 
   describe('the thread the TUI moves to', () => {
     /** An observer whose thread a test sets, as the real one does once it attaches. */
-    function movingObserver(initial: string | undefined) {
+    function movingObserver(initial: string | undefined, briefing?: AgentRunBriefing, tellsSettings = true) {
       let observed = initial;
       const attachThread = vi.fn(async (threadId: string) => {
         observed = threadId;
       });
       const followThread = vi.fn(async (_thread: { id: string }, _move: string) => undefined);
+      const leaveThread = vi.fn((_threadId: string) => undefined);
       fakes.createObserver.mockResolvedValue({
         get sessionId() {
           return observed;
         },
+        briefing,
+        tellsSettings,
         observationLevel: () => 'structured',
         threadPath: () => undefined,
         events: { onCandidate: fakes.observerOnCandidate },
         attachThread,
         followThread,
+        leaveThread,
         onThread: fakes.observerOnThread,
         settingsUpdated: fakes.observerSettingsUpdated,
         dispose: fakes.observerDispose,
       });
-      return { attachThread, followThread, observe: (threadId: string) => (observed = threadId) };
+      return { attachThread, followThread, leaveThread, observe: (threadId: string) => (observed = threadId) };
     }
 
     it('joins every TUI through the tap, and hands the observer the thread each start, resume or fork names', async () => {
@@ -634,15 +975,15 @@ describe('Codex TUI preparation', () => {
       const reader = fakes.tapServerReader!;
       expect(reader).toBeDefined();
       // nothing waits: the answers of an ordinary turn are not even parsed
-      expect(reader.waiting()).toBe(false);
+      expect(reader.waiting(QUIET)).toBe(false);
       // the TUI's own resume of the thread this recipe owns: its answer names the thread observed
       fakes.tapClientMessage!({ id: 1, method: 'thread/resume', params: { threadId: 'thread-1' } });
       reader.message({ id: 1, result: { thread: { id: 'thread-1' } } });
       // `/new`: the request carries no id, the answer does
       fakes.tapClientMessage!({ id: 7, method: 'thread/start', params: { cwd: '/work' } });
-      expect(reader.waiting()).toBe(true);
+      expect(reader.waiting(QUIET)).toBe(true);
       reader.message({ id: 7, result: { thread: { id: 'thread-new', name: null } } });
-      expect(reader.waiting()).toBe(false);
+      expect(reader.waiting(QUIET)).toBe(false);
       // a resume and a fork, answered out of order, under ids of either kind
       fakes.tapClientMessage!({ id: 'r-1', method: 'thread/resume', params: { threadId: 'thread-old' } });
       fakes.tapClientMessage!({ id: 8, method: 'thread/fork', params: { threadId: 'thread-new' } });
@@ -674,12 +1015,341 @@ describe('Codex TUI preparation', () => {
         });
         reader.message({ id: threadSource, result: { thread: { id: 'hidden' } } });
       }
-      expect(reader.waiting()).toBe(true);
+      expect(reader.waiting(QUIET)).toBe(true);
       expect(followThread).not.toHaveBeenCalled();
       reader.message({ id: 7, result: { thread: { id: 'thread-new' } } });
       expect(followThread).toHaveBeenCalledExactlyOnceWith({ id: 'thread-new' }, 'new');
-      expect(reader.waiting()).toBe(false);
+      expect(reader.waiting(QUIET)).toBe(false);
       await prepared.dispose();
+    });
+
+    it('tells the observer which threads the TUI left', async () => {
+      const { leaveThread } = movingObserver('thread-1');
+      const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });
+      fakes.tapClientMessage!({ id: 3, method: 'thread/unsubscribe', params: { threadId: 'thread-1' } });
+      fakes.tapClientMessage!({ id: 4, method: 'thread/unsubscribe', params: {} });
+      expect(leaveThread.mock.calls).toEqual([['thread-1']]);
+      await prepared.dispose();
+    });
+
+    it('goes back to where it came from when the TUI throws away the fork it asked for', async () => {
+      const { followThread, observe } = movingObserver('thread-1');
+      followThread.mockImplementation(async ({ id }) => void observe(id));
+      const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });
+      const reader = fakes.tapServerReader!;
+      const asks = (id: number, method: string, threadId: string) =>
+        fakes.tapClientMessage!({ id, method, params: { threadId } });
+      const moves = () => followThread.mock.calls.map(([thread, move]) => [thread.id, move]);
+      // 0.179.0 compares a fork's permissions with its parent's after the answer, and archives one that differs
+      asks(1, 'thread/fork', 'thread-1');
+      reader.message({ id: 1, result: { thread: { id: 'thread-refused' } } });
+      asks(2, 'thread/unsubscribe', 'thread-refused');
+      asks(3, 'thread/archive', 'thread-refused');
+      expect(moves()).toEqual([
+        ['thread-refused', 'fork'],
+        ['thread-1', 'resume'],
+      ]);
+      // a fork the TUI opened is where the person is, also when it is archived later, and so is it when another is
+      asks(4, 'thread/fork', 'thread-1');
+      reader.message({ id: 4, result: { thread: { id: 'thread-taken' } } });
+      asks(5, 'thread/archive', 'thread-1');
+      asks(6, 'thread/turns/list', 'thread-taken');
+      asks(7, 'thread/archive', 'thread-taken');
+      expect(moves().slice(2)).toEqual([['thread-taken', 'fork']]);
+      await prepared.dispose();
+    });
+
+    describe('in a briefed run', () => {
+      const BRIEFING = {
+        mcpServers: { field: { command: 'door', env: { TOKEN: 'secret' } } },
+        allowTools: ['field/*'],
+        instructions: 'role',
+      };
+      const DOOR = {
+        'mcp_servers.field': {
+          command: 'door',
+          args: [],
+          env: { TOKEN: 'secret' },
+          enabled: true,
+          default_tools_approval_mode: 'approve',
+        },
+      };
+      const prepare = async (briefing: AgentRunBriefing, given: AgentRunBriefing = briefing) => {
+        movingObserver('thread-1', given);
+        const prepared = await prepareCodexTuiSession({
+          cwd: '/work',
+          host: host(),
+          ...briefing,
+          briefingRefusal: 'withhold',
+        });
+        return { prepared, sent: (message: object) => (fakes.tapAmends!(message) ?? message) as object };
+      };
+      /** What 0.179.0's TUI sends of its own at a `/new`: its launch overrides, and no instructions. */
+      const NEW = {
+        id: 12,
+        method: 'thread/start',
+        params: { config: { 'features.goals': false }, developerInstructions: null, threadSource: 'user' },
+      };
+
+      it('gives each thread the person goes to the tools and the instructions the first one got', async () => {
+        const { prepared, sent } = await prepare(BRIEFING);
+        expect(sent(NEW)).toEqual({
+          id: 12,
+          method: 'thread/start',
+          params: { config: { 'features.goals': false, ...DOOR }, developerInstructions: 'role', threadSource: 'user' },
+        });
+        const fork = { id: 13, method: 'thread/fork', params: { threadId: 'thread-1', threadSource: 'user' } };
+        expect(sent(fork)).toEqual({
+          ...fork,
+          params: { ...fork.params, config: DOOR, developerInstructions: 'role' },
+        });
+        const resume = { id: 14, method: 'thread/resume', params: { threadId: 'thread-old', config: null } };
+        expect(sent(resume)).toEqual({
+          ...resume,
+          params: { threadId: 'thread-old', config: DOOR, developerInstructions: 'role' },
+        });
+        await prepared.dispose();
+      });
+
+      it('touches no other request: its own thread, a side question, a title, a turn', async () => {
+        const { prepared } = await prepare(BRIEFING);
+        for (const [method, params] of [
+          // the TUI joining the run's thread at the launch, or again after its connection broke
+          ['thread/resume', { threadId: 'thread-1' }],
+          ['thread/fork', { threadId: 'thread-1', ephemeral: true, threadSource: 'user' }],
+          ['thread/fork', { threadId: 'thread-1', threadSource: 'tui_side_chat' }],
+          ['thread/start', { ephemeral: true, threadSource: 'thread_title' }],
+          ['thread/start', { ephemeral: true, threadSource: 'system' }],
+          ['turn/start', { threadId: 'thread-1', config: null }],
+        ] as const) {
+          expect(fakes.tapAmends!({ id: 1, method, params }), method).toBeUndefined();
+        }
+        expect(fakes.tapAmends!({ id: 1, result: { thread: { id: 'thread-2' } } })).toBeUndefined();
+        await prepared.dispose();
+      });
+
+      it('leaves what the TUI set itself', async () => {
+        const { prepared, sent } = await prepare(BRIEFING);
+        const own = {
+          ...NEW,
+          params: { config: { 'mcp_servers.field': 'its own' }, developerInstructions: 'its own' },
+        };
+        expect(sent(own)).toEqual(own);
+        await prepared.dispose();
+      });
+
+      it('gives nothing the launch went ahead without', async () => {
+        const { prepared, sent } = await prepare(BRIEFING, { instructions: 'role' });
+        expect(sent(NEW)).toEqual({ ...NEW, params: { ...NEW.params, developerInstructions: 'role' } });
+        await prepared.dispose();
+      });
+
+      it.each([
+        ['no briefing', {}, {}],
+        ['a briefing withheld whole', BRIEFING, {}],
+        ['a briefing that gives Codex nothing', { allowTools: [] }, { allowTools: [] }],
+      ])('changes nothing in a run with %s', async (_, briefing, given) => {
+        const { prepared } = await prepare(briefing, given);
+        expect(fakes.tapAmends!(NEW)).toBeUndefined();
+        await prepared.dispose();
+      });
+    });
+
+    describe('in a run whose settings were chosen', () => {
+      /** What 0.179.0's TUI sends of its own at a `/new` in a pane whose command line chose nothing. */
+      const NEW = {
+        id: 12,
+        method: 'thread/start',
+        params: { config: { 'features.goals': false }, model: null, sandbox: null, permissions: null },
+      };
+      /** A thread's settings as its answer names them, and as `thread/settings/updated` does. */
+      const LAUNCHED = {
+        model: 'gpt-6-luna',
+        modelProvider: 'openai',
+        reasoningEffort: 'high',
+        approvalPolicy: 'never',
+        approvalsReviewer: 'user',
+        sandbox: { type: 'readOnly', networkAccess: false },
+        activePermissionProfile: null,
+      };
+      const PICKED = {
+        model: 'gpt-6.1-sol',
+        modelProvider: 'openai',
+        effort: 'medium',
+        approvalPolicy: 'on-request',
+        approvalsReviewer: 'user',
+        sandboxPolicy: { type: 'workspaceWrite' },
+        activePermissionProfile: { id: ':workspace', extends: null },
+        collaborationMode: { mode: 'default' },
+      };
+      const LUNA = { model: 'gpt-6-luna', modelProvider: 'openai' };
+      const SOL = { model: 'gpt-6.1-sol', modelProvider: 'openai' };
+      const READ_ONLY = { approvalPolicy: 'never', approvalsReviewer: 'user', sandbox: 'read-only', permissions: null };
+      const WORKSPACE = {
+        approvalPolicy: 'on-request',
+        approvalsReviewer: 'user',
+        sandbox: null,
+        permissions: ':workspace',
+      };
+      const effort = (level: string) => ({ config: { 'features.goals': false, model_reasoning_effort: level } });
+
+      /** A run whose TUI has joined its thread and heard what stands there. */
+      const joined = async (
+        launch: Partial<CreateCodexTuiSessionOptions> = { sandbox: 'read-only', approvalPolicy: 'never' },
+        { tellsSettings = true }: { tellsSettings?: boolean } = {},
+      ) => {
+        const { followThread, observe } = movingObserver(
+          'thread-1',
+          launch.instructions ? { instructions: launch.instructions } : {},
+          tellsSettings,
+        );
+        followThread.mockImplementation(async ({ id }) => void observe(id));
+        const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host(), ...launch });
+        const reader = fakes.tapServerReader!;
+        let next = 100;
+        /** What of the server's comes to be read, as the relay reads it: by the frame, then by the message. */
+        const hears = (message: object) => {
+          if (reader.waiting(Buffer.from(JSON.stringify(message)))) reader.message(message);
+        };
+        const sent = (message: { method: string }) => {
+          fakes.tapClientMessage!(message);
+          return (fakes.tapAmends!(message) ?? message) as { params: object };
+        };
+        const goes = (method: string, params: object, id: string, settings: object) => {
+          next += 1;
+          sent({ id: next, method, params } as { method: string });
+          hears({ id: next, result: { thread: { id }, ...settings } });
+        };
+        goes('thread/resume', { threadId: 'thread-1' }, 'thread-1', LAUNCHED);
+        const settles = (threadId: string, threadSettings: object) =>
+          hears({ method: 'thread/settings/updated', params: { threadId, threadSettings } });
+        return { prepared, sent, goes, settles };
+      };
+
+      it('starts each thread the person goes to with what stood in the one before', async () => {
+        const { prepared, sent } = await joined();
+        expect(sent(NEW)).toEqual({ ...NEW, params: { ...NEW.params, ...LUNA, ...effort('high'), ...READ_ONLY } });
+        const fork = { id: 13, method: 'thread/fork', params: { threadId: 'thread-1', threadSource: 'user' } };
+        expect(sent(fork)).toEqual({
+          ...fork,
+          params: { ...fork.params, ...LUNA, config: { model_reasoning_effort: 'high' }, ...READ_ONLY },
+        });
+        await prepared.dispose();
+      });
+
+      it('keeps what the person changed in the pane, in every thread after it', async () => {
+        const { prepared, sent, goes, settles } = await joined();
+        settles('thread-title', { ...PICKED, model: 'gpt-title' });
+        settles('thread-1', PICKED);
+        expect(sent(NEW).params).toEqual({ ...NEW.params, ...SOL, ...effort('medium'), ...WORKSPACE });
+        goes('thread/start', {}, 'thread-2', { ...LAUNCHED, model: 'gpt-as-answered' });
+        expect(sent(NEW).params).toMatchObject({ model: 'gpt-as-answered', ...READ_ONLY });
+        settles('thread-1', PICKED);
+        expect(sent(NEW).params).toMatchObject({ model: 'gpt-as-answered' });
+        await prepared.dispose();
+      });
+
+      it("leaves a conversation the person resumes its own model and effort, with the pane's sandbox and approval", async () => {
+        const { prepared, sent } = await joined();
+        const resume = { id: 14, method: 'thread/resume', params: { threadId: 'thread-old', model: null } };
+        expect(sent(resume)).toEqual({ ...resume, params: { ...resume.params, ...READ_ONLY } });
+        await prepared.dispose();
+      });
+
+      it('leaves the permissions the person picked, which the TUI names itself', async () => {
+        const { prepared, sent } = await joined();
+        const picked = { permissions: ':danger-full-access', approvalPolicy: 'never', approvalsReviewer: 'user' };
+        const own = { ...NEW, params: { ...NEW.params, ...picked } };
+        expect(sent(own).params).toEqual({ ...own.params, ...LUNA, ...effort('high') });
+        await prepared.dispose();
+      });
+
+      it('asks for no sandbox it has no word for', async () => {
+        const { prepared, sent, settles } = await joined();
+        settles('thread-1', { ...PICKED, sandboxPolicy: { type: 'externalSandbox' }, activePermissionProfile: null });
+        expect(sent(NEW).params).toEqual({ ...NEW.params, ...SOL, ...effort('medium') });
+        settles('thread-1', { ...PICKED, sandboxPolicy: { type: 'dangerFullAccess' }, activePermissionProfile: null });
+        expect(sent(NEW).params).toMatchObject({ sandbox: 'danger-full-access', permissions: null });
+        await prepared.dispose();
+      });
+
+      it("does not take plan mode's effort for the thread's, nor one that is not there", async () => {
+        const { prepared, sent, settles } = await joined();
+        settles('thread-1', { ...PICKED, collaborationMode: { mode: 'plan' } });
+        expect(sent(NEW).params).toMatchObject({ ...SOL, ...effort('high') });
+        settles('thread-1', { ...PICKED, effort: null });
+        expect(sent(NEW).params).toEqual({ ...NEW.params, ...SOL, ...WORKSPACE });
+        await prepared.dispose();
+      });
+
+      it('stands where it stood when the TUI throws away the fork it asked for', async () => {
+        const { prepared, sent, goes } = await joined();
+        goes('thread/fork', { threadId: 'thread-1' }, 'thread-refused', { ...LAUNCHED, model: 'gpt-refused' });
+        sent({ id: 30, method: 'thread/archive', params: { threadId: 'thread-refused' } } as { method: string });
+        expect(sent(NEW).params).toMatchObject(LUNA);
+        await prepared.dispose();
+      });
+
+      it('adds them to the briefing', async () => {
+        const { prepared, sent } = await joined({ instructions: 'role' });
+        expect(sent(NEW).params).toMatchObject({ developerInstructions: 'role', ...LUNA, ...READ_ONLY });
+        await prepared.dispose();
+      });
+
+      it.each(['tui_side_chat', 'user'])(
+        "asks a side question at the pane's sandbox and approval (%s)",
+        async (from) => {
+          const { prepared, sent } = await joined();
+          const params = { threadId: 'thread-1', model: 'gpt-side', ephemeral: true, threadSource: from };
+          const side = { id: 15, method: 'thread/fork', params };
+          expect(sent(side)).toEqual({ ...side, params: { ...params, ...READ_ONLY } });
+          await prepared.dispose();
+        },
+      );
+
+      it('touches no other request: its own thread, a title, a turn', async () => {
+        const { prepared } = await joined();
+        for (const [method, params] of [
+          ['thread/resume', { threadId: 'thread-1' }],
+          ['thread/start', { ephemeral: true, threadSource: 'thread_title' }],
+          ['turn/start', { threadId: 'thread-1' }],
+        ] as const) {
+          expect(fakes.tapAmends!({ id: 1, method, params }), method).toBeUndefined();
+        }
+        await prepared.dispose();
+      });
+
+      it.each<[string, Partial<CreateCodexTuiSessionOptions>]>([
+        ["a host's spawn, which the adapter gives its permissions", {}],
+        ["a host's resume", { resume: 'thread-1' }],
+        ['a typed model', { permissionDefaults: 'configuration', model: 'gpt-6-luna' }],
+        ['a typed effort', { permissionDefaults: 'configuration', effort: 'high' }],
+        ['a typed sandbox', { permissionDefaults: 'configuration', sandbox: 'read-only' }],
+        ['a typed approval', { permissionDefaults: 'configuration', approvalPolicy: 'never' }],
+        ['a typed setting', { permissionDefaults: 'configuration', appServerArguments: ['--config=sandbox_mode=x'] }],
+      ])('does so for %s', async (_, launch) => {
+        const { prepared, sent } = await joined(launch);
+        expect(sent(NEW).params).toMatchObject({ ...LUNA, ...READ_ONLY });
+        await prepared.dispose();
+      });
+
+      it.each<[string, Partial<CreateCodexTuiSessionOptions>, { tellsSettings: boolean }?]>([
+        ['a typed launch that chose nothing', { permissionDefaults: 'configuration' }],
+        ['a typed resume', { resume: 'thread-1', keepThreadCwd: true }],
+        ['a typed resume with its list', { resumeInvocation: ['resume'] }],
+        ['a Codex that does not tell what the person changes', { sandbox: 'read-only' }, { tellsSettings: false }],
+      ])("leaves the TUI's requests as they came in %s", async (_, launch, codex) => {
+        const { prepared, settles } = await joined(launch, codex);
+        settles('thread-1', PICKED);
+        for (const request of [
+          NEW,
+          { id: 13, method: 'thread/fork', params: { threadId: 'thread-1' } },
+          { id: 14, method: 'thread/resume', params: { threadId: 'thread-old' } },
+        ]) {
+          expect(fakes.tapAmends?.(request), request.method).toBeUndefined();
+        }
+        await prepared.dispose();
+      });
     });
 
     it('drops a request answered with an error, reads no other answer, and forgets the oldest of many', async () => {
@@ -688,11 +1358,11 @@ describe('Codex TUI preparation', () => {
       const reader = fakes.tapServerReader!;
       fakes.tapClientMessage!({ id: 9, method: 'thread/start', params: {} });
       reader.message({ id: 9, error: { code: -32600, message: 'refused' } });
-      expect(reader.waiting()).toBe(false);
+      expect(reader.waiting(QUIET)).toBe(false);
       // a request that names no thread is not kept
       fakes.tapClientMessage!({ id: 10, method: 'turn/start', params: { threadId: 'thread-1' } });
       fakes.tapClientMessage!({ method: 'thread/start', params: {} });
-      expect(reader.waiting()).toBe(false);
+      expect(reader.waiting(QUIET)).toBe(false);
       fakes.tapClientMessage!({ id: 11, method: 'thread/start', params: {} });
       // a notification, a server request, another request's answer, and an answer with no thread
       reader.message({ method: 'thread/started', params: { thread: { id: 'thread-x' } } });
@@ -700,7 +1370,7 @@ describe('Codex TUI preparation', () => {
       reader.message({ id: 12, result: { thread: { id: 'thread-y' } } });
       reader.message({ id: 11, result: {} });
       expect(followThread).not.toHaveBeenCalled();
-      expect(reader.waiting()).toBe(false);
+      expect(reader.waiting(QUIET)).toBe(false);
       for (let n = 0; n < 40; n++) {
         fakes.tapClientMessage!({ id: 100 + n, method: 'thread/resume', params: { threadId: `thread-${n}` } });
       }
@@ -722,7 +1392,7 @@ describe('Codex TUI preparation', () => {
       fakes.tapClientMessage!({ id: 3, method: 'thread/turns/list', params: { threadId: 'thread-a' } });
       expect(session.nativeSessionProvisional?.()).toBe(true);
       expect(attachThread).not.toHaveBeenCalled();
-      expect(fakes.tapServerReader!.waiting()).toBe(false);
+      expect(fakes.tapServerReader!.waiting(QUIET)).toBe(false);
       // the choice: the observer attaches it from the request, before the thread's start is published
       fakes.tapClientMessage!({ id: 4, method: 'thread/resume', params: { threadId: 'thread-a' } });
       expect(attachThread).toHaveBeenCalledExactlyOnceWith('thread-a');
@@ -800,6 +1470,26 @@ describe('Codex TUI preparation', () => {
       }
     });
 
+    it("makes what a typed run has the host's choice, once Codex took a change", async () => {
+      settingsConnection();
+      const observer: object = await fakes.createObserver();
+      fakes.createObserver.mockResolvedValue({ ...observer, tellsSettings: true, followThread: async () => undefined });
+      try {
+        const launch = { cwd: '/work', host: host(), permissionDefaults: 'configuration' } as const;
+        const session = await (await prepareCodexTuiSession(launch)).adopt('pane');
+        fakes.tapClientMessage!({ id: 1, method: 'thread/resume', params: { threadId: 'thread-1' } });
+        fakes.tapServerReader!.message({ id: 1, result: { thread: { id: 'thread-1' }, model: 'gpt-test' } });
+        const goesOn = () => fakes.tapAmends!({ id: 2, method: 'thread/start', params: {} });
+        await session.services.modelSwitch!.submit({ kind: 'model', modelId: 'not a model' });
+        expect(goesOn()).toBeUndefined();
+        await session.services.modelSwitch!.submit({ kind: 'model', modelId: 'gpt-other' });
+        expect(goesOn()).toMatchObject({ params: { model: 'gpt-test' } });
+        await session.dispose();
+      } finally {
+        for (const key of Object.keys(fakes.transport)) delete (fakes.transport as Record<string, unknown>)[key];
+      }
+    });
+
     it("waits for a picker's thread before it listens", async () => {
       const connection = settingsConnection();
       let selectedThread: string | undefined;
@@ -837,13 +1527,21 @@ describe('Codex TUI preparation', () => {
       }
     });
 
-    it('listens to the thread the TUI moved to, on the connection it already has', async () => {
+    it.each([
+      ['listens to the thread the TUI moved to, on the connection it already has', {}, []],
+      [
+        'and leaves the one before, where each thread holds a tool server of the run',
+        { mcpServers: { field: { command: 'door' } } },
+        [['thread/unsubscribe', 'thread-1']],
+      ],
+    ])('%s', async (_, briefing, left) => {
       const connection = settingsConnection();
       let observed = 'thread-1';
       fakes.createObserver.mockResolvedValue({
         get sessionId() {
           return observed;
         },
+        briefing,
         observationLevel: () => 'structured',
         threadPath: () => undefined,
         events: { onCandidate: fakes.observerOnCandidate },
@@ -864,6 +1562,7 @@ describe('Codex TUI preparation', () => {
           ['initialize', undefined],
           ['initialized', undefined],
           ['thread/resume', 'thread-1'],
+          ...left,
           ['thread/resume', 'thread-2'],
         ]);
         await prepared.dispose();

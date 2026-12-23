@@ -24,6 +24,7 @@ import {
   appServerRemoteAddress,
   connectAppServerEndpoint,
   createCodexSession,
+  createWebSocketTapProxy,
   spawnAppServer,
   type CodexSession,
 } from '@vibefield/puppeteer-adapter-codex';
@@ -71,9 +72,16 @@ describe.skipIf(process.platform === 'win32')('a prompt typed in an attached pan
     const events = projection.envelopes;
     const threadId = session.sessionId;
 
+    // The pane does not hold the server's word, so it comes in as every pane
+    // does, through the recipe's relay.
+    const relay = createWebSocketTapProxy(endpoint, () => undefined);
+    disposers.add(() => relay.dispose());
+    await relay.ready();
+    const remote = appServerRemoteAddress(relay.endpoint());
+
     // The pane, launched with the argv `prepareCodexTuiSession` hands back, and
     // the persona in the environment exactly as spawn-through merges it.
-    const pane = spawn(process.execPath, [AI, 'resume', threadId, '--remote', appServerRemoteAddress(endpoint)], {
+    const pane = spawn(process.execPath, [AI, 'resume', threadId, '--remote', remote], {
       cwd,
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, AI_PERSONA: 'codex', PUPPETEER_IMPOSTER_TUI: 'off' },

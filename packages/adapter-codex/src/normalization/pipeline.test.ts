@@ -3,6 +3,7 @@ import {
   createEnvelopeStamper,
   createInitialSessionState,
   reduceSessionState,
+  safeParseAgentEvent,
   type AgentEvent,
   type SessionRuntimeState,
 } from '@vibefield/puppeteer-core';
@@ -281,6 +282,68 @@ describe('CodexNotificationNormalizer', () => {
       { type: 'turn:started', turnId: TURN, prompt: undefined },
       { type: 'turn:completed', turnId: TURN, outcome: 'interrupted' },
     ]);
+  });
+
+  describe('what an interrupted turn left open', () => {
+    const item = (method: 'item/started' | 'item/completed', value: Record<string, unknown>, turnId = TURN) => ({
+      method,
+      params: { threadId: THREAD, turnId, item: value },
+    });
+    const ended = (status: string, id = TURN) => ({
+      method: 'turn/completed',
+      params: { threadId: THREAD, turn: { id, items: [], itemsView: 'notLoaded', status, error: null } },
+    });
+    const mcp = {
+      type: 'mcpToolCall',
+      id: 'exec-mcp',
+      server: 'slow',
+      tool: 'hold',
+      status: 'inProgress',
+      arguments: {},
+    };
+    const command = { type: 'commandExecution', id: 'exec-cmd', command: 'sleep 60', status: 'inProgress' };
+
+    it('closes a call Codex never ends, before the turn, in the words of a Claude interrupt', () => {
+      // 0.179.0 sends an interrupted MCP call or web search no item/completed at all (findings C11).
+      const events = normalizeAll([
+        ...CAPTURE.slice(2, 6),
+        item('item/started', mcp),
+        item('item/started', { type: 'webSearch', id: 'exec-web', query: 'pong' }),
+        ended('interrupted'),
+      ]);
+      const failed = { type: 'tool:failed', error: 'turn interrupted' };
+      expect(events.slice(-3)).toEqual([
+        expect.objectContaining({ ...failed, toolCallId: 'exec-mcp', tool: 'hold' }),
+        expect.objectContaining({ ...failed, toolCallId: 'exec-web', tool: 'web_search' }),
+        { type: 'turn:completed', turnId: TURN, outcome: 'interrupted' },
+      ]);
+      for (const event of events) expect(safeParseAgentEvent(event.type, event).success, event.type).toBe(true);
+    });
+
+    it('leaves a command open, which goes on running, until Codex says it ended', () => {
+      const n = new CodexNotificationNormalizer();
+      const events = (caps: CodexServerNotification[]) => caps.flatMap((c) => n.normalize(c).events);
+      events([...CAPTURE.slice(2, 6), item('item/started', command)]);
+      expect(events([ended('interrupted')])).toEqual([
+        { type: 'turn:completed', turnId: TURN, outcome: 'interrupted' },
+      ]);
+      expect(
+        events([item('item/completed', { ...command, status: 'completed', exitCode: 0, aggregatedOutput: 'ok\n' })]),
+      ).toEqual([expect.objectContaining({ type: 'tool:completed', toolCallId: 'exec-cmd', output: 'ok\n' })]);
+    });
+
+    it("closes nothing a turn ended itself, another turn's call, or a turn that was not interrupted", () => {
+      const interrupted = { type: 'turn:completed', turnId: TURN, outcome: 'interrupted' };
+      const done = [item('item/started', mcp), item('item/completed', { ...mcp, status: 'completed', result: 'ok' })];
+      expect(normalizeAll([...CAPTURE.slice(2, 6), ...done, ended('interrupted')]).at(-1)).toEqual(interrupted);
+      expect(
+        normalizeAll([...CAPTURE.slice(2, 6), ...done, ended('interrupted')]).filter((e) => e.type === 'tool:failed'),
+      ).toEqual([]);
+      const others = [item('item/started', mcp, 'turn-other'), ended('interrupted')];
+      expect(normalizeAll([...CAPTURE.slice(2, 6), ...others]).filter((e) => e.type === 'tool:failed')).toEqual([]);
+      const plain = [item('item/started', mcp), ended('completed'), ended('interrupted')];
+      expect(normalizeAll([...CAPTURE.slice(2, 6), ...plain]).filter((e) => e.type === 'tool:failed')).toEqual([]);
+    });
   });
 
   it('drives the core reducer to a coherent end state', () => {

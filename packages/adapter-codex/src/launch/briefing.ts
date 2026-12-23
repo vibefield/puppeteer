@@ -7,6 +7,7 @@ import {
   type AgentBriefingCapabilities,
   type AgentRunBriefing,
 } from '@vibefield/puppeteer-core';
+import { codexServerAtLeast } from '../transport/server-version.js';
 
 export const CODEX_BRIEFING_CAPABILITIES = Object.freeze({
   mcpServers: true,
@@ -53,6 +54,16 @@ export function codexBriefingParams(
   };
 }
 
+/**
+ * Whether each thread of a run holds tool servers the run brought. Codex ends a thread, and its servers with it, a
+ * minute after the last connection left it (0.179.0). The run's own connections would stay on a thread the TUI has
+ * left, and each `/new` would add a server that lives until the run ends, so in such a run they leave it too
+ * (2026-12-22).
+ */
+export function bringsToolServers(briefing: AgentRunBriefing | undefined): boolean {
+  return Object.keys(briefing?.mcpServers ?? {}).length > 0;
+}
+
 /** Refuse unknown/older protocol versions and inherited-name collisions before loading the thread. */
 export async function preflightCodexBriefing(
   options: AgentRunBriefing,
@@ -63,9 +74,7 @@ export async function preflightCodexBriefing(
   const briefing = pickAgentBriefing(options);
   const field = AGENT_BRIEFING_FIELDS.find((name) => briefing[name] !== undefined);
   if (!field) return;
-  const hello = initialized as { userAgent?: unknown } | null;
-  const version = typeof hello?.userAgent === 'string' ? /\/(\d+)\.(\d+)\.(\d+)\b/u.exec(hello.userAgent) : null;
-  if (!version || (Number(version[1]) === 0 && Number(version[2]) < 147)) {
+  if (!codexServerAtLeast(initialized, 147)) {
     throw new AgentLaunchRefusedError(
       'UNSUPPORTED_LAUNCH_FIELD',
       `This Codex app-server does not establish support for launch field: ${field} (requires 0.147.0 or newer).`,

@@ -46,6 +46,11 @@ export class CodexNotificationNormalizer {
     this.model = new CodexModelNormalizer(modelDisplayName);
   }
 
+  /** The app-server is gone: the running turn, and the calls it was in, fail for `reason`. Nothing else ends them. */
+  serverGone(reason: string): AgentEvent[] {
+    return [...this.tool.serverGone(reason), ...this.turn.serverGone(reason)];
+  }
+
   normalize(notification: CodexServerNotification): NormalizedNotification {
     const params = notification.params ?? {};
     const threadId = str(params.threadId) ?? str(rec(params.thread)?.id);
@@ -58,7 +63,8 @@ export class CodexNotificationNormalizer {
     };
 
     // Ordering is observable: state boundaries precede conversation rows;
-    // environment changes precede context invalidation on model reroutes.
+    // environment changes precede context invalidation on model reroutes;
+    // the calls an interrupted turn left open end before it does.
     const session = this.session.normalize(input);
     const turn = this.turn.normalize(input);
     const reasoning = this.reasoning.normalize(input);
@@ -71,9 +77,9 @@ export class CodexNotificationNormalizer {
     const notice = this.notification.normalize(input);
     const events: AgentEvent[] = [
       ...session.events,
+      ...tool.events,
       ...turn.events,
       ...reasoning.events,
-      ...tool.events,
       ...workspace.events,
       ...conversation.events,
       ...environment.events,

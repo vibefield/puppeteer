@@ -36,7 +36,12 @@ import {
   type AgentBriefingWithheld,
   type AgentRunBriefing,
 } from '@vibefield/puppeteer-core';
-import { CODEX_BRIEFING_CAPABILITIES, codexBriefingParams, preflightCodexBriefing } from '../launch/briefing.js';
+import {
+  bringsToolServers,
+  CODEX_BRIEFING_CAPABILITIES,
+  codexBriefingParams,
+  preflightCodexBriefing,
+} from '../launch/briefing.js';
 import type { CodexResumeOverrides } from './thread-history.js';
 import {
   PUPPETEER_VERSION,
@@ -44,20 +49,38 @@ import {
   type AgentEvent,
   type AgentEventSource,
   type AgentModelIdentity,
+  type AgentPromptService,
+  type AgentTurnStopService,
   type ObservationLevel,
 } from '@vibefield/puppeteer-core';
 import type { AdapterMonitorObservationBatch } from '@vibefield/puppeteer-core/monitor-spi';
 import { AppServerClient, type Transport } from '../transport/app-server-client.js';
 import { CodexModelProviderRefusedError } from '../transport/model-provider-error.js';
+import { codexServerAtLeast } from '../transport/server-version.js';
 import { CodexApprovalService } from '../services/approvals.js';
+import { CODEX_HAND_OVER_SINCE, CodexPromptService } from '../services/prompt.js';
+import { CODEX_TURN_STOP_SINCE, CodexTurnStopService } from '../services/turn-stop.js';
 import type { CodexApprovalDecision, CodexApprovalRequest } from '../driver.js';
 import { CodexNotificationNormalizer } from '../normalization/pipeline.js';
 import { CodexEventSource } from '../services/event-source.js';
 import { readLastCodexContextWindow } from './rollout-context.js';
+import { tellChangedBrief } from './thread-brief.js';
 import { CodexThreadHistory, turnsOf } from './thread-history.js';
 import { CodexMonitorEvidence, type CodexConfiguredIntent } from '../normalization/monitor.js';
 
 const CLIENT_INFO = { name: 'puppeteer-observer', version: PUPPETEER_VERSION } as const;
+
+/** The first 0.x release whose TUI asks for a reasoning summary with the turns it starts. */
+const CODEX_TUI_SUMMARY_SINCE = 174;
+
+/**
+ * The first 0.x release whose TUI keeps to one connection for as long as it runs. An older one reads its list of
+ * conversations over a second (read at the tags, 0.166.0 and 0.167.0).
+ */
+const CODEX_ONE_CONNECTION_SINCE = 167;
+
+/** The first 0.x release whose TUI tells its thread at once what a person changes in it, and is told by the thread. */
+const CODEX_TELLS_SETTINGS_SINCE = 133;
 
 /** Empty inject materializes a rollout without a model turn (probe 3). */
 const MATERIALIZE_ITEMS = [{ type: 'text', text: '' }] as const;
@@ -70,12 +93,12 @@ export interface CreateCodexObserverOptions {
   transport: Transport;
   /**
    * Decide approval requests beside the person. Without it, this connection
-   * answers none of the requests a person answers: every turn on the observed
-   * thread is another client's (the TUI's), Codex sends that client the same
-   * request, and its TUI asks the person (see `services/approvals.ts`). The
-   * wait is published as a pending permission until Codex resolves it. With
-   * it, the first answer wins, the host's or the person's in the TUI; a host
-   * decision that loses is dropped and its request's `signal` aborts.
+   * answers none of the requests a person answers: Codex sends a turn's requests
+   * to every client on its thread, whichever of them started the turn, and the
+   * TUI asks the person (see `services/approvals.ts`). The wait is published as
+   * a pending permission until Codex resolves it. With it, the first answer
+   * wins, the host's or the person's in the TUI; a host decision that loses is
+   * dropped and its request's `signal` aborts.
    */
   onApproval?: ((req: CodexApprovalRequest) => CodexApprovalDecision | Promise<CodexApprovalDecision>) | undefined;
   /** Choose which thread to attach to when several appear. Default: the first. */
@@ -153,8 +176,14 @@ export interface CodexObserver {
   observationLevel(): ObservationLevel;
   threadPath(): string | undefined;
   readonly events: AgentAdapterEventSource;
+  /** The run's briefing as the preflight left it, which the thread it launched with was started or resumed with. */
+  readonly briefing?: AgentRunBriefing | undefined;
   /** Fields the preflight withheld under `briefingRefusal: 'withhold'`. */
   readonly briefingWithheld?: readonly AgentBriefingWithheld[] | undefined;
+  /** Whether a TUI of this Codex has one connection at a time, so that anyone who comes beside it is somebody else. */
+  readonly oneConnection: boolean;
+  /** Whether a thread of this Codex says what it runs at whenever that changes, by a person in the pane too. */
+  readonly tellsSettings: boolean;
   /** Fires once a thread is picked up and its live stream is open. */
   onThread(listener: (info: CodexThreadInfo) => void): () => void;
   /**
@@ -173,13 +202,57 @@ export interface CodexObserver {
    */
   followThread(thread: CodexFollowedThread, move: CodexThreadMove): Promise<void>;
   /**
+   * The TUI left a thread (`thread/unsubscribe`). In a run whose threads hold tool servers it brought, this connection
+   * leaves it too (`bringsToolServers`): at once, or with the move away from it when it is the observed one. In every
+   * other run it stays subscribed, as it always did.
+   */
+  leaveThread(threadId: string): void;
+  /**
    * Take the app-server's own `thread/settings/updated` as another connection of this session heard it. Codex sends
    * that notification only to a connection that opted into its experimental API, which this one does not
    * (`services/model-switch.ts`), so without it a changed model or effort is never observed here. It is read as a
    * notification of this connection's own is: after the history, and only for the observed thread.
    */
   settingsUpdated(params: Record<string, unknown>): void;
+  /**
+   * The app-server behind this connection is gone, which a closed connection alone does not say. What ran there ended
+   * with it and says no end of its own, so a turn that was running is published as failed for `reason`, once all that
+   * Codex still said before it went is read.
+   */
+  serverGone(reason: string): void;
+  /**
+   * The stop of the observed thread's running turn (`services/turn-stop.ts`). Undefined while no thread is attached
+   * (a picker that has not chosen, a thread the TUI is moving to), once the connection closed, and on a Codex older
+   * than the check the stop relies on.
+   */
+  readonly turnStop: AgentTurnStopService | undefined;
+  /**
+   * Hands a prompt to the observed thread itself (`services/prompt.ts`), and never to the TUI's composer. Undefined
+   * while {@link turnStop} is for want of a thread or a connection, and on a Codex older than `CODEX_HAND_OVER_SINCE`.
+   */
+  readonly prompt: AgentPromptService | undefined;
   dispose(): Promise<void>;
+}
+
+interface CodexRunningTurn {
+  readonly id: string;
+  readonly items: readonly unknown[];
+}
+
+/**
+ * The turn a thread was running when it was resumed, from the resume's answer and the history read after it. Codex
+ * lists every unfinished turn of a thread that is active as `inProgress`, one a killed session left behind too, so only
+ * the last can be running; on a thread that is not active it lists them as `interrupted`.
+ */
+function runningTurn(
+  resumed: Record<string, unknown> | undefined,
+  turns: readonly unknown[],
+): CodexRunningTurn | undefined {
+  if (str(rec(rec(resumed?.thread)?.status)?.type) !== 'active') return undefined;
+  const last = rec(turns.at(-1));
+  const id = str(last?.id);
+  if (!last || !id || last.status !== 'inProgress') return undefined;
+  return { ...last, id, items: Array.isArray(last.items) ? last.items : [] };
 }
 
 /** A resume's overrides after its preflight. The directory rides only for a briefing, so it leaves with the last field. */
@@ -212,6 +285,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
         }
       : {}),
   };
+  let briefing: AgentRunBriefing = {};
   let briefingWithheld: readonly AgentBriefingWithheld[] = [];
   const client = new AppServerClient(opts.transport);
   const history = new CodexThreadHistory(client);
@@ -233,6 +307,25 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   let railClosed = false;
   let contextWindowObserved = false;
   let observation: ObservationLevel = 'structured';
+  let stopsByTurnId = false;
+  const turnStop = new CodexTurnStopService({
+    request: (method, params) => client.request(method, params),
+    threadId: () => sessionId,
+    isDisposed: () => disposed,
+  });
+  let takesPrompts = false;
+  let asksForSummary = false;
+  let oneConnection = false;
+  let tellsSettings = false;
+  /** Where the observed thread runs, and on whose models, as its last answer said. */
+  let threadCwd: string | undefined;
+  let threadProvider: string | undefined;
+  const prompts = new CodexPromptService({
+    request: (method, params) => client.request(method, params),
+    runtimeSessionId: () => sessionId ?? '',
+    isDisposed: () => disposed,
+    turnSettings: typedTurnSettings,
+  });
   const events = new CodexEventSource({
     sessionId: () => sessionId ?? '',
     turnId: () => currentTurnId,
@@ -242,7 +335,25 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   let hasEventSubscriber = false;
   let historyReplayed = false;
   let pendingHistoryReplay: (() => void) | undefined;
-  let pendingRailClosure: (() => void) | undefined;
+  /** What waits for the replay to end, in its order. */
+  const behindReplay: Array<() => void> = [];
+  let goneReason: string | undefined;
+  /** The observed thread once the TUI has left it. 0.144.0 leaves before it asks for the next thread, 0.179.0 after. */
+  let leftByTui: string | undefined;
+
+  /**
+   * What the TUI asks for with every turn a person types and the thread itself does not keep: a reasoning summary, when
+   * the configuration chooses none, on OpenAI's own models. The models' default is no summary, so a thread that never
+   * had a typed turn would show the person nothing of what Codex thinks.
+   */
+  async function typedTurnSettings(): Promise<Record<string, unknown>> {
+    if (!asksForSummary || threadProvider !== 'openai') return {};
+    const read = await client
+      .request('config/read', { includeLayers: false, ...(threadCwd ? { cwd: threadCwd } : {}) })
+      .catch(() => undefined);
+    const config = rec(rec(read)?.config);
+    return config && (config.model_reasoning_summary ?? null) === null ? { summary: 'auto' } : {};
+  }
 
   function flushHistoryReplay(): void {
     if (!hasEventSubscriber || !pendingHistoryReplay) return;
@@ -266,9 +377,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     events.publish(event, source, nativeEvent, 'authoritative', replay);
   }
 
-  // This connection never starts a turn, so a request it is sent is one Codex
-  // also sent the client that started the turn: in a managed session the TUI,
-  // which asks the person.
+  // Codex sends a turn's requests to every client on its thread, one this
+  // connection started too, so in a managed session the TUI asks the person.
   const approvals = new CodexApprovalService({
     decide: opts.onApproval,
     unhandled: 'defer',
@@ -324,6 +434,8 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     const currentCwd = str(response?.cwd) ?? str(thread?.cwd) ?? fallbackCwd;
     const modelId = str(response?.model) ?? fallbackModel;
     const provider = str(response?.modelProvider);
+    threadCwd = currentCwd ?? threadCwd;
+    threadProvider = provider ?? threadProvider;
     emitMonitorBatch(
       monitorEvidence.bootstrapResponseBatch(
         { ...response, ...(currentCwd ? { cwd: currentCwd } : {}) },
@@ -352,14 +464,23 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     }
   }
 
+  /** Whether the live stream said the turn's start while its thread's history was read, so that it tells the turn. */
+  function beganMeanwhile(turnId: string): boolean {
+    return queuedLiveNotifications.some(
+      ({ method, params }) => method === 'turn/started' && notificationTurnId(params) === turnId,
+    );
+  }
+
   function replayCompletedTurns(turns: readonly unknown[]): Set<string> {
     const replayedTurnIds = new Set<string>();
     for (const value of turns) {
       const turn = rec(value);
       const turnId = str(turn?.id);
       const status = str(turn?.status);
-      // A turn still in progress is left to the live stream; one already replayed is not replayed twice.
+      // A turn still in progress is no history: `sayRunning` says its start. One already replayed is not replayed twice.
       if (!turn || !turnId || status === 'inProgress' || replayedTurnIds.has(turnId)) continue;
+      // Codex records a turn before it says that the thread is active, and lists it as interrupted until then.
+      if (status === 'interrupted' && beganMeanwhile(turnId)) continue;
       replayedTurnIds.add(turnId);
       consumeNotification('turn/started', { threadId: sessionId, turn }, true);
       for (const value of Array.isArray(turn.items) ? turn.items : []) {
@@ -372,6 +493,17 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
       consumeNotification('turn/completed', { threadId: sessionId, turn }, true);
     }
     return replayedTurnIds;
+  }
+
+  /**
+   * The start of the turn a thread was already running when it was joined, as the live stream would have said it: a
+   * `/new` thread can be resumed only once its first prompt runs. What the turn did before the join stays unsaid.
+   */
+  function sayRunning(turn: CodexRunningTurn): void {
+    if (beganMeanwhile(turn.id)) return;
+    consumeNotification('turn/started', { threadId: sessionId, turn });
+    const prompt = turn.items.find((item) => str(rec(item)?.type) === 'userMessage');
+    if (prompt) consumeNotification('item/completed', { threadId: sessionId, turnId: turn.id, item: prompt });
   }
 
   /**
@@ -412,9 +544,11 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
         const resumed = await history.resume(threadId, overrides); // opens the live stream
         if (!current()) return;
         threadPath = str(rec(resumed?.thread)?.path) ?? threadPath;
-        applyEnvironmentFromResponse(resumed, undefined, undefined, configured);
+        // A thread begun in this run has used nothing before it. A forked or resumed one counts on from what it had.
+        applyEnvironmentFromResponse(resumed, undefined, undefined, configured, move === 'new');
         let turns = turnsOf(resumed);
         let incomplete: { readonly reason: string } | undefined;
+        let running: CodexRunningTurn | undefined;
         if (!fresh) {
           // Never throws: history enrichment must never prevent live resume attachment.
           const read = await history.read(threadId, resumed);
@@ -422,10 +556,19 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
           turns = read.turns;
           incomplete = read.incomplete;
           threadPath = read.path ?? threadPath;
+          // A history that is not whole keeps its oldest turns, so its last one says nothing about now.
+          running = incomplete ? undefined : runningTurn(resumed, turns);
+          if (running) turnStop.learn(running.id);
         }
         // A thread this connection just created has no prior turns or usage.
         // Existing and externally discovered threads retain the replay barrier.
         const contextWindow = !fresh && threadPath ? await readLastCodexContextWindow(threadPath) : undefined;
+        if (!current()) return;
+        // Before the run takes a prompt. A thread begun or forked in this run has heard its brief.
+        const untold =
+          fresh || move === 'new' || move === 'fork'
+            ? undefined
+            : await tellChangedBrief(client, threadId, threadPath, briefing.instructions);
         if (!current()) return;
         // The thread's name is its title (`normalization/session.ts`). A thread that is resumed already has the name
         // Codex or a person gave it, and nothing says it again: `thread/started` is for a thread that begins, and
@@ -442,6 +585,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
           },
           'native-hook',
         );
+        if (untold) apply(untold, 'runtime', { threadId });
         // A resumed history can exceed the event source's 256-event startup
         // buffer and evict session:started (leaving the monitor "Starting").
         // Replay only once the runtime has subscribed, so history streams
@@ -474,6 +618,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
             apply(contextWindow, 'native-log', { path: threadPath, bootstrap: 'rollout-token-count' });
           }
           historyReplayed = true;
+          if (running) sayRunning(running);
           // Keep live traffic behind the replay barrier, including traffic
           // received between attachment and the first runtime subscription.
           // A completed turn already in the history read must not be reduced twice.
@@ -482,8 +627,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
             if (turnId && replayedTurnIds.has(turnId) && isTurnStreamNotification(notification.method)) continue;
             consumeNotification(notification.method, notification.params);
           }
-          pendingRailClosure?.();
-          pendingRailClosure = undefined;
+          for (const publish of behindReplay.splice(0)) publish();
         };
         attached = true;
         attaching = false;
@@ -519,18 +663,32 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     if (str(thread.parentThreadId) !== undefined || (source !== undefined && 'subAgent' in source)) return;
     // A picker that has chosen nothing yet: this is its binding, not a move.
     if (sessionId === undefined) return attachThreadOrPublish(threadId, thread);
-    // The old thread is left, not unsubscribed: filtering by id is enough, and an unsubscribe could unload a thread
-    // whose turn still runs.
+    // Filtering by id is enough here: this connection leaves the old thread only as `leaveThread` says.
+    if (leftByTui === sessionId) unsubscribe(sessionId);
+    leftByTui = undefined;
+    emitMonitorBatch(monitorEvidence.leaveThreadBatch(new Date().toISOString()));
     attached = false;
     attaching = false;
     historyReplayed = false;
     pendingHistoryReplay = undefined;
     queuedLiveNotifications.length = 0;
     currentTurnId = undefined;
+    turnStop.reset();
     contextWindowObserved = false;
     threadPath = undefined;
     // `fresh` stays false: a `/new` thread is resumable only from its first prompt, which is then replayed.
     await attachThreadOrPublish(threadId, thread, move);
+  }
+
+  function unsubscribe(threadId: string): void {
+    client.request('thread/unsubscribe', { threadId }).catch(() => undefined);
+  }
+
+  /** A thread the TUI left, as {@link CodexObserver.leaveThread} says. */
+  function leaveThread(threadId: string): void {
+    if (disposed || !bringsToolServers(briefing)) return;
+    if (threadId === sessionId) leftByTui = threadId;
+    else unsubscribe(threadId);
   }
 
   /** Attach with no caller left to hear a provider refusal: it is published, and the attach goes no further. */
@@ -562,6 +720,12 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   }
 
   function receive(method: string, params: Record<string, unknown> | undefined): void {
+    // Before anything below holds it back: a stop is for the turn that runs now, wherever the replay has got to, and a
+    // prompt is confirmed by the thread it was handed to, wherever the TUI has gone since.
+    if (params) {
+      turnStop.observe(method, params);
+      prompts.observe(method, params);
+    }
     if (!attached) {
       const notificationParams = params ?? {};
       if (attaching) {
@@ -590,19 +754,35 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     consumeNotification(method, params ?? {});
   }
 
+  function afterReplay(publish: () => void): void {
+    if (attached && !historyReplayed) behindReplay.push(publish);
+    else publish();
+  }
+
+  /** Both must have come, in either order: the server's exit, and the close that ends what it had still sent. */
+  function sayServerGone(): void {
+    const reason = goneReason;
+    if (reason === undefined || !railClosed) return;
+    afterReplay(() => {
+      emitMonitorBatch(monitorEvidence.serverGoneBatch(new Date().toISOString()));
+      for (const event of normalizer.serverGone(reason)) apply(event, 'runtime', { reason });
+    });
+  }
+
   client.onNotification(receive);
 
   client.onServerRequest((method, params, id) => approvals.handle(method, params, id));
 
   client.onClose(({ code, signal }) => {
     if (disposed) return;
+    prompts.transportClosed();
     // The TUI may still answer, but no resolution can reach this connection any more.
     approvals.settleAll('unknown', { transport: 'closed', code, signal });
     railClosed = true; // let any in-flight attach retry loop exit without ending the host process
     observation = 'terminal-only';
     const observedAt = new Date().toISOString();
     const detail = signal ? `signal:${signal}` : code === null ? 'transport closed' : `exit:${code}`;
-    const publishClosure = () => {
+    afterReplay(() => {
       emitMonitorBatch(monitorEvidence.railUnavailableBatch(observedAt, detail));
       if (attached) {
         apply(
@@ -614,14 +794,18 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
           },
         );
       }
-    };
-    if (attached && !historyReplayed) pendingRailClosure = publishClosure;
-    else publishClosure();
+    });
+    sayServerGone();
   });
 
   try {
     const initialized = await client.request('initialize', { clientInfo: CLIENT_INFO, capabilities: {} });
     client.notify('initialized');
+    stopsByTurnId = codexServerAtLeast(initialized, CODEX_TURN_STOP_SINCE);
+    takesPrompts = codexServerAtLeast(initialized, CODEX_HAND_OVER_SINCE);
+    asksForSummary = codexServerAtLeast(initialized, CODEX_TUI_SUMMARY_SINCE);
+    oneConnection = codexServerAtLeast(initialized, CODEX_ONE_CONNECTION_SINCE);
+    tellsSettings = codexServerAtLeast(initialized, CODEX_TELLS_SETTINGS_SINCE);
     const { settled } = await withholdUntilAccepted(
       { briefing: pickAgentBriefing(opts.start ?? opts.resumeOverrides ?? {}), withheld: [] },
       opts.briefingRefusal,
@@ -633,6 +817,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
           (method, params) => client.request(method, params),
         ),
     );
+    briefing = settled.briefing;
     briefingWithheld = settled.withheld;
     opts = {
       ...opts,
@@ -733,7 +918,10 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     },
     observationLevel: () => observation,
     threadPath: () => threadPath,
+    briefing,
     briefingWithheld,
+    oneConnection,
+    tellsSettings,
     events: {
       onCandidate(listener) {
         const unsubscribe = events.onCandidate(listener);
@@ -752,15 +940,26 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
         throw error;
       }),
     followThread,
+    leaveThread,
+    get turnStop() {
+      return stopsByTurnId && attached && !railClosed ? turnStop : undefined;
+    },
+    get prompt() {
+      return takesPrompts && attached && !railClosed ? prompts : undefined;
+    },
     settingsUpdated(params) {
       if (disposed) return;
       receive('thread/settings/updated', params);
     },
+    serverGone(reason) {
+      goneReason = reason;
+      sayServerGone();
+    },
     async dispose() {
       approvals.settleAll('unknown', { lifecycle: 'dispose' });
       disposed = true; // stop the attach retry loop if it is still running
+      prompts.dispose();
       pendingHistoryReplay = undefined;
-      pendingRailClosure = undefined;
       queuedLiveNotifications.length = 0;
       events.close();
       await client.close();

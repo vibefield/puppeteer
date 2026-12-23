@@ -476,6 +476,64 @@ describe('CodexMonitorEvidence', () => {
     expect(final.subagents).toMatchObject([{ id: CHILD, working: false }]);
   });
 
+  it("quiets the root's own open commands with an interrupted turn, and none of a sub-agent's", () => {
+    const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
+    const command = (threadId: string, id: string) =>
+      evidence.notificationBatch(
+        { method: 'item/started', params: { threadId, item: { type: 'commandExecution', id } } },
+        '2026-08-16T12:00:01.000Z',
+      );
+    evidence.notificationBatch(
+      {
+        method: 'item/started',
+        params: {
+          threadId: THREAD,
+          item: { type: 'subAgentActivity', id: 's', kind: 'started', agentThreadId: CHILD },
+        },
+      },
+      T0,
+    );
+    command(THREAD, 'cmd-root');
+    command(CHILD, 'cmd-child');
+    const ended = evidence.notificationBatch(
+      { method: 'turn/completed', params: { threadId: THREAD, turn: { id: 't1', status: 'interrupted' } } },
+      '2026-08-16T12:00:02.000Z',
+    );
+    expect(ended?.updates).toEqual([
+      expect.objectContaining({ key: 'tool:cmd-root', value: expect.objectContaining({ active: false }) }),
+    ]);
+  });
+
+  it('reads a sub-agent that completed as stopped, not as one that started', () => {
+    // Since 0.173.0 a child's end is said on its parent's thread, as its start is (0.179.0, findings C11).
+    const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
+    const activity = (method: string, kind: string, at: string) =>
+      evidence.notificationBatch(
+        {
+          method,
+          params: {
+            threadId: THREAD,
+            item: { type: 'subAgentActivity', id: `${kind}-1`, kind, agentThreadId: CHILD, agentPath: '/root/helper' },
+          },
+        },
+        at,
+      )!;
+    const batches = [
+      evidence.capabilitiesBatch(T0),
+      activity('item/started', 'started', '2026-08-16T12:00:01.000Z'),
+      activity('item/completed', 'started', '2026-08-16T12:00:02.000Z'),
+    ];
+    expect(project(batches, '2026-08-16T12:00:02.000Z').subagents).toMatchObject([{ id: CHILD, working: true }]);
+    batches.push(
+      activity('item/started', 'completed', '2026-08-16T12:00:03.000Z'),
+      activity('item/completed', 'completed', '2026-08-16T12:00:04.000Z'),
+    );
+    expect(project(batches, '2026-08-16T12:00:04.000Z').subagents).toMatchObject([{ id: CHILD, working: false }]);
+    // Its parent may speak to it again.
+    batches.push(activity('item/started', 'interacted', '2026-08-16T12:00:05.000Z'));
+    expect(project(batches, '2026-08-16T12:00:05.000Z').subagents).toMatchObject([{ id: CHILD, working: true }]);
+  });
+
   it('preserves unknown future strings without turning missing values into zero', () => {
     const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
     const capabilities = evidence.capabilitiesBatch(T0);
@@ -516,6 +574,30 @@ describe('CodexMonitorEvidence', () => {
     },
   );
 
+  it("says the root's turn runs while it does, and nothing of one that is history", () => {
+    const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
+    const boundary = (method: string, status: string) => ({
+      method,
+      params: { threadId: THREAD, turn: { id: 't1', items: [], status } },
+    });
+    const [start, end] = [boundary('turn/started', 'inProgress'), boundary('turn/completed', 'completed')];
+    expect(evidence.notificationBatch(start, T0, 'bootstrap')).toBeNull();
+    expect(evidence.notificationBatch(end, T0, 'bootstrap')).toBeNull();
+    expect(evidence.notificationBatch(start, T0)!.updates).toEqual([
+      {
+        family: 'status',
+        operation: 'upsert',
+        key: 'root-turn',
+        value: { kind: 'activity', activityKind: 'other', active: true, line: 'Working' },
+      },
+    ]);
+    expect(evidence.notificationBatch(end, T0)!.updates).toEqual([
+      { family: 'status', operation: 'retract', key: 'root-turn' },
+    ]);
+    // The end of a turn whose start was not heard has nothing to take back.
+    expect(evidence.notificationBatch(end, T0)).toBeNull();
+  });
+
   it('degrades every observable family on rail loss without inventing lifecycle evidence', () => {
     const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD, epoch: 'test-epoch' });
     evidence.capabilitiesBatch(T0);
@@ -523,5 +605,189 @@ describe('CodexMonitorEvidence', () => {
     expect(lost).toMatchObject({ readiness: 'degraded', completeness: 'unavailable', updates: [] });
     expect(lost.capabilities?.find(({ family }) => family === 'usage')).toMatchObject({ support: 'degraded' });
     expect(lost.coverage?.every(({ completeness }) => completeness === 'unavailable')).toBe(true);
+  });
+});
+
+describe('the live price of a Codex turn', () => {
+  const SOL = { modelId: 'gpt-6.1-sol', serviceTier: 'default' };
+  const TERRA = { modelId: 'gpt-6.1-terra', serviceTier: 'default' };
+  /** What one request of these conversations costs at a model. */
+  const at = (model: object) => ({
+    providerId: 'openai',
+    ...model,
+    inputTokens: 10,
+    cacheReadTokens: 0,
+    cacheCreationTokens: 0,
+    outputTokens: 5,
+    contextTokens: 10,
+  });
+  const MIX = { gap: 'model-change' };
+
+  /** One conversation as Codex tells it: the settings, a turn's start, then a count for each request, naming its turn. */
+  function conversation(began: 'thread/start' | 'thread/resume' = 'thread/start') {
+    const evidence = new CodexMonitorEvidence({ nativeSessionId: () => THREAD });
+    evidence.bootstrapResponseBatch(
+      { thread: { id: THREAD }, model: 'gpt-6.1-sol', modelProvider: 'openai', serviceTier: null },
+      T0,
+      began,
+      {},
+      began === 'thread/start',
+    );
+    const tell = (method: string, params: Record<string, unknown>, phase: 'bootstrap' | 'live' = 'live') =>
+      evidence.notificationBatch({ method, params: { threadId: THREAD, ...params } }, T0, phase);
+    const compaction = (method: string) => () =>
+      tell(method, { turnId: 'any', item: { type: 'contextCompaction', id: 'c' } });
+    /** Ten tokens in and five out for each request, and the last one's own beside the total. */
+    const used = (turnId: string | undefined, requests: number) => {
+      const use = (times: number) => ({
+        totalTokens: 15 * times,
+        inputTokens: 10 * times,
+        cachedInputTokens: 0,
+        outputTokens: 5 * times,
+      });
+      return { turnId, tokenUsage: { total: use(requests), last: use(1) } };
+    };
+    return {
+      /** A turn of the conversation's past, told while the run joins it. */
+      history(id: string, requests: number) {
+        tell('turn/started', { turn: { id } }, 'bootstrap');
+        tell('thread/tokenUsage/updated', used(id, requests), 'bootstrap');
+      },
+      settings: (chosen: { modelId: string; serviceTier: string }) =>
+        tell('thread/settings/updated', {
+          threadSettings: { model: chosen.modelId, serviceTier: chosen.serviceTier },
+        }),
+      rerouted: (toModel: string) => tell('model/rerouted', { fromModel: 'gpt-6.1-sol', toModel }),
+      turn: (id: string) => tell('turn/started', { turn: { id } }),
+      compacts: compaction('item/started'),
+      compacted: compaction('item/completed'),
+      /** The price told with the count that comes when the conversation's requests are `requests` in all. */
+      count(turnId: string | undefined, requests: number) {
+        const batch = tell('thread/tokenUsage/updated', used(turnId, requests));
+        const [usage] = batch ? family(batch, 'usage') : [];
+        return usage?.operation === 'upsert' && usage.family === 'usage' ? usage.value.pricing : undefined;
+      },
+    };
+  }
+
+  it('is by the model the turn began at, whatever was chosen since the last count', () => {
+    const { settings, turn, count } = conversation();
+    // The start names no tier, and Codex's screen names one with the first words typed into it.
+    settings(SOL);
+    turn('one');
+    expect(count('one', 1)).toEqual(at(SOL));
+    // `/model` between two turns.
+    settings(TERRA);
+    turn('two');
+    expect(count('two', 2)).toEqual(at(TERRA));
+    expect(count('two', 3)).toEqual(at(TERRA));
+    // There and back again.
+    settings(SOL);
+    settings(TERRA);
+    turn('three');
+    expect(count('three', 4)).toEqual(at(TERRA));
+  });
+
+  it('is by the model that answers after a resume, once the old count is known', () => {
+    const known = conversation('thread/resume');
+    // Codex tells the old count again at the resume, for a turn this run never saw begin.
+    expect(known.count('an earlier one', 3)).toMatchObject({ gap: 'baseline' });
+    known.settings(TERRA);
+    known.turn('one');
+    expect(known.count('one', 4)).toEqual(at(TERRA));
+
+    // An older Codex does not. Its first count may be the old one, told again by a request that failed.
+    const unknown = conversation('thread/resume');
+    unknown.settings(TERRA);
+    unknown.turn('one');
+    expect(unknown.count('one', 3)).toMatchObject({ gap: 'baseline' });
+    expect(unknown.count('one', 4)).toEqual(at(TERRA));
+  });
+
+  it.each([
+    ['a model picked while it runs', (told: ReturnType<typeof conversation>) => told.settings(TERRA)],
+    ['a model Codex went over to', (told: ReturnType<typeof conversation>) => told.rerouted('gpt-6.1-terra')],
+  ])('is none for the rest of a turn after %s', (_, change) => {
+    const told = conversation();
+    told.settings(SOL);
+    told.turn('one');
+    expect(told.count('one', 1)).toEqual(at(SOL));
+    change(told);
+    expect(told.count('one', 2)).toMatchObject(MIX);
+    // The same count again, as a request that fails tells it, says nothing of the model.
+    expect(told.count('one', 2)).toBeUndefined();
+    expect(told.count('one', 3)).toMatchObject(MIX);
+    told.turn('two');
+    expect(told.count('two', 4)).toEqual(at(TERRA));
+  });
+
+  it('is none for a count that holds more than the request it was told after', () => {
+    const { settings, turn, count } = conversation();
+    settings(SOL);
+    turn('one'); // Its count was never told.
+    settings(TERRA);
+    turn('two');
+    expect(count('two', 2)).toMatchObject(MIX);
+    expect(count('two', 3)).toEqual(at(TERRA));
+    // The rest of a turn whose model changed is no different.
+    settings(SOL);
+    expect(count('two', 4)).toMatchObject(MIX);
+    turn('three');
+    expect(count('three', 6)).toMatchObject(MIX);
+  });
+
+  it('is never by a later model for a count that comes after the next turn began', () => {
+    const { settings, turn, count } = conversation();
+    settings(SOL);
+    turn('one');
+    expect(count('one', 1)).toEqual(at(SOL));
+    settings(TERRA);
+    turn('two');
+    expect(count('one', 1)).toBeUndefined();
+    expect(count('one', 2)).toMatchObject(MIX);
+    expect(count('one', 3)).toMatchObject(MIX);
+    expect(count('two', 4)).toEqual(at(TERRA));
+    // Where nothing was chosen in between there is nothing to tell apart.
+    turn('three');
+    expect(count('two', 5)).toEqual(at(TERRA));
+  });
+
+  it('is as before where a count names no turn whose start was told', () => {
+    const { history, settings, turn, count } = conversation('thread/resume');
+    history('an earlier one', 2);
+    settings(SOL);
+    expect(count('a running one', 3)).toMatchObject({ gap: 'baseline' });
+    expect(count('a running one', 4)).toEqual(at(SOL));
+    settings(TERRA);
+    expect(count('a running one', 5)).toMatchObject(MIX);
+    expect(count('a running one', 6)).toEqual(at(TERRA));
+    // The same count again: nothing was used between the two, so what comes after is the new model's.
+    settings(SOL);
+    expect(count('a running one', 6)).toBeUndefined();
+    expect(count('a running one', 7)).toEqual(at(SOL));
+    turn('one');
+    settings(TERRA);
+    expect(count(undefined, 8)).toMatchObject(MIX);
+    expect(count(undefined, 9)).toEqual(at(TERRA));
+  });
+
+  it("is none for the compaction a turn begins with, which Codex may run on the last turn's model", () => {
+    const { settings, turn, compacts, compacted, count } = conversation();
+    settings(SOL);
+    turn('one');
+    expect(count('one', 1)).toEqual(at(SOL));
+    settings(TERRA);
+    turn('two');
+    compacts();
+    expect(count('two', 2)).toMatchObject(MIX);
+    compacted();
+    expect(count('two', 3)).toEqual(at(TERRA));
+    // One in the middle of a turn runs on the turn's own.
+    compacts();
+    expect(count('two', 4)).toEqual(at(TERRA));
+    // Codex ends a turn whose compaction failed without a word about the compaction.
+    settings(SOL);
+    turn('three');
+    expect(count('three', 5)).toEqual(at(SOL));
   });
 });

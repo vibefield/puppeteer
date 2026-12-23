@@ -3,7 +3,47 @@ import { type CategoryNormalization, type CodexNormalizationInput, rec, str, too
 
 /** Codex tool items -> Core tool lifecycle events. */
 export class CodexToolNormalizer {
+  /** Calls without an end so far, but for commands: those outlive the turn that started them. */
+  private readonly open = new Map<string, { started: ToolEvent; turnId: string | undefined }>();
+
   normalize(input: CodexNormalizationInput): CategoryNormalization<ToolEvent> {
+    if (input.method === 'turn/completed') return { handled: false, events: this.endOfTurn(input) };
+    const result = this.normalizeItem(input);
+    for (const event of result.events) {
+      if (event.type === 'tool:completed' || event.type === 'tool:failed') this.open.delete(event.toolCallId);
+      else if (event.presentation?.kind !== 'command') {
+        this.open.set(event.toolCallId, { started: event, turnId: input.turnId });
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Codex sends no `item/completed` for the call an interrupted turn was in (an MCP call, 0.179.0, findings C11), so
+   * the turn's end is the call's too. A command is not closed here: it goes on running, and its own end is still to
+   * come.
+   */
+  private endOfTurn(input: CodexNormalizationInput): ToolEvent[] {
+    const ended = this.close((turnId) => turnId === input.turnId, 'turn interrupted');
+    return rec(input.params.turn)?.status === 'interrupted' ? ended : [];
+  }
+
+  /** Every call without an end, where Codex can say none any more. */
+  serverGone(reason: string): ToolEvent[] {
+    return this.close(() => true, reason);
+  }
+
+  private close(chosen: (turnId: string | undefined) => boolean, error: string): ToolEvent[] {
+    const events: ToolEvent[] = [];
+    for (const [toolCallId, { started, turnId }] of this.open) {
+      if (!chosen(turnId)) continue;
+      this.open.delete(toolCallId);
+      events.push({ type: 'tool:failed', toolCallId, tool: started.tool, error, presentation: started.presentation });
+    }
+    return events;
+  }
+
+  private normalizeItem(input: CodexNormalizationInput): CategoryNormalization<ToolEvent> {
     const events: ToolEvent[] = [];
     if (input.method !== 'item/started' && input.method !== 'item/completed') return { handled: false, events };
     const item = rec(input.params.item);

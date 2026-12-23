@@ -4,12 +4,15 @@
  * The app-server's socket transports (unix AND tcp) frame JSON-RPC as
  * WebSocket; only stdio:// is NDJSON (CODEX-SURFACE-FINDINGS §8). For the
  * desktop host we run one private app-server and connect a controller over it.
- * POSIX uses a Unix socket (no port, filesystem-scoped); Windows uses an
- * ephemeral loopback WebSocket because Codex does not expose a named-pipe
- * listener. The same small RFC-6455 client handles both byte transports and is
- * exposed as a `Transport`, so `createCodexSession` stays endpoint-agnostic.
+ * It listens on an ephemeral loopback port, where Codex can ask who connects;
+ * its unix listener never does (findings C13), so one that a host asks for is
+ * open to every program of this user. The same small RFC-6455 client handles
+ * both byte transports and is exposed as a `Transport`, so `createCodexSession`
+ * stays endpoint-agnostic.
  *
- * Localhost/UDS needs no auth token (the bearer is for remote/pairing).
+ * Any program of the same user can reach a loopback port, so each connection
+ * brings the app-server's word (`app-server-token.ts`). Codex's own TUI cannot
+ * be handed it unseen, so the TUI comes in through the relay below, which adds it.
  */
 
 import net from 'node:net';
@@ -18,6 +21,7 @@ import { realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Transport } from './app-server-client.js';
+import type { AppServerToken } from './app-server-token.js';
 
 // ─── RFC 6455 framing ──────────────────────────────────────────────────────
 
@@ -54,6 +58,8 @@ function encodeFrame(opcode: number, payload: Buffer): Buffer {
 interface DecodedFrame {
   opcode: number;
   payload: Buffer;
+  /** The bytes it came in: its frame, or all the frames of a message sent in fragments. */
+  raw: Buffer;
 }
 
 /**
@@ -64,14 +70,14 @@ interface DecodedFrame {
 class FrameDecoder {
   private buf = Buffer.alloc(0);
   private fragmentedOpcode: number | undefined;
-  private fragmentedPayloads: Buffer[] = [];
+  private fragments: { payload: Buffer; raw: Buffer }[] = [];
   private fragmentedBytes = 0;
 
-  feed(chunk: Buffer): DecodedFrame[] {
+  /** The frames `chunk` completes, each as it is read. A framing error throws and leaves what is unread in `rest`. */
+  *feed(chunk: Buffer): Generator<DecodedFrame, void> {
     this.buf = Buffer.concat([this.buf, chunk]);
-    const frames: DecodedFrame[] = [];
     for (;;) {
-      if (this.buf.length < 2) break;
+      if (this.buf.length < 2) return;
       const first = this.buf[0]!;
       const b1 = this.buf[1]!;
       const fin = (first & 0x80) !== 0;
@@ -81,64 +87,68 @@ class FrameDecoder {
       let len = b1 & 0x7f;
       let off = 2;
       if (len === 126) {
-        if (this.buf.length < 4) break;
+        if (this.buf.length < 4) return;
         len = this.buf.readUInt16BE(2);
         off = 4;
       } else if (len === 127) {
-        if (this.buf.length < 10) break;
+        if (this.buf.length < 10) return;
         const wideLength = this.buf.readBigUInt64BE(2);
         if (wideLength > BigInt(MAX_MESSAGE_BYTES)) throw new Error('WebSocket frame exceeds message limit');
         len = Number(wideLength);
         off = 10;
       }
       if (len > MAX_MESSAGE_BYTES) throw new Error('WebSocket frame exceeds message limit');
-      if (opcode >= OP_CLOSE && (!fin || len > 125)) throw new Error('invalid fragmented WebSocket control frame');
+      if (opcode >= OP_CLOSE) {
+        if (!fin || len > 125) throw new Error('invalid fragmented WebSocket control frame');
+        if (opcode !== OP_CLOSE && opcode !== OP_PING && opcode !== OP_PONG) {
+          throw new Error(`unsupported WebSocket control opcode ${opcode}`);
+        }
+      } else if (opcode === OP_CONTINUATION) {
+        if (this.fragmentedOpcode === undefined) throw new Error('unexpected WebSocket continuation frame');
+        if (this.fragmentedBytes + len > MAX_MESSAGE_BYTES) throw new Error('WebSocket message exceeds message limit');
+      } else {
+        if (opcode !== OP_TEXT && opcode !== OP_BINARY) throw new Error(`unsupported WebSocket opcode ${opcode}`);
+        if (this.fragmentedOpcode !== undefined) throw new Error('new WebSocket data frame during fragmented message');
+      }
       let maskKey: Buffer | undefined;
       if (masked) {
-        if (this.buf.length < off + 4) break;
+        if (this.buf.length < off + 4) return;
         maskKey = this.buf.subarray(off, off + 4);
         off += 4;
       }
-      if (this.buf.length < off + len) break;
+      if (this.buf.length < off + len) return;
       let payload = this.buf.subarray(off, off + len);
       if (maskKey) {
         const u = Buffer.alloc(len);
         for (let i = 0; i < len; i++) u[i] = payload[i]! ^ maskKey[i % 4]!;
         payload = u;
       }
+      const raw = this.buf.subarray(0, off + len);
       this.buf = this.buf.subarray(off + len);
 
-      if (opcode >= OP_CLOSE) {
-        if (opcode !== OP_CLOSE && opcode !== OP_PING && opcode !== OP_PONG) {
-          throw new Error(`unsupported WebSocket control opcode ${opcode}`);
-        }
-        frames.push({ opcode, payload });
+      if (fin && opcode !== OP_CONTINUATION) {
+        yield { opcode, payload, raw };
         continue;
       }
-      if (opcode === OP_CONTINUATION) {
-        if (this.fragmentedOpcode === undefined) throw new Error('unexpected WebSocket continuation frame');
-        this.fragmentedPayloads.push(payload);
-        this.fragmentedBytes += payload.length;
-        if (this.fragmentedBytes > MAX_MESSAGE_BYTES) throw new Error('WebSocket message exceeds message limit');
-        if (fin) {
-          frames.push({ opcode: this.fragmentedOpcode, payload: Buffer.concat(this.fragmentedPayloads) });
-          this.fragmentedOpcode = undefined;
-          this.fragmentedPayloads = [];
-          this.fragmentedBytes = 0;
-        }
-        continue;
-      }
-      if (opcode !== OP_TEXT && opcode !== OP_BINARY) throw new Error(`unsupported WebSocket opcode ${opcode}`);
-      if (this.fragmentedOpcode !== undefined) throw new Error('new WebSocket data frame during fragmented message');
-      if (fin) {
-        frames.push({ opcode, payload });
-      } else {
-        this.fragmentedOpcode = opcode;
-        this.fragmentedPayloads = [payload];
-        this.fragmentedBytes = payload.length;
-      }
+      if (opcode !== OP_CONTINUATION) this.fragmentedOpcode = opcode;
+      this.fragments.push({ payload, raw });
+      this.fragmentedBytes += len;
+      if (!fin) continue;
+      const message: DecodedFrame = {
+        opcode: this.fragmentedOpcode!,
+        payload: Buffer.concat(this.fragments.map((fragment) => fragment.payload)),
+        raw: Buffer.concat(this.fragments.map((fragment) => fragment.raw)),
+      };
+      this.fragmentedOpcode = undefined;
+      this.fragments = [];
+      this.fragmentedBytes = 0;
+      yield message;
     }
-    return frames;
+  }
+
+  /** What has come and belongs to no message handed out. */
+  rest(): Buffer {
+    return Buffer.concat([...this.fragments.map((fragment) => fragment.raw), this.buf]);
   }
 }
 
@@ -152,6 +162,7 @@ export interface WsUnixTransportOptions {
 interface RawWebSocketTransportOptions {
   host: string;
   requestTarget?: string;
+  token?: AppServerToken | undefined;
 }
 
 /**
@@ -164,8 +175,8 @@ export function wsOverUnixTransport(socketPath: string, opts: WsUnixTransportOpt
   return websocketTransport(net.connect(socketPath), { host: opts.host ?? 'localhost' });
 }
 
-/** Connect to a TCP WebSocket endpoint exposed by a loopback app-server. */
-export function wsOverTcpTransport(remoteAddress: string): Transport {
+/** Connect to a TCP WebSocket endpoint exposed by a loopback app-server, with the word it asks for. */
+export function wsOverTcpTransport(remoteAddress: string, token?: AppServerToken): Transport {
   const endpoint = new URL(remoteAddress);
   if (endpoint.protocol !== 'ws:') throw new Error(`expected a ws:// app-server endpoint, got ${remoteAddress}`);
   if (endpoint.username || endpoint.password)
@@ -175,6 +186,7 @@ export function wsOverTcpTransport(remoteAddress: string): Transport {
   return websocketTransport(net.connect({ host: hostname, port }), {
     host: endpoint.host,
     requestTarget: `${endpoint.pathname}${endpoint.search}`,
+    token,
   });
 }
 
@@ -227,6 +239,7 @@ function websocketTransport(sock: net.Socket, opts: RawWebSocketTransportOptions
         `Upgrade: websocket\r\n` +
         `Connection: Upgrade\r\n` +
         `Sec-WebSocket-Key: ${key}\r\n` +
+        (opts.token ? `Authorization: ${opts.token.bearer()}\r\n` : '') +
         `Sec-WebSocket-Version: 13\r\n\r\n`,
     );
   });
@@ -279,14 +292,22 @@ function websocketTransport(sock: net.Socket, opts: RawWebSocketTransportOptions
 }
 
 export type AppServerEndpoint =
-  { readonly kind: 'unix'; readonly path: string } | { readonly kind: 'websocket'; readonly url: string };
+  | { readonly kind: 'unix'; readonly path: string }
+  | {
+      readonly kind: 'websocket';
+      readonly url: string;
+      /** The word the app-server there asks for. Who holds the endpoint holds the word, so no connection goes without. */
+      readonly token?: AppServerToken | undefined;
+    };
 
 export function appServerRemoteAddress(endpoint: AppServerEndpoint): string {
   return endpoint.kind === 'unix' ? `unix://${endpoint.path}` : endpoint.url;
 }
 
 export function connectAppServerEndpoint(endpoint: AppServerEndpoint): Transport {
-  return endpoint.kind === 'unix' ? wsOverUnixTransport(endpoint.path) : wsOverTcpTransport(endpoint.url);
+  return endpoint.kind === 'unix'
+    ? wsOverUnixTransport(endpoint.path)
+    : wsOverTcpTransport(endpoint.url, endpoint.token);
 }
 
 function connectEndpoint(endpoint: AppServerEndpoint): net.Socket {
@@ -302,41 +323,68 @@ export interface WebSocketTapProxy {
   /** Available after `ready()`; the native TUI connects to this endpoint. */
   endpoint(): AppServerEndpoint;
   ready(): Promise<void>;
+  /**
+   * Let nobody in any more, and keep the address: once the app-server is gone, another program could listen where it
+   * was, or where the relay is, and answer the TUI that comes back in its name.
+   */
+  shut(): void;
   dispose(): Promise<void>;
+}
+
+/** Whom the relay lets in. */
+export interface WebSocketTapDoor {
+  /** Hears of each guest that is let in, by its number. Every one but the first came after another had left. */
+  onGuest?: ((nth: number) => void) | undefined;
+  /** Hears that somebody was turned away, once until the next guest is let in. */
+  onTurnedAway?: (() => void) | undefined;
+  /** The bearer token that a client must bring to be let in. */
+  word?: string | undefined;
+  /**
+   * Let in every client that comes, beside those that are in. The address is then a unix socket where there is one,
+   * which only this user's programs reach.
+   */
+  open?: boolean | undefined;
 }
 
 /**
  * What a tap reads of the app-server's answers to the TUI. Every server frame is framed (a message is only found by
- * reading the frames before it), but its JSON is parsed and handed over only while `waiting()` says a request the
- * tap cares about is unanswered, so the replies and notifications of an ordinary turn cost no parse.
+ * reading the frames before it), but its JSON is parsed and handed over only when `waiting` says so: a request the
+ * tap cares about is unanswered, or the frame's bytes name a notification it cares about. The replies and
+ * notifications of an ordinary turn cost no parse.
  */
 export interface WebSocketTapServerReader {
-  waiting(): boolean;
+  waiting(frame: Buffer): boolean;
   message(message: unknown): void;
+}
+
+/** What of each chunk comes after the upgrade's headers, and undefined until those are whole. */
+function pastUpgrade(): (chunk: Buffer) => Buffer | undefined {
+  let headers: Buffer | undefined = Buffer.alloc(0);
+  return (chunk) => {
+    if (headers === undefined) return chunk;
+    headers = Buffer.concat([headers, chunk]);
+    const end = headers.indexOf('\r\n\r\n');
+    if (end < 0) return undefined;
+    const framed = headers.subarray(end + 4);
+    headers = undefined;
+    return framed;
+  };
 }
 
 /** Text frames of one direction, decoded past the upgrade's headers; a framing error resets it and forwarding goes on. */
 function createTapReader(
   onMessage: (message: unknown) => void,
-  parse: () => boolean = () => true,
+  parse: (frame: Buffer) => boolean = () => true,
 ): (chunk: Buffer) => void {
   let decoder = new FrameDecoder();
-  let upgraded = false;
-  let headers = Buffer.alloc(0);
+  const framedOf = pastUpgrade();
   return (chunk) => {
-    let framed = chunk;
-    if (!upgraded) {
-      headers = Buffer.concat([headers, chunk]);
-      const end = headers.indexOf('\r\n\r\n');
-      if (end < 0) return;
-      upgraded = true;
-      framed = headers.subarray(end + 4);
-      headers = Buffer.alloc(0);
-    }
+    const framed = framedOf(chunk);
+    if (framed === undefined) return;
     try {
       for (const frame of decoder.feed(framed)) {
         if (frame.opcode !== OP_TEXT && frame.opcode !== OP_BINARY) continue;
-        if (!parse()) continue;
+        if (!parse(frame.payload)) continue;
         try {
           onMessage(JSON.parse(frame.payload.toString('utf8')));
         } catch {
@@ -351,23 +399,117 @@ function createTapReader(
   };
 }
 
+/**
+ * The client's bytes with one of its messages changed on the way. A frame waits here until it is whole, and goes on as
+ * the bytes it came in unless `amend` answers another message for it. A framing this reader does not know ends the
+ * reading: what waited, and all that follows, goes on as it came.
+ */
+function createTapAmender(
+  onMessage: (message: unknown) => void,
+  amend: (message: unknown) => unknown,
+): (chunk: Buffer) => Buffer {
+  const decoder = new FrameDecoder();
+  const framedOf = pastUpgrade();
+  let unreadable = false;
+  const passing = ({ opcode, payload, raw }: DecodedFrame): Buffer => {
+    if (opcode !== OP_TEXT && opcode !== OP_BINARY) return raw;
+    try {
+      const message: unknown = JSON.parse(payload.toString('utf8'));
+      onMessage(message);
+      const amended = amend(message);
+      if (amended !== undefined) return encodeFrame(OP_TEXT, Buffer.from(JSON.stringify(amended), 'utf8'));
+    } catch {
+      // Non-JSON frames remain transparently forwarded.
+    }
+    return raw;
+  };
+  return (chunk) => {
+    const framed = unreadable ? undefined : framedOf(chunk);
+    if (framed === undefined) return chunk;
+    const going = [chunk.subarray(0, chunk.length - framed.length)];
+    try {
+      for (const frame of decoder.feed(framed)) going.push(passing(frame));
+    } catch {
+      unreadable = true;
+      going.push(decoder.rest());
+    }
+    return Buffer.concat(going);
+  };
+}
+
+const MAX_UPGRADE_BYTES = 16 * 1024;
+/** The answer to whoever is not let in. Codex's TUI prints the status and ends, or tries again if it was in before. */
+const TURNED_AWAY = 'HTTP/1.1 409 Conflict\r\nContent-Length: 0\r\nConnection: close\r\n\r\n';
+
+/** Hands over an arrival's upgrade request once it is whole, with what came after it. One that grows too long is cut. */
+function readUpgrade(arrival: net.Socket, whole: (request: string, rest: Buffer) => void): void {
+  let came = Buffer.alloc(0);
+  const read = (chunk: Buffer): void => {
+    came = Buffer.concat([came, chunk]);
+    const end = came.indexOf('\r\n\r\n');
+    if (end < 0) {
+      if (came.length > MAX_UPGRADE_BYTES) arrival.destroy();
+      return;
+    }
+    arrival.off('data', read);
+    whole(came.subarray(0, end).toString('latin1'), came.subarray(end + 4));
+  };
+  arrival.on('data', read);
+}
+
+/** Whether a request can be the TUI's. A web page names its origin, and what asks for no WebSocket is no client. */
+const asksAsTui = (request: string): boolean =>
+  /^upgrade:[ \t]*websocket[ \t]*$/im.test(request) && !/^origin:/im.test(request);
+
+/**
+ * The TUI's request as it goes on: with the app-server's word in the place of any it brought, and without its offer to
+ * compress, under which a tap could read no message.
+ */
+function admitted(request: string, token: AppServerToken | undefined): string {
+  const [line, ...headers] = request
+    .split('\r\n')
+    .filter((header) => !/^(?:authorization|x-codex-app-server-compression):/i.test(header));
+  return [line, ...headers, ...(token ? [`Authorization: ${token.bearer()}`] : []), '', ''].join('\r\n');
+}
+
+/** Whether a request brings the word, where one is asked for. */
+const brings = (request: string, word: string | undefined): boolean =>
+  word === undefined || /^authorization:[ \t]*bearer[ \t]+(\S+)[ \t]*$/im.exec(request)?.[1] === word;
+
 let tapCounter = 0;
 
 /**
- * Transparent local proxy for a native Codex TUI connection. Bytes remain
- * untouched both ways; client WebSocket text frames are decoded to learn what
- * the TUI asks for (the thread a native resume picker selected, a thread it
- * starts, resumes or forks), and server frames, when a reader is given, to
- * hear the answer that names the thread. The proxy mirrors the upstream
- * endpoint kind, so it works over both POSIX UDS and Windows loopback.
+ * The relay a native Codex TUI connects to, and the door of the app-server
+ * behind it: the TUI cannot be handed the app-server's word unseen, so the
+ * relay adds it. It lets in one guest at a time. Whoever else comes is turned
+ * away before a byte of theirs reaches the app-server, and once the guest has
+ * left, one more is let in: the TUI comes back by itself when its connection
+ * breaks, and one started with its list of conversations closes a first
+ * connection before it opens the next. The TUI is told by the word it was
+ * given (`WebSocketTapDoor`). Another program that has read it can still be in
+ * before the TUI. While that one is in, the TUI is turned away and ends, which
+ * ends the run, and `onTurnedAway` is what says why. Once it has left, the TUI
+ * is let in after it, and `onGuest` counts them.
+ *
+ * Everything after the upgrade is untouched both ways; client WebSocket text
+ * frames are decoded to learn what the TUI asks for (the thread a native resume
+ * picker selected, a thread it starts, resumes or forks), and server frames,
+ * when a reader is given, to hear the answer that names the thread. The relay
+ * mirrors the upstream endpoint's kind, but for an open door (`WebSocketTapDoor`).
+ *
+ * `amendClientMessage`, when it is given, is asked about every client message
+ * before it goes on. What it answers goes in the message's place; undefined
+ * leaves the message as the bytes it came in.
  */
 export function createWebSocketTapProxy(
   upstreamEndpoint: AppServerEndpoint,
   onClientMessage: (message: unknown) => void,
   onServerMessage?: WebSocketTapServerReader,
+  amendClientMessage?: (message: unknown) => unknown,
+  door: WebSocketTapDoor = {},
 ): WebSocketTapProxy {
   const socketPath =
-    upstreamEndpoint.kind === 'unix'
+    upstreamEndpoint.kind === 'unix' || (door.open && process.platform !== 'win32')
       ? join(realpathSync(tmpdir()), `cx-tap-${process.pid}-${tapCounter++}.sock`)
       : undefined;
   let localEndpoint: AppServerEndpoint | undefined = socketPath ? { kind: 'unix', path: socketPath } : undefined;
@@ -386,35 +528,66 @@ export function createWebSocketTapProxy(
     sockets.add(socket);
     socket.once('close', () => sockets.delete(socket));
   };
-  const server = net.createServer((downstream) => {
+  const relay = (downstream: net.Socket, request: string, rest: Buffer): void => {
     const upstream = connectEndpoint(upstreamEndpoint);
-    track(downstream);
     track(upstream);
+    const amendClient = amendClientMessage && createTapAmender(onClientMessage, amendClientMessage);
     const readClient = createTapReader(onClientMessage);
     const readServer =
       onServerMessage === undefined
         ? undefined
         : createTapReader(
             (message) => onServerMessage.message(message),
-            () => onServerMessage.waiting(),
+            (frame) => onServerMessage.waiting(frame),
           );
 
     upstream.on('data', (chunk) => {
       downstream.write(chunk);
       readServer?.(chunk);
     });
-    downstream.on('data', (chunk) => {
+    const fromClient = (chunk: Buffer): void => {
+      if (amendClient) {
+        upstream.write(amendClient(chunk));
+        return;
+      }
       upstream.write(chunk);
       readClient(chunk);
-    });
-    const close = (): void => {
-      downstream.destroy();
-      upstream.destroy();
     };
+    const token = upstreamEndpoint.kind === 'websocket' ? upstreamEndpoint.token : undefined;
+    fromClient(Buffer.concat([Buffer.from(admitted(request, token), 'latin1'), rest]));
+    downstream.on('data', fromClient);
     downstream.on('close', () => upstream.destroy());
-    downstream.on('error', close);
     upstream.on('close', () => downstream.destroy());
-    upstream.on('error', close);
+    upstream.on('error', () => downstream.destroy());
+  };
+
+  let shut = false;
+  let guest: net.Socket | undefined;
+  let guests = 0;
+  let toldOfOthers = false;
+  const admit = (arrival: net.Socket, request: string): boolean => {
+    if (shut || !asksAsTui(request)) return false;
+    if (door.open) return true;
+    if (!brings(request, door.word) || (guest && !guest.destroyed)) {
+      if (!toldOfOthers) door.onTurnedAway?.();
+      toldOfOthers = true;
+      return false;
+    }
+    guest = arrival;
+    guests += 1;
+    toldOfOthers = false;
+    door.onGuest?.(guests);
+    return true;
+  };
+  const server = net.createServer((arrival) => {
+    track(arrival);
+    arrival.on('error', () => arrival.destroy());
+    // Whoever hangs up is gone at once, and a guest's place is free.
+    arrival.on('end', () => arrival.destroy());
+    readUpgrade(arrival, (request, rest) => {
+      if (admit(arrival, request)) relay(arrival, request, rest);
+      else arrival.end(TURNED_AWAY);
+    });
   });
   server.on('error', (error) => {
     if (readySettled) return;
@@ -444,6 +617,9 @@ export function createWebSocketTapProxy(
       return localEndpoint;
     },
     ready: () => readyPromise,
+    shut() {
+      shut = true;
+    },
     dispose() {
       if (disposal) return disposal;
       for (const socket of sockets) socket.destroy();

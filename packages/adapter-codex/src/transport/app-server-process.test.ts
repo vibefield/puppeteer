@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { inspect } from 'node:util';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import type { ChildProcess } from 'node:child_process';
@@ -141,15 +143,17 @@ describe('spawnAppServer process contract', () => {
     const server = spawnAppServer({
       executable: 'codex-test.exe',
       transport: 'websocket',
+      cwd: 'C:\\work',
       env: { CODEX_HOME: 'C:\\isolated-codex' },
     });
 
     expect(() => server.endpoint()).toThrow('before ready');
     expect(mocks.spawn).toHaveBeenCalledWith(
       'codex-test.exe',
-      ['app-server', '--listen', 'ws://127.0.0.1:0'],
+      expect.arrayContaining(['app-server', '--listen', 'ws://127.0.0.1:0']),
       expect.objectContaining({
         stdio: ['ignore', 'ignore', 'pipe'],
+        cwd: 'C:\\work',
         env: expect.objectContaining({ CODEX_HOME: 'C:\\isolated-codex' }),
       }),
     );
@@ -157,11 +161,69 @@ describe('spawnAppServer process contract', () => {
     child.stderr.write('codex app-server (WebSockets)\n  listen');
     child.stderr.write('ing on: ws://127.0.0.1:60421\n');
     await server.ready();
-    expect(server.endpoint()).toEqual({ kind: 'websocket', url: 'ws://127.0.0.1:60421' });
+    expect(server.endpoint()).toMatchObject({ kind: 'websocket', url: 'ws://127.0.0.1:60421' });
 
     await Promise.all([server.dispose(), server.dispose()]);
     expect(child.kill).toHaveBeenCalledOnce();
     expect(child.kill).toHaveBeenCalledWith('SIGTERM');
+  });
+
+  it('reads the loopback endpoint from a start line written in colour', async () => {
+    // What codex-cli 0.179.0 writes when its environment forces colours (FORCE_COLOR): the label and the address are
+    // styled apart, so escape codes stand between them, and here a chunk ends inside one.
+    const child = new FakeChildProcess();
+    mocks.spawn.mockReturnValue(child.asChildProcess());
+    const server = spawnAppServer({ executable: 'codex-test', transport: 'websocket' });
+
+    child.stderr.write('\x1b[36;1mcodex app-server (WebSockets)\x1b[0m\n  \x1b[2mlistening on:\x1b[0m \x1b[3');
+    child.stderr.write(
+      '2mws://127.0.0.1:60421\x1b[0m\n  \x1b[2mreadyz:\x1b[0m \x1b[32mhttp://127.0.0.1:60421/readyz\x1b[0m\n',
+    );
+    await server.ready(250);
+    expect(server.endpoint()).toMatchObject({ kind: 'websocket', url: 'ws://127.0.0.1:60421' });
+    await server.dispose();
+  });
+
+  it('asks who connects, and shows its command line no more than the digest of the answer', async () => {
+    const start = async () => {
+      const child = new FakeChildProcess();
+      mocks.spawn.mockReturnValue(child.asChildProcess());
+      const server = spawnAppServer({ executable: 'codex-test', env: { CODEX_HOME: '/isolated-codex' } });
+      child.stderr.write('listening on: ws://127.0.0.1:4500\n');
+      await server.ready();
+      const endpoint = server.endpoint();
+      if (endpoint.kind !== 'websocket') throw new Error('the app-server did not listen on loopback');
+      const word = endpoint.token!.bearer().replace(/^Bearer /, '');
+      const [, args, options] = mocks.spawn.mock.calls.at(-1) as [string, string[], object];
+      return { server, endpoint, word, args, options };
+    };
+    const { server, endpoint, word, args, options } = await start();
+    const digest = createHash('sha256').update(word).digest('hex');
+    expect(args).toEqual([
+      ...['app-server', '--listen', 'ws://127.0.0.1:0'],
+      ...['--ws-auth', 'capability-token', '--ws-token-sha256', digest],
+    ]);
+    expect(word.length).toBeGreaterThanOrEqual(43); // 32 random bytes
+    // Whatever is printed or written down of the server, the word is not in it.
+    for (const shown of [args.join(' '), JSON.stringify(options), JSON.stringify(endpoint)])
+      expect(shown).not.toContain(word);
+    expect(inspect([server, endpoint], { depth: 8, showHidden: true })).not.toContain(word);
+
+    const other = await start();
+    expect(other.word).not.toBe(word);
+    await Promise.all([server.dispose(), other.server.dispose()]);
+  });
+
+  it('says what a failed start printed without its colours', async () => {
+    const child = new FakeChildProcess();
+    mocks.spawn.mockReturnValue(child.asChildProcess());
+    const server = spawnAppServer({ executable: 'codex-test', transport: 'websocket' });
+    const ready = server.ready();
+    child.stderr.write('\x1b[1m\x1b[31merror:\x1b[0m the configuration could not be loaded\n');
+    child.exitCode = 2;
+    child.emit('exit', 2, null);
+    await expect(ready).rejects.toThrow(/signal none\)\nerror: the configuration could not be loaded$/);
+    await server.dispose();
   });
 
   it('runs under exactly the environment it is handed when told not to inherit this process’s own', async () => {
@@ -197,6 +259,25 @@ describe('spawnAppServer process contract', () => {
     await expect(ready).rejects.toThrow(/exited before ready.*configuration could not be loaded/s);
     await server.dispose();
     expect(child.kill).not.toHaveBeenCalled();
+  });
+
+  it('says how the process went, by itself or because it was stopped', async () => {
+    const start = async () => {
+      const child = new FakeChildProcess();
+      mocks.spawn.mockReturnValue(child.asChildProcess());
+      const server = spawnAppServer({ executable: 'codex-test', transport: 'websocket' });
+      child.stderr.write('listening on: ws://127.0.0.1:4500\n');
+      await server.ready();
+      return { child, server };
+    };
+    const crashed = await start();
+    crashed.child.exitCode = 101;
+    crashed.child.emit('exit', 101, null);
+    await expect(crashed.server.exited).resolves.toEqual({ code: 101, signal: null });
+
+    const stopped = await start();
+    await stopped.server.dispose();
+    await expect(stopped.server.exited).resolves.toEqual({ code: null, signal: 'SIGTERM' });
   });
 
   it('ends the whole process tree on Windows, where kill() would leave the app-server helpers running', async () => {
