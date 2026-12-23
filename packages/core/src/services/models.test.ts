@@ -46,6 +46,12 @@ describe('public model catalog boundary', () => {
     expect(AgentModelCatalogSchema.parse(catalog)).toEqual(catalog);
   });
 
+  it('takes a mode of the agent beside the level, by its own role', () => {
+    const mode = { id: 'ultra', label: 'Ultra', role: 'mode', values: [{ id: 'on', label: 'On' }] };
+    const models = [{ ...catalog.models[1]!, controls: [...catalog.models[1]!.controls, mode] }];
+    expect(AgentModelCatalogSchema.parse({ ...catalog, models }).models).toEqual(models);
+  });
+
   it('validates controls against the selected model, never a provider-wide enum', () => {
     expect(validateModelSelection(catalog, { modelId: 'deep', controls: { effort: 'high' } })).toEqual({
       modelId: 'deep',

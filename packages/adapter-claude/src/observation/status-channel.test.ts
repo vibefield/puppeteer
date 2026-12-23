@@ -15,7 +15,7 @@ describe('claudeEnvironmentEvents', () => {
       claudeEnvironmentEvents({
         cwd: '/old',
         workspace: { current_dir: '/repo/packages/app' },
-        model: { id: 'claude-opus-4-6', display_name: 'Opus 4.6' },
+        model: { id: 'us.anthropic.claude-opus-4-6-v1:0', display_name: 'Opus 4.6' },
         effort: { level: 'xhigh' },
       }),
     ).toEqual([
@@ -23,10 +23,22 @@ describe('claudeEnvironmentEvents', () => {
       {
         type: 'model:updated',
         intent: 'observed',
-        model: { id: 'claude-opus-4-6', displayName: 'Opus 4.6', provider: 'anthropic' },
+        model: { id: 'us.anthropic.claude-opus-4-6-v1:0', displayName: 'Opus 4.6', provider: 'anthropic' },
       },
       { type: 'effort:updated', intent: 'observed', effort: 'xhigh' },
     ]);
+  });
+
+  it('reads a card that only repeats the id, as of a model Claude Code does not know yet, as one without a name', () => {
+    for (const [id, card] of [
+      ['claude-opus-5-6', { displayName: 'Opus 5.6' }],
+      ['my-gateway-model', {}],
+    ] as const)
+      expect(claudeEnvironmentEvents({ model: { id, display_name: id } })[0]).toEqual({
+        type: 'model:updated',
+        intent: 'observed',
+        model: { id, ...card, provider: 'anthropic' },
+      });
   });
 
   it('retracts observed effort when the active model omits unsupported effort', () => {

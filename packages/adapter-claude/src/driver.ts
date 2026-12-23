@@ -59,6 +59,7 @@ import {
   type ClaudeHookDiagnostic,
   type ClaudeHookPayload,
   type NormalizedHook,
+  claudeModel,
 } from './normalization/index.js';
 import {
   prepareClaudeSession,
@@ -187,6 +188,8 @@ export interface CreateClaudeSessionOptions extends AgentRunBriefing {
   providerVersion?: string | undefined;
   /** Open-ended effort intent passed through to Claude Code. */
   effort?: string | undefined;
+  /** Whether the session starts with Claude's Ultracode; absent, as the person's own settings say. */
+  ultracode?: boolean | undefined;
   /** Native settings layers loaded by Claude and considered for status-line delegation. */
   settingSources?: readonly import('./observation/status-channel.js').ClaudeSettingSource[] | undefined;
   /** Claude user configuration root when the launching environment relocates it. */
@@ -446,6 +449,7 @@ export async function prepareClaudeTuiSession(
       permissionMode: options.permissionMode,
       model: options.model,
       effort: options.effort,
+      ultracode: options.ultracode,
       settingSources: options.settingSources,
       configDir: options.configDir,
       fileChangeMatcher: options.fileChangeMatcher,
@@ -649,7 +653,7 @@ function createClaudeObservation(
   const observedOtelModels = new Map<string, string>();
 
   // For every session, launched or attached: what goes through the mod does so only while one is heard.
-  const sessionMod = createClaudeSessionMod({ onHeardChange: announceModelSwitch });
+  const sessionMod = createClaudeSessionMod({ onChange: announceModelSwitch });
 
   const injector: PromptInjector = createPromptInjector({
     mod: sessionMod,
@@ -699,8 +703,8 @@ function createClaudeObservation(
   }
 
   /**
-   * The model switch comes and goes with the mod, and a host reads the offer again when the run's monitor moves: so
-   * what this session can say of itself is said again, unchanged.
+   * The model switch comes and goes with the mod, and says whether Ultracode is on. A host reads the offer again when
+   * the run's monitor moves: so what this session can say of itself is said again, unchanged.
    */
   function announceModelSwitch(): void {
     if (disposed || !hookRailAvailable) return;
@@ -813,10 +817,7 @@ function createClaudeObservation(
       providerVersion: options.providerVersion,
     };
     if (options.model) {
-      apply(
-        { type: 'model:updated', intent: 'configured', model: { id: options.model, provider: 'anthropic' } },
-        publication,
-      );
+      apply({ type: 'model:updated', intent: 'configured', model: claudeModel(options.model) }, publication);
     }
     if (options.effort) {
       apply({ type: 'effort:updated', intent: 'configured', effort: options.effort }, publication);
@@ -1609,6 +1610,7 @@ export async function createClaudeSession(options: CreateClaudeSessionOptions): 
     permissionMode: options.permissionMode,
     model: options.model,
     effort: options.effort,
+    ultracode: options.ultracode,
     settingSources: options.settingSources,
     configDir: options.configDir,
     providerVersion: options.providerVersion,

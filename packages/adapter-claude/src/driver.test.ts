@@ -563,7 +563,7 @@ describe('createClaudeSession (full loop, test-as-Claude)', () => {
 
   it('publishes configured intent separately and preserves observed hook actor/version metadata', async () => {
     const { events, hook } = await startSession({
-      model: 'configured-sonnet',
+      model: 'claude-sonnet-5',
       effort: 'high',
       permissionMode: 'plan',
       providerVersion: '2.1.226',
@@ -577,7 +577,7 @@ describe('createClaudeSession (full loop, test-as-Claude)', () => {
       event: {
         type: 'model:updated',
         intent: 'configured',
-        model: { id: 'configured-sonnet' },
+        model: { id: 'claude-sonnet-5', displayName: 'Sonnet 5' },
       },
     });
     expect(events).toContainEqual(
@@ -801,7 +801,11 @@ describe('createClaudeSession (full loop, test-as-Claude)', () => {
     expect(models()).toEqual([
       expect.objectContaining({
         source: 'native-telemetry',
-        event: { type: 'model:updated', intent: 'observed', model: { id: 'claude-haiku-4-5', provider: 'anthropic' } },
+        event: {
+          type: 'model:updated',
+          intent: 'observed',
+          model: { id: 'claude-haiku-4-5', displayName: 'Haiku 4.5', provider: 'anthropic' },
+        },
       }),
     ]);
     expect(models()[0]?.agentId).toBeUndefined();
@@ -1356,16 +1360,17 @@ describe('createClaudeSession (full loop, test-as-Claude)', () => {
     const modelEvents = () =>
       events.filter(({ event }) => event.type === 'model:updated' && event.intent !== 'configured');
     await statusLine({ model: { id: 'claude-sonnet-4-5-20250929', display_name: 'Sonnet 4.5' } });
-    // The switch lands before the next status-line refresh: the hook rail reports it at once.
+    // The switch lands before the next status-line refresh: the hook rail reports it at once, by its name.
     await hook('PostModelSwitch', {
       from_model: 'claude-sonnet-4-5-20250929',
       to_model: 'claude-opus-5-5',
       requested_model: 'claude-opus-4-1-20250805',
       source: 'command',
     });
-    expect(projection.state.environment.model?.value).toEqual({ id: 'claude-opus-5-5', provider: 'anthropic' });
+    const opus = { id: 'claude-opus-5-5', displayName: 'Opus 5.5', provider: 'anthropic' };
+    expect(projection.state.environment.model?.value).toEqual(opus);
+    // The status line says the same a moment later, and the hook rail again: neither is news.
     await statusLine({ model: { id: 'claude-opus-5-5', display_name: 'Opus 5.5' }, effort: { level: 'medium' } });
-    // The same id again, from the hook rail: not news, and the status line's display name stays.
     await hook('PostModelSwitch', {
       from_model: 'claude-sonnet-4-5-20250929',
       to_model: 'claude-opus-5-5',
@@ -1382,24 +1387,9 @@ describe('createClaudeSession (full loop, test-as-Claude)', () => {
           model: { id: 'claude-sonnet-4-5-20250929', displayName: 'Sonnet 4.5', provider: 'anthropic' },
         },
       ],
-      [
-        'native-hook',
-        { type: 'model:updated', intent: 'observed', model: { id: 'claude-opus-5-5', provider: 'anthropic' } },
-      ],
-      [
-        'native-statusline',
-        {
-          type: 'model:updated',
-          intent: 'observed',
-          model: { id: 'claude-opus-5-5', displayName: 'Opus 5.5', provider: 'anthropic' },
-        },
-      ],
+      ['native-hook', { type: 'model:updated', intent: 'observed', model: opus }],
     ]);
-    expect(projection.state.environment.model?.value).toEqual({
-      id: 'claude-opus-5-5',
-      displayName: 'Opus 5.5',
-      provider: 'anthropic',
-    });
+    expect(projection.state.environment.model?.value).toEqual(opus);
     // A subagent's own switch is actor-scoped evidence, never deduplicated against the root.
     await hook('PostModelSwitch', {
       agent_id: 'agent-3',
@@ -1414,16 +1404,17 @@ describe('createClaudeSession (full loop, test-as-Claude)', () => {
 
   it('lets the next status line restore its card after a switch away and back between refreshes', async () => {
     const { projection, hook, statusLine } = await startSession();
-    const sonnet = { id: 'claude-sonnet-4-5-20250929', display_name: 'Sonnet 4.5' };
-    await statusLine({ model: sonnet });
-    await hook('PostModelSwitch', { from_model: sonnet.id, to_model: 'claude-opus-5-5', source: 'command' });
-    await hook('PostModelSwitch', { from_model: 'claude-opus-5-5', to_model: sonnet.id, source: 'command' });
-    expect(projection.state.environment.model?.value).toEqual({ id: sonnet.id, provider: 'anthropic' });
+    // A model whose name does not stand in its id: only the status line has it.
+    const gateway = { id: 'gateway/sonnet', display_name: 'Sonnet by our gateway' };
+    await statusLine({ model: gateway });
+    await hook('PostModelSwitch', { from_model: gateway.id, to_model: 'claude-opus-5-5', source: 'command' });
+    await hook('PostModelSwitch', { from_model: 'claude-opus-5-5', to_model: gateway.id, source: 'command' });
+    expect(projection.state.environment.model?.value).toEqual({ id: gateway.id, provider: 'anthropic' });
     // The refresh reads exactly as the one before the switches; it is still news against the hooks.
-    await statusLine({ model: sonnet });
+    await statusLine({ model: gateway });
     expect(projection.state.environment.model?.value).toEqual({
-      id: sonnet.id,
-      displayName: 'Sonnet 4.5',
+      id: gateway.id,
+      displayName: gateway.display_name,
       provider: 'anthropic',
     });
   });

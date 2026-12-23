@@ -231,7 +231,15 @@ describe('ClaudeMonitorEvidence', () => {
     evidence.observeNativeAgent('agent-7', 'Explore');
     const joined = evidence.childStatusBatch(payload, '2026-08-16T20:00:01.000Z', 'child-2');
     expect(family(joined!, 'model')).toMatchObject({
-      values: [{ value: { actor: { nativeAgentId: 'agent-7' }, providerModelId: 'claude-sonnet-4-6' } }],
+      values: [
+        {
+          value: {
+            actor: { nativeAgentId: 'agent-7' },
+            providerModelId: 'claude-sonnet-4-6',
+            displayName: 'Sonnet 4.6',
+          },
+        },
+      ],
     });
     expect(family(joined!, 'effort')).toMatchObject({ values: [{ value: { value: 'high' } }] });
     expect(family(joined!, 'delegation')).toMatchObject({

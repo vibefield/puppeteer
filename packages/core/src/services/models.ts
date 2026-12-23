@@ -10,7 +10,8 @@ export const AgentModelControlSchema = z
   .strictObject({
     id: Id,
     label: Text,
-    role: z.enum(['effort', 'thinking', 'variant']),
+    /** `mode`: a setting the agent keeps beside the level, like Claude Code's Ultracode. */
+    role: z.enum(['effort', 'thinking', 'variant', 'mode']),
     values: z
       .array(
         z.strictObject({

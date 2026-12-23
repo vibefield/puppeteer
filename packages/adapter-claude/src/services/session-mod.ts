@@ -37,8 +37,8 @@ export type SessionModReply =
     };
 
 export interface ClaudeSessionModOptions {
-  /** The mod came (it was heard) or went (it is heard no more). */
-  onHeardChange(): void;
+  /** The mod came (it was heard) or went (it is heard no more), or says something else of Ultracode. */
+  onChange(): void;
 }
 
 export interface ClaudeSessionMod {
@@ -49,6 +49,11 @@ export interface ClaudeSessionMod {
    * None until Claude has answered in this process.
    */
   window(): number | undefined;
+  /**
+   * Whether Claude Code's Ultracode is on, as the mod said it last: at each change and with each request. Null where it
+   * does not know, undefined where it has said nothing of it.
+   */
+  ultracode(): boolean | null | undefined;
   /** Ask the mod for one thing. It does one at a time, so an ask waits for the reply to the one before it. */
   ask(ask: SessionModAsk): Promise<SessionModReply>;
   /** Answer one request of the mod's: at once when an ask waits, else when one comes or the hold is over. */
@@ -69,6 +74,7 @@ const DISPOSED: SessionModReply = { took: false, reason: 'the agent binding is d
 export function createClaudeSessionMod(options: ClaudeSessionModOptions): ClaudeSessionMod {
   let heard = false;
   let window: number | undefined;
+  let ultracode: boolean | null | undefined;
   let disposed = false;
   let lapse: NodeJS.Timeout | undefined;
   /** The mod's open request. Claude Code replaces a mod it reloads, so a newer request always stands for an older. */
@@ -80,7 +86,13 @@ export function createClaudeSessionMod(options: ClaudeSessionModOptions): Claude
   const setHeard = (next: boolean): void => {
     if (heard === next) return;
     heard = next;
-    if (!disposed) options.onHeardChange();
+    if (!disposed) options.onChange();
+  };
+
+  const hearOfUltracode = (said: unknown): void => {
+    if ((said !== null && typeof said !== 'boolean') || said === ultracode) return;
+    ultracode = said;
+    if (heard) options.onChange();
   };
 
   /** Hand the waiting ask to the open request, when there are both. */
@@ -117,6 +129,8 @@ export function createClaudeSessionMod(options: ClaudeSessionModOptions): Claude
 
     window: () => window,
 
+    ultracode: () => ultracode,
+
     ask(ask) {
       const reply = last.then(() => replyTo(ask));
       last = reply;
@@ -125,7 +139,9 @@ export function createClaudeSessionMod(options: ClaudeSessionModOptions): Claude
 
     answer(poll, closed) {
       const { nonce, outcome } = poll as { nonce?: unknown; outcome?: Partial<SessionModOutcome> | null };
-      if (disposed || closed.aborted || typeof nonce !== 'string' || !NONCE.test(nonce)) return Promise.resolve({});
+      if (disposed || closed.aborted) return Promise.resolve({});
+      hearOfUltracode(poll.ultracode);
+      if (typeof nonce !== 'string' || !NONCE.test(nonce)) return Promise.resolve({});
       if (Number.isSafeInteger(poll.window) && Number(poll.window) > 0) window = Number(poll.window);
       const aside = outcome?.aside === true;
       const waiting = asked?.nonce !== undefined && asked.nonce === outcome?.nonce ? asked : undefined;

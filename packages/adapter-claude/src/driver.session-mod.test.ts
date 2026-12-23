@@ -2,7 +2,7 @@
  * What goes through the session mod, through a whole session: the launch stages the mod, the mod runs from its own
  * folder against the session's real bridge, and the test is the Claude Code around it (`test-support/claude-mod.ts`).
  */
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -22,7 +22,7 @@ import {
 } from './driver.js';
 import { cleanupClaudeSession, type PreparedClaudeSession } from './launch/prepare.js';
 import recorded from './test-support/claude-context-2.1.354.json' with { type: 'json' };
-import { FakeClaudeSession, stagedSessionMod } from './test-support/claude-mod.js';
+import { FakeClaudeSession, stagedSessionMod, ULTRACODE_PRINTS } from './test-support/claude-mod.js';
 
 const VERSION = '2.1.354';
 const starts: ClaudeExec = async () => ({ stdout: 'Validation passed' });
@@ -81,7 +81,7 @@ async function launch(
 /** Claude Code running the mod its launch staged, until the test ends. */
 async function run(
   prepared: PreparedClaudeSession,
-  change: Partial<Pick<FakeClaudeSession, 'usage'>> = {},
+  change: Partial<Pick<FakeClaudeSession, 'usage' | 'settings'>> = {},
 ): Promise<FakeClaudeSession> {
   const ended = new AbortController();
   ends.push(() => ended.abort());
@@ -130,7 +130,7 @@ describe('the model switch of a session', () => {
 
     const claude = await run(prepared);
     const modelSwitch = await offered(session);
-    expect(modelSwitch.offer).toEqual({ model: true, controls: ['effort'], persistence: 'default' });
+    expect(modelSwitch.offer).toEqual({ model: true, controls: ['effort', 'mode'], persistence: 'default' });
     // The monitor hears of it, so a host that reads the offer with each state reads it again: the same capabilities,
     // said anew.
     const [said, ...more] = batches().slice(before.length);
@@ -161,6 +161,30 @@ describe('the model switch of a session', () => {
     await expect(effort).resolves.toEqual({ status: 'sent' });
     expect(claude.did).toEqual([{ model: 'sonnet' }, { effort: 'low' }]);
     expect(automations).toEqual([]);
+  });
+
+  it('says whether Ultracode is on, as the launch began with it and at each change, whoever makes it', async () => {
+    const { session, prepared } = await launch({ ultracode: true });
+    const { envelopes } = projectAgentEvents(session);
+    const { context } = recorded.usage;
+    const settings = JSON.parse(readFileSync(prepared.settingsPath, 'utf8')) as { ultracode?: boolean };
+    const claude = await run(prepared, { usage: { context }, settings });
+    const modelSwitch = await offered(session);
+    expect(modelSwitch.offer.now).toEqual({ mode: 'on' });
+    const batches = () => envelopes.filter(({ event }) => event.type === 'monitor:batch').length;
+
+    // A host reads the offer again when the monitor moves.
+    let said = batches();
+    const off = { kind: 'control', controlId: 'ultracode', value: 'off' } as const;
+    await expect(modelSwitch.submit(off)).resolves.toEqual({ status: 'sent' });
+    expect(modelSwitch.offer.now).toEqual({ mode: 'off' });
+    expect(batches()).toBe(said + 1);
+
+    said = batches();
+    await claude.effort('ultracode on', ULTRACODE_PRINTS.on);
+    await vi.waitFor(() => expect(modelSwitch.offer.now).toEqual({ mode: 'on' }));
+    expect(batches()).toBe(said + 1);
+    expect(claude.did).toEqual([{ effort: 'ultracode off' }]);
   });
 
   it('is offered again once the same running mod has found a host that restarted', async () => {

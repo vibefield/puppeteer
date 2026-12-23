@@ -1,4 +1,5 @@
 import type { ModelUpdatedEvent } from '@vibefield/puppeteer-core';
+import { claudeModel } from '../../normalization/model.js';
 import { claudeOtelActor, type ClaudeOtelActorAttribution } from './actor.js';
 import { claudeOtelEventTimestamp, otelString, type ClaudeOtelLogRecord } from './wire.js';
 
@@ -13,7 +14,7 @@ export function normalizeClaudeOtelModel(record: ClaudeOtelLogRecord): ClaudeOte
   if (!model) return undefined;
   const actor = claudeOtelActor(record);
   return {
-    event: { type: 'model:updated', intent: 'observed', model: { id: model, provider: 'anthropic' } },
+    event: { type: 'model:updated', intent: 'observed', model: claudeModel(model) },
     timestamp: claudeOtelEventTimestamp(record),
     ...actor,
   };

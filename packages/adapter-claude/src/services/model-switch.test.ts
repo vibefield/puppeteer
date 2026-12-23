@@ -11,13 +11,14 @@ import {
 
 const model = (modelId: string): AgentModelSwitchRequest => ({ kind: 'model', modelId });
 const effort = (value: string): AgentModelSwitchRequest => ({ kind: 'control', controlId: 'effort', value });
+const ultracode = (value: string): AgentModelSwitchRequest => ({ kind: 'control', controlId: 'ultracode', value });
 
 /** One switch, with the test as the mod that asks it. */
 function claude() {
   let blocked: string | undefined;
   let nonces = 0;
   const offered: boolean[] = [];
-  const mod = createClaudeSessionMod({ onHeardChange: () => offered.push(modelSwitch.service() !== undefined) });
+  const mod = createClaudeSessionMod({ onChange: () => offered.push(modelSwitch.service() !== undefined) });
   const modelSwitch = createClaudeModelSwitch({ mod, blocked: () => blocked });
   return {
     mod,
@@ -32,12 +33,12 @@ function claude() {
     submit: (request: AgentModelSwitchRequest): Promise<AgentModelSwitchReceipt> =>
       modelSwitch.service()!.submit(request),
     /** One request of the mod's, saying how the last change went when there was one. */
-    poll: (outcome?: SessionModOutcome) => {
+    poll: (outcome?: SessionModOutcome, isUltracode?: boolean | null) => {
       nonces += 1;
       const nonce = `nonce-${nonces}`;
       const connection = new AbortController();
       const answer = mod.answer(
-        { session_id: 'session', nonce, ...(outcome === undefined ? {} : { outcome }) },
+        { session_id: 'session', nonce, ultracode: isUltracode, ...(outcome === undefined ? {} : { outcome }) },
         connection.signal,
       );
       let answered: SessionModAnswer | undefined;
@@ -57,6 +58,41 @@ describe('createClaudeModelSwitch', () => {
     poll();
     expect(modelSwitch.service()?.offer).toEqual({ model: true, controls: ['effort'], persistence: 'default' });
     expect(offered).toEqual([true]);
+  });
+
+  it('offers Ultracode once the mod speaks of it, and says whether it is on where that is known', () => {
+    const { modelSwitch, poll } = claude();
+    const service = () => modelSwitch.service()!;
+    const offer = { model: true, controls: ['effort', 'mode'], persistence: 'default' };
+    poll(undefined, null);
+    expect(service().offer).toEqual(offer);
+    poll(undefined, true);
+    expect(service().offer).toEqual({ ...offer, now: { mode: 'on' } });
+    poll(undefined, false);
+    expect(service().offer).toEqual({ ...offer, now: { mode: 'off' } });
+  });
+
+  it('turns Ultracode on and off, with nothing of the status line to wait for', async () => {
+    const { modelSwitch, submit, poll } = claude();
+    let open = poll(undefined, false);
+    for (const [value, isOn] of [
+      ['on', true],
+      ['off', false],
+    ] as const) {
+      const receipt = submit(ultracode(value));
+      await expect(open.answer).resolves.toEqual({ ask: { ultracode: value } });
+      open = poll({ nonce: open.nonce, took: true }, isOn);
+      await expect(receipt).resolves.toEqual({ status: 'sent' });
+      expect(modelSwitch.service()!.offer.now).toEqual({ mode: value });
+    }
+    const refused = submit(ultracode('on'));
+    await open.answer;
+    poll({ nonce: open.nonce, took: false, reason: "Ultracode isn't available on claude-haiku-4-5" }, false);
+    await expect(refused).resolves.toEqual({
+      status: 'rejected',
+      reason: "Ultracode isn't available on claude-haiku-4-5",
+    });
+    expect(modelSwitch.service()!.offer.now).toEqual({ mode: 'off' });
   });
 
   it('answers the open request with the change, and `sent` only once Claude took it', async () => {
@@ -187,16 +223,18 @@ describe('createClaudeModelSwitch', () => {
     await expect(first).resolves.toEqual({ status: 'sent' });
   });
 
-  it('asks for the model whatever stands in the session, and for the effort only with nothing in its way', async () => {
+  it('asks for the model whatever stands in the session, and for the rest only with nothing in its way', async () => {
     const { modelSwitch, submit, poll, block } = claude();
     const open = poll();
     expect(modelSwitch.service()!.takesWhileBusy!(model('opus'))).toBe(true);
-    expect(modelSwitch.service()!.takesWhileBusy!(effort('low'))).toBe(false);
     block('native permission dialog pending');
-    await expect(submit(effort('low'))).resolves.toEqual({
-      status: 'rejected',
-      reason: 'native permission dialog pending',
-    });
+    for (const request of [effort('low'), ultracode('on')]) {
+      expect(modelSwitch.service()!.takesWhileBusy!(request)).toBe(false);
+      await expect(submit(request)).resolves.toEqual({
+        status: 'rejected',
+        reason: 'native permission dialog pending',
+      });
+    }
     expect(open.answered()).toBeUndefined();
     const receipt = submit(model('opus'));
     await expect(open.answer).resolves.toEqual({ ask: { model: 'opus' } });
@@ -209,13 +247,15 @@ describe('createClaudeModelSwitch', () => {
     const open = poll();
     const refused = {
       status: 'rejected',
-      reason: 'not a model or an effort level Claude can be asked for',
+      reason: 'not a model, an effort level or a mode Claude can be asked for',
       retryable: false,
     };
     for (const modelId of ['', 'opus\r/exit', 'opus now', '-opus', 'opus;ls'])
       await expect(submit(model(modelId))).resolves.toEqual(refused);
     for (const value of ['', 'High', 'status', 'ultracode', 'auto', 'unset', 'high\r', 'max on'])
       await expect(submit(effort(value))).resolves.toEqual(refused);
+    for (const value of ['', 'On', 'true', 'on low', 'off\r'])
+      await expect(submit(ultracode(value))).resolves.toEqual(refused);
     await expect(submit({ kind: 'control', controlId: 'thinking', value: 'on' })).resolves.toEqual(refused);
     await vi.advanceTimersByTimeAsync(0);
     expect(open.answered()).toBeUndefined();

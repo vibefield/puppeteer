@@ -310,7 +310,7 @@ describe('environment telemetry', () => {
     ).toEqual(
       expect.arrayContaining([
         { type: 'environment:updated', currentCwd: '/repo' },
-        { type: 'model:updated', model: { id: 'claude-sonnet-5', provider: 'anthropic' } },
+        { type: 'model:updated', model: { id: 'claude-sonnet-5', displayName: 'Sonnet 5', provider: 'anthropic' } },
       ]),
     );
     expect(
@@ -1221,7 +1221,11 @@ describe('Claude 2.1.308 hook additions', () => {
       { type: 'adapter:native-event', adapter: 'claude-code', nativeType: 'PreModelSwitch' },
     ]);
     expect(normalizeOne(landed as ClaudeHookPayload).events).toEqual([
-      { type: 'model:updated', intent: 'observed', model: { id: landed!.to_model, provider: 'anthropic' } },
+      {
+        type: 'model:updated',
+        intent: 'observed',
+        model: { id: landed!.to_model, displayName: 'Opus 5.5', provider: 'anthropic' },
+      },
     ]);
     // Claude resolved the requested id to another model: the event names the one serving.
     expect(landed!.to_model).not.toBe(landed!.requested_model);
@@ -1239,7 +1243,7 @@ describe('Claude 2.1.308 hook additions', () => {
         {
           type: 'model:updated',
           intent: 'observed',
-          model: { id: 'claude-sonnet-4-5-20250929', provider: 'anthropic' },
+          model: { id: 'claude-sonnet-4-5-20250929', displayName: 'Sonnet 4.5', provider: 'anthropic' },
         },
       ]);
     }

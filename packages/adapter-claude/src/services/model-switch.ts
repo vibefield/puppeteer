@@ -8,7 +8,7 @@ import type { SessionModAsk } from '../launch/session-mod.js';
 import type { ClaudeSessionMod } from './session-mod.js';
 
 /**
- * Changing a running Claude session's model or effort through the mod its launch loaded
+ * Changing a running Claude session's model, its effort or its Ultracode through the mod its launch loaded
  * (`launch/session-mod.ts`), and only through it. Nothing here writes to the terminal: Claude's own `/model` and
  * `/effort` typed there join whatever the person has half written, and the two are sent to the model as one message.
  *
@@ -16,17 +16,19 @@ import type { ClaudeSessionMod } from './session-mod.js';
  *
  * `sent` is Claude Code's own word that the change was made. For the model it is the answer of the setting the mod
  * wrote. For the effort the command answers the same whether or not it changed anything, so the status line must also
- * show the level. Claude Code keeps both as the person's default for new sessions, as its own commands do (the level
- * `max` alone it keeps for the session), so the offer says `default`.
+ * show the level. For Ultracode the mod waits for what the command prints. Claude Code keeps model and effort as the
+ * person's default for new sessions, as its own commands do, so the offer says `default`; the level `max` and Ultracode
+ * it keeps for the session alone, which the offer has no second word for.
  */
 
 const OFFER: AgentModelSwitchOffer = { model: true, controls: ['effort'], persistence: 'default' };
-/** The id of the one control Claude's catalog gives a model (`services/models.ts`). */
+/** The ids of the controls Claude's catalog gives a model (`services/models.ts`). */
 const EFFORT_CONTROL = 'effort';
+const ULTRACODE_CONTROL = 'ultracode';
 /** An alias or a full model name as Claude's catalog writes them: `opus`, `sonnet[1m]`, `claude-opus-4-1-20250805`. */
 const MODEL_WORD = /^[A-Za-z0-9][A-Za-z0-9._:/@[\]-]{0,255}$/;
 const EFFORT_WORD = /^[a-z][a-z0-9-]{0,31}$/;
-/** `/effort` words that name no level: one prints, one is a mode of its own, two hand the choice back to Claude. */
+/** `/effort` words that name no level: one prints, one is a control of its own, two hand the choice back to Claude. */
 const EFFORT_VERBS: ReadonlySet<string> = new Set(['status', 'ultracode', 'auto', 'unset']);
 
 /** How long the status line is given to show an effort the command was run for. */
@@ -35,8 +37,11 @@ const DISPOSED = 'the agent binding is disposed';
 
 export interface ClaudeModelSwitchOptions {
   /** What makes the change. */
-  mod: Pick<ClaudeSessionMod, 'heard' | 'ask'>;
-  /** Why an effort may not be asked for now (a prompt injection in flight, a native dialog pending), or undefined. */
+  mod: Pick<ClaudeSessionMod, 'heard' | 'ask' | 'ultracode'>;
+  /**
+   * Why an effort or Ultracode may not be asked for now (a prompt injection in flight, a native dialog pending), or
+   * undefined.
+   */
   blocked(): string | undefined;
 }
 
@@ -51,6 +56,8 @@ export interface ClaudeModelSwitch {
 
 function askFor(request: AgentModelSwitchRequest): SessionModAsk | undefined {
   if (request.kind === 'model') return MODEL_WORD.test(request.modelId) ? { model: request.modelId } : undefined;
+  if (request.controlId === ULTRACODE_CONTROL)
+    return request.value === 'on' || request.value === 'off' ? { ultracode: request.value } : undefined;
   if (request.controlId !== EFFORT_CONTROL) return undefined;
   if (!EFFORT_WORD.test(request.value) || EFFORT_VERBS.has(request.value)) return undefined;
   return { effort: request.value };
@@ -82,15 +89,23 @@ export function createClaudeModelSwitch(options: ClaudeModelSwitchOptions): Clau
     });
 
   const service: AgentModelSwitchService = {
-    offer: OFFER,
+    get offer() {
+      const isUltracode = options.mod.ultracode();
+      if (isUltracode === undefined) return OFFER;
+      return {
+        ...OFFER,
+        controls: ['effort', 'mode'],
+        ...(isUltracode === null ? {} : { now: { mode: isUltracode ? 'on' : 'off' } }),
+      };
+    },
     // The model is a setting, so nothing of the session's stands in its way: not a turn, a dialog or a draft.
     takesWhileBusy: (request) => request.kind === 'model',
     async submit(request) {
       if (disposed) return rejected(DISPOSED, false);
       const ask = askFor(request);
-      if (ask === undefined) return rejected('not a model or an effort level Claude can be asked for', false);
+      if (ask === undefined) return rejected('not a model, an effort level or a mode Claude can be asked for', false);
       if (active) return rejected('another model switch is active');
-      const blocked = ask.effort === undefined ? undefined : options.blocked();
+      const blocked = ask.model === undefined ? options.blocked() : undefined;
       if (blocked !== undefined) return rejected(blocked);
       active = true;
       try {

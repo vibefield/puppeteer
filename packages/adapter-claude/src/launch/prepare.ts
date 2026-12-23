@@ -75,6 +75,8 @@ export interface PrepareClaudeSessionOptions extends AgentRunBriefing {
   model?: string | undefined;
   /** Open-ended Claude effort value passed to `--effort`. */
   effort?: string | undefined;
+  /** Whether the session starts with Claude's Ultracode; absent, as the person's own settings say. */
+  ultracode?: boolean | undefined;
   /** Native settings layers passed to `--setting-sources` and used for delegate discovery. */
   settingSources?: readonly ClaudeSettingSource[] | undefined;
   /** Claude's user configuration root; else `env`'s `CLAUDE_CONFIG_DIR`, then this process's (config-root.ts). */
@@ -444,6 +446,8 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
           hideVimModeIndicator: existingSubagentStatusLine?.hideVimModeIndicator,
         }
       : undefined;
+    // The flag turns it on as well, but only a setting can be read in the session (`launch/session-mod.ts`).
+    const ultracode = options.effort === 'ultracode' ? true : options.ultracode;
     const settings = {
       ...generateHookSettings({
         endpoint: options.endpoint,
@@ -463,6 +467,7 @@ export async function prepareClaudeSession(options: PrepareClaudeSessionOptions)
       ...(hookSwitches.httpHookAllowedEnvVars
         ? { httpHookAllowedEnvVars: [...hookSwitches.httpHookAllowedEnvVars, options.tokenEnvVar] }
         : {}),
+      ...(ultracode === undefined ? {} : { ultracode }),
     };
     if (forwarderPath !== undefined) await writeFile(forwarderPath, CLAUDE_FORWARDER_SOURCE, 'utf8');
     await writeFile(settingsPath, JSON.stringify(settings, null, 2), 'utf8');

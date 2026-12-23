@@ -26,6 +26,7 @@ export interface ClaudeAgentOptions {
   permissionMode?: string | undefined;
   model?: string | undefined;
   effort?: string | undefined;
+  ultracode?: boolean | undefined;
   settingSources?: readonly ClaudeSettingSource[] | undefined;
   fileChangeMatcher?: string | undefined;
   onDiagnostic?: ((diagnostic: ClaudeHookDiagnostic) => void) | undefined;

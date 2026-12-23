@@ -5,9 +5,12 @@ import { CLAUDE_SESSION_MOD_ANSWER_MS, createClaudeSessionMod, type SessionModRe
 /** The host's end, with the test as the mod that asks it. The rest of it is told in `model-switch.test.ts`. */
 function host() {
   let nonces = 0;
-  const mod = createClaudeSessionMod({ onHeardChange: () => undefined });
+  /** What stood each time the mod's end said that it had changed. */
+  const changes: Array<[heard: boolean, ultracode: boolean | null | undefined]> = [];
+  const mod = createClaudeSessionMod({ onChange: () => changes.push([mod.heard(), mod.ultracode()]) });
   return {
     mod,
+    changes,
     poll: (outcome?: SessionModOutcome, window?: unknown) => {
       nonces += 1;
       const nonce = `nonce-${nonces}`;
@@ -65,6 +68,42 @@ describe('createClaudeSessionMod', () => {
       return mod.window();
     });
     expect(said).toEqual([1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 400_000, 400_000]);
+  });
+
+  it('keeps what the mod said last of Ultracode, with a request or beside one, and says each change', async () => {
+    const { mod, poll, changes } = host();
+    const { signal } = new AbortController();
+    const tell = (ultracode: unknown) => mod.answer({ session_id: 'session', ultracode }, signal);
+    expect(mod.ultracode()).toBeUndefined();
+    // Told before the mod was heard, it is no news of a mod that is.
+    await expect(tell(true)).resolves.toEqual({});
+    expect(changes).toEqual([]);
+    const open = poll();
+    await expect(tell(false)).resolves.toEqual({});
+    for (const same of [false, undefined, 'on', 1, {}]) await tell(same);
+    await tell(null);
+    await settled();
+    expect(open.answered()).toBeUndefined();
+    expect(changes).toEqual([
+      [true, true],
+      [true, false],
+      [true, null],
+    ]);
+    mod.dispose();
+    await tell(true);
+    expect(mod.ultracode()).toBeNull();
+    expect(changes).toHaveLength(3);
+  });
+
+  it('has said a change of Ultracode by the time the ask for it is answered', async () => {
+    const { mod, poll, changes } = host();
+    const { signal } = new AbortController();
+    const { nonce } = poll();
+    const reply = mod.ask({ ultracode: 'on' });
+    await settled();
+    void mod.answer({ session_id: 'session', nonce: 'next', ultracode: true, outcome: { nonce, took: true } }, signal);
+    await expect(reply).resolves.toEqual({ took: true });
+    expect(changes.at(-1)).toEqual([true, true]);
   });
 
   it('has a draft put back that was set aside too late, before it asks for anything else', async () => {

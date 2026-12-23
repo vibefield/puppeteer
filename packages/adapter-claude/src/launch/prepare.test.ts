@@ -265,6 +265,17 @@ describe('prepareClaudeSession', () => {
     }
   });
 
+  it('carries Ultracode in the settings of the launch, where the session can read it, also when a flag asks for it', async () => {
+    const asked = async (options: { ultracode?: boolean; effort?: string }) => {
+      const { settingsPath } = await prepare(options);
+      return (JSON.parse(readFileSync(settingsPath, 'utf8')) as { ultracode?: boolean }).ultracode;
+    };
+    expect(await asked({})).toBeUndefined();
+    expect(await asked({ ultracode: true, effort: 'low' })).toBe(true);
+    expect(await asked({ ultracode: false })).toBe(false);
+    expect(await asked({ effort: 'ultracode' })).toBe(true);
+  });
+
   it('does not delegate status lines from native settings sources excluded by the launch', async () => {
     const root = mkdtempSync(join(tmpdir(), 'prepare-setting-sources-'));
     const project = join(root, 'project');
