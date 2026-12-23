@@ -5,7 +5,8 @@
  * (launch/forwarder.ts): a `SessionStart` that reaches no bridge is appended to the launch's spool as one line,
  * `{"v":1,"at","hook_event_name":"SessionStart","session_id","source","transcript_path"}`, with no bearer. Claude
  * runs `SessionStart` as a command hook and `SessionEnd` as an HTTP one (generated/registry.ts), so the spool holds the
- * starts alone: a `/clear` or an in-pane `/resume` typed while the host was down is a start under the new id.
+ * starts alone: a `/clear` or an in-pane `/resume` typed while the host was down is a start under the new id. A
+ * `/branch` typed then is a `fork` start with no end to tell it from a `/fork` background copy, and moves nothing.
  *
  * An attach takes the spool by renaming it beside itself (`<spool>.<n>.taken`): the rename is atomic, so a start a
  * forwarder appends after it lands in a new spool, the next attach's, or in the taken file when its forwarder opened

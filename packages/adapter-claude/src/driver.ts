@@ -772,9 +772,9 @@ function createClaudeObservation(
   // (session-selection.ts). So is a transcript path it would not follow.
   const refusedSessions = new Set<string>();
   const refusedTranscripts = new Set<string>();
-  // A fork's start is said apart, once per fork and by a set of its own, as `session:forked`: the fork's own id in the
-  // payload, the envelope still naming the session this run observes. `/branch`, `--fork-session` and the `/fork`
-  // background copy share the start's source, so the run is never moved to the fork. Any holder of the run's bearer
+  // The start of a fork the pane did not move to (the `/fork` background copy; a `/branch` moves it) is said apart,
+  // once per fork and by a set of its own, as `session:forked`: the fork's own id in the payload, the envelope still
+  // naming the session this run observes, and the run is never moved to it. Any holder of the run's bearer
   // can post such a start under any id, as it can post the `clear` start that does move the observer: saying the id
   // gives it nothing it did not have. What a fork posts after its start is its own and says nothing more. A fork the
   // spool kept and the bridge then heard as well is said once.

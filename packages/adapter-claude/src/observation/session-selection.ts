@@ -7,11 +7,12 @@
  * SessionEnd reason and SessionStart matcher tables, docs/event-map.html, for interactive `/resume`). A start moves
  * the observer when:
  * - its source is `clear`, always, as captured;
- * - its source is `resume` and the observed session's last hook was its SessionEnd with reason `resume`: the pair
- *   interactive `/resume` sends. A resume start with no such end is not this pane's conversation.
- * A `fork` start never moves it. The vendor names one source for `/branch`, `--fork-session` and the `/fork`
- * background copy, which leaves the pane on its conversation, and no committed capture pins what `/branch` sends
- * before its start, so nothing tells them apart.
+ * - its source is `resume` or `fork` and the observed session's last hook was its SessionEnd with reason `resume`:
+ *   the pair interactive `/resume` and `/branch` send. A start with no such end is not this pane's conversation.
+ * The vendor names one source, `fork`, for `/branch`, `--fork-session` and the `/fork` background copy, and the end
+ * tells them apart (seen on 2.1.354; no committed capture holds it): `/branch` ends the pane's session with reason
+ * `resume` and starts the branch in the same process, while the copy and the flag start in a process of their own,
+ * with no such end before them.
  *
  * A start that moves the observer gets the verdict `rotate`: the bridge stamps its envelope, and the normalizer starts
  * the session over from it. Every hook refused is told to `onRefused`'s listeners.
@@ -141,7 +142,10 @@ export function createClaudeSessionSelection(options: ClaudeSessionSelectionOpti
       const hook = kind === 'hook';
       const hookEventName = hook ? claudeString(body.hook_event_name) : undefined;
       const source = hook ? claudeString(body.source) : undefined;
-      if (hookEventName === 'SessionStart' && (source === 'clear' || (source === 'resume' && ending === 'resume'))) {
+      if (
+        hookEventName === 'SessionStart' &&
+        (source === 'clear' || ((source === 'resume' || source === 'fork') && ending === 'resume'))
+      ) {
         return rotate(sessionId);
       }
       // Claude announces a picker's choice with the chosen session's start; the boot session's says `startup`.
