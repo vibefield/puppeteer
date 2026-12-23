@@ -12,7 +12,14 @@ export const AgentModelControlSchema = z
     label: Text,
     role: z.enum(['effort', 'thinking', 'variant']),
     values: z
-      .array(z.strictObject({ id: Id, label: Text }))
+      .array(
+        z.strictObject({
+          id: Id,
+          label: Text,
+          /** The value in one line of the agent's own. Absent: its list gives none. */
+          description: Text.optional(),
+        }),
+      )
       .min(1)
       .max(128),
     defaultValue: Id.optional(),
@@ -30,6 +37,11 @@ export const AgentModelChoiceSchema = z
   .strictObject({
     id: Id,
     label: Text,
+    /**
+     * The model this choice runs now, by the id its session reports, where the agent's list says so: a choice may be
+     * a name for whatever is current. Absent: the choice's own id is the model's, or the agent does not say.
+     */
+    resolvedModelId: Id.optional(),
     description: Text.optional(),
     group: Text.optional(),
     controls: z.array(AgentModelControlSchema).max(16),

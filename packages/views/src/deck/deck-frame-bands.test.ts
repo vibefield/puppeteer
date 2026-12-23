@@ -46,6 +46,13 @@ describe('the pane frame stylesheet', () => {
     expect(css).not.toContain('.vf-pane-meter');
   });
 
+  it("gives the pane's name what a host's own controls leave: a few letters at least, and no more than it needs", () => {
+    const beside = block('.vf-pane-facts.is-host ~ .vf-pane-badge');
+    expect(beside).toContain('flex: 1 1 0;');
+    expect(beside).toContain('max-width: max-content;');
+    expect(px(beside, 'min-width')).toBeGreaterThan(0);
+  });
+
   it("keeps a foot band as deep as the selected pane's corner, so its last row clears the rounding", () => {
     expect(band('bottom')).toBe(px(block('.vf-deck-framed .ghostty-pane.is-active'), 'border-radius'));
   });

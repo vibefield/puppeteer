@@ -49,6 +49,11 @@ export interface AgentModelSwitchOffer {
    * default for the sessions it starts later. A host says so before it asks.
    */
   readonly persistence: 'session' | 'default';
+  /**
+   * What stands now for a control the agent's state has no word for, by its role: the state says the model and the
+   * effort already. A role left out is not known, and a host shows it so, never as off.
+   */
+  readonly now?: Readonly<Record<string, string>>;
 }
 
 export interface AgentModelSwitchService {

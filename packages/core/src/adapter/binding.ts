@@ -9,6 +9,7 @@
 import type { ObservationLevel } from '../events/index.js';
 import type {
   AgentAdapterEventSource,
+  AgentContextService,
   AgentModelSwitchService,
   AgentPromptService,
   AgentTurnStopService,
@@ -69,6 +70,11 @@ export interface AgentAdapterBinding {
      * adapter has no evidenced way: a host then offers no switch, never a guessed command.
      */
     readonly modelSwitch?: AgentModelSwitchService | undefined;
+    /**
+     * What the agent's context window holds, part by part, asked of the agent itself. Absent while the adapter has no
+     * evidenced way to ask: the window's total stays the monitor's, and nothing here is estimated.
+     */
+    readonly context?: AgentContextService | undefined;
   };
   /**
    * Tear down observation/control. Process lifecycle stays with the host.

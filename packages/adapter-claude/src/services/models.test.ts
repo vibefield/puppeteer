@@ -15,7 +15,7 @@ it('initializes only metadata under the requested account, without prompts or cr
     createInterface({input:process.stdin}).on('line', line => {
       const request = JSON.parse(line); appendFileSync('requests', JSON.stringify(request)+'\\n');
       if(request.request?.subtype!=='initialize') process.exit(9);
-      console.log(JSON.stringify({type:'control_response',response:{subtype:'success',request_id:request.request_id,response:{models:[{value:'sonnet',displayName:'Sonnet',supportsEffort:true,supportedEffortLevels:['high'],apiKey:'secret'}],apiKey:'secret'}}}));
+      console.log(JSON.stringify({type:'control_response',response:{subtype:'success',request_id:request.request_id,response:{models:[{value:'sonnet',displayName:'Sonnet',supportsEffort:true,supportedEffortLevels:['high'],resolvedModel:'claude-sonnet-5-5',apiKey:'secret'},{value:'claude-opus-5-5',displayName:'Opus 5.5'}],apiKey:'secret'}}}));
     });`,
   );
   try {
@@ -35,8 +35,16 @@ it('initializes only metadata under the requested account, without prompts or cr
     });
     expect(result).toMatchObject({
       status: 'available',
-      catalog: { profileId: 'account', models: [{ id: 'sonnet' }] },
+      // an alias says which model it runs now; a choice that names its model says no more
+      catalog: {
+        profileId: 'account',
+        models: [
+          { id: 'sonnet', resolvedModelId: 'claude-sonnet-5-5' },
+          { id: 'claude-opus-5-5', label: 'Opus 5.5', controls: [] },
+        ],
+      },
     });
+    if (result.status === 'available') expect(result.catalog.models[1]).not.toHaveProperty('resolvedModelId');
     expect(JSON.stringify(result)).not.toContain('secret');
     const records = (await readFile(join(cwd, 'requests'), 'utf8'))
       .trim()

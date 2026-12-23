@@ -179,6 +179,20 @@
   overflow: hidden;
 }
 
+/* a host's own controls stand in their own box, with their own margins, and a focus ring is not cut */
+.vf-pane-facts.is-host {
+  margin-left: 0;
+  overflow: visible;
+}
+
+/* and the pane's name has what they leave, and gives way by its end: were it to share a lack of room with them, one
+   pixel of it would cut their words */
+.vf-pane-facts.is-host ~ .vf-pane-badge {
+  flex: 1 1 0;
+  min-width: 52px;
+  max-width: max-content;
+}
+
 /* the readout: model · effort, lowercase. Its ink is 70% (50% until
    2026-11-21, about 3:1 on a light ground). */
 .vf-pane-readout {
