@@ -66,7 +66,9 @@ import {
   type CodexThreadMove,
 } from '../observation/observer.js';
 import { createCodexModelSwitch } from '../services/model-switch.js';
+import { createCodexVoice } from '../services/voice.js';
 import type { CodexApprovalDecision, CodexApprovalRequest } from '../driver.js';
+import type { Transport } from '../transport/app-server-client.js';
 import { spawnAppServer, type AppServerTransportKind } from '../transport/app-server-process.js';
 import {
   appServerRemoteAddress,
@@ -649,18 +651,22 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     tuiOpened();
   });
   const echoes = new CodexPromptEchoes(observer.events);
-  // Its own connection to the app-server itself, never through the picker's tap: the tap reads the TUI's requests.
+  // A service's own connection goes to the app-server itself, never through the picker's tap: the tap reads the TUI's
+  // requests.
+  const connect = (): Transport => {
+    // Whatever listens at its address now is another program.
+    if (serverGone !== undefined) throw new Error(serverGone);
+    return connectAppServerEndpoint(serverEndpoint);
+  };
   const modelSwitch = createCodexModelSwitch({
-    connect: () => {
-      // Whatever listens at its address now is another program.
-      if (serverGone !== undefined) throw new Error(serverGone);
-      return connectAppServerEndpoint(serverEndpoint);
-    },
+    connect,
     threadId: () => observer.sessionId,
     isDisposed: () => disposed,
     onSettings: (params) => observer.settingsUpdated(params),
     leavesThreads: bringsToolServers(observer.briefing),
   });
+  const voice = createCodexVoice({ connect, threadId: () => (observer.holdsCalls ? observer.sessionId : undefined) });
+  const unsubscribeThreadLeft = observer.onThreadLeft(voice.leave);
   // Listening from the start is what lets a change made in the TUI's own picker be observed. It is not awaited and
   // a failure is not kept: the session is whole without it, and a switch asked for later opens the connection again.
   // A thread the TUI moves to is the one the rail then listens to.
@@ -674,8 +680,9 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
     disposed = true;
     tuiOpened();
     unsubscribeThread();
+    unsubscribeThreadLeft();
     echoes.dispose();
-    await modelSwitch.dispose();
+    await Promise.all([modelSwitch.dispose(), voice.dispose()]);
     await observer.dispose().catch(() => undefined);
     runEvents.close();
     await tap.dispose();
@@ -754,6 +761,9 @@ export async function prepareCodexTuiSession(opts: CreateCodexTuiSessionOptions)
           },
           get turnStop() {
             return observer.turnStop;
+          },
+          get voice() {
+            return observer.holdsCalls ? voice.service : undefined;
           },
         },
         dispose,

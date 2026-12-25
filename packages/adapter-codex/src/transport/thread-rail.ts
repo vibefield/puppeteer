@@ -18,6 +18,8 @@ export interface CodexThreadRailOptions {
   threadId(): string | undefined;
   /** What the app-server tells the connection, whichever thread it is of. Nothing after `dispose`. */
   onNotification(method: string, params: Record<string, unknown>): void;
+  /** The connection went, and not by `dispose`. */
+  onClosed?(): void;
   /** Leave the thread the connection was on at each `follow` (`bringsToolServers`). */
   leavesThreads?: boolean | undefined;
   requestTimeoutMs?: number | undefined;
@@ -76,12 +78,15 @@ export function createCodexThreadRail(options: CodexThreadRailOptions): CodexThr
       const mine = { client, opened };
       rail = mine;
       subscribed = threadId;
-      const forget = (): void => {
-        if (rail !== mine) return;
+      const forget = (): boolean => {
+        if (rail !== mine) return false;
         rail = undefined;
         subscribed = undefined;
+        return true;
       };
-      client.onClose(forget);
+      client.onClose(() => {
+        if (forget()) options.onClosed?.();
+      });
       opened.catch(() => {
         forget();
         void client.close().catch(() => undefined);

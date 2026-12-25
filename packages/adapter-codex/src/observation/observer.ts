@@ -60,6 +60,7 @@ import { codexServerAtLeast } from '../transport/server-version.js';
 import { CodexApprovalService } from '../services/approvals.js';
 import { CODEX_HAND_OVER_SINCE, CodexPromptService } from '../services/prompt.js';
 import { CODEX_TURN_STOP_SINCE, CodexTurnStopService } from '../services/turn-stop.js';
+import { CODEX_VOICE_SINCE } from '../services/voice.js';
 import type { CodexApprovalDecision, CodexApprovalRequest } from '../driver.js';
 import { CodexNotificationNormalizer } from '../normalization/pipeline.js';
 import { CodexEventSource } from '../services/event-source.js';
@@ -184,8 +185,18 @@ export interface CodexObserver {
   readonly oneConnection: boolean;
   /** Whether a thread of this Codex says what it runs at whenever that changes, by a person in the pane too. */
   readonly tellsSettings: boolean;
+  /**
+   * Whether the observed thread can hold a call now (`services/voice.ts`): false while {@link turnStop} is undefined
+   * for want of a thread or a connection, and on a Codex older than `CODEX_VOICE_SINCE`.
+   */
+  readonly holdsCalls: boolean;
   /** Fires once a thread is picked up and its live stream is open. */
   onThread(listener: (info: CodexThreadInfo) => void): () => void;
+  /**
+   * Fires as the TUI moves off the observed thread, before the next one is attached: a `/new` thread attaches only
+   * with its first prompt.
+   */
+  onThreadLeft(listener: () => void): () => void;
   /**
    * Bind a thread discovered by a native TUI resume request. Rejects with
    * `CodexModelProviderRefusedError` when Codex refuses the thread for its model
@@ -317,6 +328,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
   let asksForSummary = false;
   let oneConnection = false;
   let tellsSettings = false;
+  let servesCalls = false;
   /** Where the observed thread runs, and on whose models, as its last answer said. */
   let threadCwd: string | undefined;
   let threadProvider: string | undefined;
@@ -331,6 +343,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     turnId: () => currentTurnId,
   });
   const threadListeners = new Set<(info: CodexThreadInfo) => void>();
+  const threadLeftListeners = new Set<() => void>();
   const queuedLiveNotifications: Array<{ method: string; params: Record<string, unknown> }> = [];
   let hasEventSubscriber = false;
   let historyReplayed = false;
@@ -676,6 +689,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     turnStop.reset();
     contextWindowObserved = false;
     threadPath = undefined;
+    for (const l of threadLeftListeners) l();
     // `fresh` stays false: a `/new` thread is resumable only from its first prompt, which is then replayed.
     await attachThreadOrPublish(threadId, thread, move);
   }
@@ -806,6 +820,7 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
     asksForSummary = codexServerAtLeast(initialized, CODEX_TUI_SUMMARY_SINCE);
     oneConnection = codexServerAtLeast(initialized, CODEX_ONE_CONNECTION_SINCE);
     tellsSettings = codexServerAtLeast(initialized, CODEX_TELLS_SETTINGS_SINCE);
+    servesCalls = codexServerAtLeast(initialized, CODEX_VOICE_SINCE);
     const { settled } = await withholdUntilAccepted(
       { briefing: pickAgentBriefing(opts.start ?? opts.resumeOverrides ?? {}), withheld: [] },
       opts.briefingRefusal,
@@ -934,6 +949,10 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
       threadListeners.add(listener);
       return () => threadListeners.delete(listener);
     },
+    onThreadLeft(listener) {
+      threadLeftListeners.add(listener);
+      return () => threadLeftListeners.delete(listener);
+    },
     attachThread: (threadId) =>
       attach(threadId, undefined).catch((error: unknown) => {
         if (error instanceof CodexModelProviderRefusedError) publishProviderRefusal(threadId, error);
@@ -941,6 +960,9 @@ export async function createCodexObserver(opts: CreateCodexObserverOptions): Pro
       }),
     followThread,
     leaveThread,
+    get holdsCalls() {
+      return servesCalls && attached && !railClosed;
+    },
     get turnStop() {
       return stopsByTurnId && attached && !railClosed ? turnStop : undefined;
     },
