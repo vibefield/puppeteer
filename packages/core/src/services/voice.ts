@@ -73,5 +73,6 @@ export interface AgentVoiceService {
    * device's own line is the device's to close.
    */
   stop(): Promise<void>;
+  /** Hear of every call from here on. A host does so before it dials: a call can end in the breath it is answered in. */
   subscribe(listener: (event: AgentVoiceEvent) => void): () => void;
 }

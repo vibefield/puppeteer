@@ -501,6 +501,20 @@ describe('createCodexVoice', () => {
       expect(heard).toEqual([]);
       await expect(voice.tell('news')).resolves.toEqual({ status: 'sent' });
     });
+
+    it('is answered though its call ends in the same breath, and that end is told', async () => {
+      const { voice, heard } = codex({
+        script: {
+          [START]: (_, tell) => {
+            tell(ANSWER, { sdp: 'the answer' });
+            tell(CLOSED, { reason: 'transport_closed' });
+            return TAKEN;
+          },
+        },
+      });
+      await expect(voice.start(call)).resolves.toEqual(ANSWERED);
+      expect(heard).toEqual([{ type: 'ended', reason: 'lost' }]);
+    });
   });
 
   describe('a stop', () => {
