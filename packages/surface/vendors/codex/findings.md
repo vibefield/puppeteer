@@ -1491,3 +1491,82 @@ model, on the installed 0.173.0, 0.177.4 and 0.179.0 programs. "Source" is the t
   (no `excludeTurns`, source), and the TUI's own is not such a one. A fork's first count then has the parent's use in
   it.
 - `model/rerouted` is told once a turn, for the first request another model answered (source).
+
+# C16 — A two-way voice call on a thread, at 0.179.0 and 0.180.0, 2026-12-24
+
+A person's device holds a WebRTC line to the model's own service, and Codex joins that line for a thread:
+`thread/realtime/*`. Measured on the installed 0.179.0 and 0.180.0 programs with a ChatGPT sign-in, each run in folders
+of its own. Both are newer than this Surface's lock and their frames are not committed, so these are observations and
+not Surface evidence. The lock's 0.177.3 has the same requests and notifications, but no call was tried there. "Source"
+is the tagged public source of 0.179.0.
+
+## What it takes
+
+- The connection opts in (`experimentalApi`) and subscribes to the thread (`thread/resume`). One that did not opt in
+  hears of the turns a call makes and of no `thread/realtime/*`.
+- No option of the command line and no key of the configuration.
+- `account/read` says `chatgpt`. No other sign-in was tried.
+- Every request of the family is answered at once with an empty object. What becomes of it is told afterwards, an error
+  as well, and names the thread and never the call.
+- `initialItems`, which the voice reads before it hears anything, takes 128 items and 8,192 estimated tokens of text in
+  all (the lock's schema).
+- A connection that only joined the thread can place a call while the TUI is on it. It was answered after 1.1 s, again
+  after a stop (0.6 s), and while a typed turn ran (0.65 s), which then completed.
+
+| From | To | Least | Middle | Most | Seen |
+|---|---|---|---|---|---|
+| the device's offer (`thread/realtime/start`) | the answer (`sdp`) | 0.48 s | 1.5 s | 8.2 s | 153 |
+| the answer | the device is connected | 0.11 s | 0.21 s | 0.36 s | 152 |
+| the voice hands work over | its turn starts | 0.003 s | 0.05 s | 1.5 s | 51 |
+| the person begins to speak | the first piece of their line | 0.24 s | 1.25 s | 5.2 s | 177 |
+| the person stops | their whole line | 1.6 s | 2.1 s | 3.6 s | 151 |
+
+Nine answers in ten came within 4.8 s. `started` is told right before each (156).
+
+## One call on a thread
+
+- A dial over a call that stands is told `error`: "realtime session is temporarily unavailable; retry the operation" (8
+  times). Trying again does not help. Codex then lets go of the older call, also when nobody asks it to: `closed` came
+  0.05 to 3 s after the first refusal. So a dial waits for the `closed` of the call before it.
+- **An answer names no offer, so it can be taken for another dial's.** Once a client took the `closed` of the older call
+  for the end of its dial, and dialled again 0.75 s after the first. Codex answered the first after 1.3 s and refused
+  the second as above, all told in the same millisecond. The client took the answer for the second's, and that device
+  never connected. Codex's own log has one start that succeeded in that time, begun before the second dial was sent. So
+  no dial leaves while the `closed` of the one before it is missing.
+- A stop of a dial that waits for its answer is acted on after that answer: `closed` came over a second after the stop,
+  and 0.2 s after the answer (1 of 1, the first dial above).
+- After `thread/realtime/stop` Codex says `closed` with the reason `requested`: after 0.2 s, and 3.3 s at the most.
+  0.180.0 took 20 to 45 ms. It says it of a thread without a call too (8 of 113). So an end can be told twice, and one
+  that comes before the answer to a dial is the end of the call before.
+- **The call is the thread's, not the connection's.** It goes on when the connection that placed it closes, with nobody
+  listening. The next connection's dial was refused as above, and Codex let go of the older call 0.07 s later.
+- After a stop the device's line still speaks and hears: only the device closes it. When the device ends the session
+  itself, Codex says `closed` 9 s later.
+- With the transport `existingCall` Codex joins a line that still stands, by the id that the device was told in its own
+  `session.started`. Codex says `started` (after 0.6 s) and no `sdp` (6 of 6). It takes no prompt and no items (source).
+
+## What is said and done
+
+- Both sides' lines are told: each piece as `transcript/delta`, and the whole as `transcript/done`. Each piece is told
+  once more as `item/transcript/delta`.
+- The voice hands work over with an `itemAdded` whose item is a `handoff_request`. Its `input_transcript` is what the
+  turn is asked, and it came before the turn each time (55). While a turn runs, the work joins that turn (5 of 5).
+- **The user message of such a turn is wrapped** (56 of 56), and what a person types during a call is not:
+
+  ```xml
+  <realtime_delegation>
+    <input>what is asked</input>
+    <transcript_delta>user: a line of the person's
+  assistant: a line of the voice's</transcript_delta>
+  </realtime_delegation>
+  ```
+
+- As a call ends, the thread's file gets a turn of the same form that asks nothing and begins with
+  `<source>transcript_tail_flush</source>` (132 in these runs). No client was told of one.
+- The TUI draws the work that is handed over as a prompt, without the wrapper, and draws no spoken line. The call stays
+  up beside it, whichever came first.
+- A turn that a person types during a call is an ordinary one. Its answer is given to the voice, which once said nothing
+  of it and once told the result by itself.
+
+Not tried: a thread that Codex loaded from its file, a sign-in with an API key, and more `initialItems` than the limit.
+A dial was stopped before its answer that one time, and not on purpose.
