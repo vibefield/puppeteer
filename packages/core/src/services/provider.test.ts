@@ -9,6 +9,12 @@ describe('AgentProviderDescriptorSchema', () => {
     });
   });
 
+  it('says that an adapter has a voice, and that it has none by leaving it out', () => {
+    const agent = { id: 'agent', label: 'Agent' };
+    expect(AgentProviderDescriptorSchema.parse({ ...agent, voice: true })).toEqual({ ...agent, voice: true });
+    expect(AgentProviderDescriptorSchema.safeParse({ ...agent, voice: false }).success).toBe(false);
+  });
+
   it('rejects malformed ids and unknown fields at the package boundary', () => {
     expect(AgentProviderDescriptorSchema.safeParse({ id: '../agent', label: 'Agent' }).success).toBe(false);
     expect(

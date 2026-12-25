@@ -520,6 +520,11 @@ describe('createBuiltinProviders launch options', () => {
     }
   });
 
+  it('names a voice for Codex alone, the one adapter that holds a call', () => {
+    const speaking = createBuiltinProviders().filter(({ descriptor }) => descriptor.voice);
+    expect(speaking.map(({ descriptor }) => descriptor.id)).toEqual(['codex']);
+  });
+
   it('names the history kind of every executable provider, each owned by one provider', () => {
     const owners = new Map<string, string>();
     for (const provider of createBuiltinProviders()) {
