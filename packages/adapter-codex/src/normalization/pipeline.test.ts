@@ -207,6 +207,33 @@ describe('CodexNotificationNormalizer', () => {
     ).toEqual([{ type: 'session:exited', reason: 'thread-closed' }]);
   });
 
+  it.each([
+    [
+      'the words that a voice passed on, without what Codex wraps them in',
+      '<realtime_delegation>\n  <input>Is a &lt; b &amp;&amp; c?</input>\n' +
+        '  <transcript_delta>user: Is a less than b</transcript_delta>\n</realtime_delegation>',
+      'Is a < b && c?',
+    ],
+    [
+      "nothing for Codex's own note at a call's end",
+      '<realtime_delegation>\n  <source>transcript_tail_flush</source>\n  <input>The call ended.</input>\n' +
+        '  <transcript_delta>user: Bye.</transcript_delta>\n</realtime_delegation>',
+      undefined,
+    ],
+    [
+      'typed words that name the wrapper, as they are',
+      'What does <realtime_delegation><input>x</input> do?',
+      'What does <realtime_delegation><input>x</input> do?',
+    ],
+  ])('gives as the prompt %s', (_, text, prompt) => {
+    const n = new CodexNotificationNormalizer();
+    n.normalize(CAPTURE[2]!); // turn/started
+    const item = { type: 'userMessage', id: 'u1', content: [{ type: 'text', text }] };
+    expect(
+      n.normalize({ method: 'item/completed', params: { threadId: THREAD, turnId: TURN, item } }).events,
+    ).toStrictEqual([{ type: 'turn:started', turnId: TURN, prompt }]);
+  });
+
   it('surfaces the userMessage clientId for injection confirmation', () => {
     const n = new CodexNotificationNormalizer();
     n.normalize(CAPTURE[2]!); // turn/started
