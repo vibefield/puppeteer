@@ -13,6 +13,7 @@ import {
   type AgentModelSwitchRequest,
   type AgentTurnStop,
   type AgentTurnStopReceipt,
+  type AgentVoiceService,
   type ObservationLevel,
   type PromptReceipt,
   type PromptSubmission,
@@ -187,6 +188,15 @@ export class Agent {
       return Promise.resolve({ accepted: false, reason: 'idle' });
     }
     return service.submit();
+  }
+
+  /**
+   * The spoken calls this agent can hold; undefined while its adapter names none, and then a host offers none. It can
+   * come and go while the agent runs, so it is read at each new call, and a host keeps the service it placed a call
+   * with until that call ends. Placing, telling and ending a call is the host's: the runtime does none of it.
+   */
+  get voice(): AgentVoiceService | undefined {
+    return internals(this).adapter.services.voice;
   }
 
   /**

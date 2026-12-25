@@ -23,6 +23,7 @@ import {
   type AgentProfile,
   type AgentAdapterBinding,
   type AgentAttachRecord,
+  type AgentVoiceService,
   type DistributionService,
   type InstallRecipe,
   type ObservationLevel,
@@ -587,6 +588,55 @@ describe('createAgentRuntime', () => {
     expect(unseen.status).toBe('idle');
     await expect(unseen.stopTurn()).resolves.toEqual({ accepted: true });
     expect(stopped).toEqual([named.terminalSessionId, unseen.terminalSessionId]);
+
+    await runtime.dispose();
+  });
+
+  it("exposes the adapter's own voice as it comes and goes, and none for an adapter that names none", async () => {
+    const root = await mkdtemp(join(tmpdir(), 'puppeteer-runtime-voice-'));
+    const handles = new Map<string, { emit: (event: AgentEventEnvelope) => void }>();
+    const voice: AgentVoiceService = {
+      start: async () => ({ status: 'answered', answer: 'the answer' }),
+      rejoin: async () => ({ status: 'sent' }),
+      tell: async () => ({ status: 'sent' }),
+      speak: async () => ({ status: 'sent' }),
+      stop: async () => undefined,
+      subscribe: () => () => undefined,
+    };
+    let holdsCalls = false;
+    const provider = fakeProvider('speaking', handles);
+    const speaking: AgentProvider = {
+      ...provider,
+      async createSession(options) {
+        const binding = await provider.createSession(options);
+        return {
+          ...binding,
+          services: {
+            ...binding.services,
+            get voice() {
+              return holdsCalls ? voice : undefined;
+            },
+          },
+        };
+      },
+    };
+    const runtime = createAgentRuntime({
+      host,
+      defaultCwd: root,
+      providers: [fakeProvider('plain', handles), speaking],
+    });
+
+    const mute = await runtime.spawn({ agent: 'plain', cwd: root });
+    const spoken = await runtime.spawn({ agent: 'speaking', cwd: root });
+    if ('error' in mute || 'error' in spoken) throw new Error('unexpected spawn failure');
+
+    expect(mute.voice).toBeUndefined();
+    // read at each use: an agent that cannot hold a call yet may hold one later
+    expect(spoken.voice).toBeUndefined();
+    holdsCalls = true;
+    expect(spoken.voice).toBe(voice);
+    holdsCalls = false;
+    expect(spoken.voice).toBeUndefined();
 
     await runtime.dispose();
   });

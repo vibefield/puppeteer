@@ -13,3 +13,4 @@ export * from './extensions.js';
 export * from './models.js';
 export * from './model-switch.js';
 export * from './context.js';
+export * from './voice.js';
