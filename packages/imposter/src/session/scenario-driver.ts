@@ -50,7 +50,7 @@ export interface ScenarioDriverSnapshot {
   offModel: number;
   /** Ops applied so far, off-model included. */
   applied: number;
-  /** `usage.refresh` count — the one op that is legal everywhere and moves nothing. */
+  /** `usage.refresh` count: legal everywhere, and it moves nothing. */
   heartbeats: number;
 }
 
@@ -66,9 +66,10 @@ export interface ScenarioDriver {
 }
 
 /**
- * `session.end` and `usage.refresh` are handled at the root: both are legal
- * from anywhere, and drawing seven edges for each would bury the flow that
- * actually matters. `describeScenarioDriver` reports them as globals instead.
+ * `session.end`, `usage.refresh` and a call's two ops are handled at the root:
+ * they are legal from anywhere, and drawing seven edges for each would bury the
+ * flow that actually matters. `describeScenarioDriver` reports them as globals
+ * instead.
  */
 const definition = {
   id: 'imposter-session',
@@ -81,6 +82,9 @@ const definition = {
     // refresh as off-model. Counting them is both the fix and the honest
     // authoring model: the op happened, and it moved no scenario phase.
     'usage.refresh': { actions: assign({ heartbeats: ({ context }) => (context.heartbeats as number) + 1 }) },
+    // A call stands beside the turns and moves none of them. The empty effect is for `can()`, too.
+    'voice.start': { actions: assign({}) },
+    'voice.end': { actions: assign({}) },
   },
   states: {
     /** Process alive, nothing announced. For a served vendor this is the wait for a thread. */
@@ -217,7 +221,7 @@ export interface ScenarioDriverEdge {
 
 export interface ScenarioDriverGlobal {
   op: OpName;
-  /** Target state, or undefined when the op is a heartbeat that moves nothing. */
+  /** Target state, or undefined when the op moves nothing. */
   to?: ScenarioDriverStateId;
   note: string;
 }
@@ -271,6 +275,8 @@ export function describeScenarioDriver(): ScenarioDriverDescription {
     ],
     globals: [
       { op: 'session.end', to: 'ended', note: 'legal from any state' },
+      { op: 'voice.start', note: 'a call begins — changes no state' },
+      { op: 'voice.end', note: 'the call is over — changes no state' },
       { op: 'usage.refresh', note: 'heartbeat — changes no state' },
     ],
   };

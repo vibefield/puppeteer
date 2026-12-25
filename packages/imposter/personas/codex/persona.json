@@ -32,7 +32,12 @@
       "$threadId"
     ],
     "updatesFile": "notifications.jsonl",
-    "mirrorJsonRpc": true
+    "mirrorJsonRpc": true,
+    "mirrorExcept": [
+      "thread/realtime/started",
+      "thread/realtime/sdp",
+      "thread/realtime/closed"
+    ]
   },
   "boot": [
     {

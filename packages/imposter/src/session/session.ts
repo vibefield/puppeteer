@@ -320,7 +320,8 @@ export function createImposterSession(options: ImposterSessionOptions): Imposter
       throw new Error(`imposter refused an off-model payload for ${method}: ${violations.join('; ')}`);
     }
     record(method, wire, 'jsonrpc');
-    if (persona.document.nativeStore?.mirrorJsonRpc) {
+    const { mirrorJsonRpc, mirrorExcept } = persona.document.nativeStore ?? {};
+    if (mirrorJsonRpc && !mirrorExcept?.includes(method)) {
       if (!nativeStore) throw new Error(`${method} needs a native session store, but none is configured`);
       nativeStore.append(method, wire);
     }

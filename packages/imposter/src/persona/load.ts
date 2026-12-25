@@ -460,6 +460,7 @@ function parsePersonaDocument(path: string, value: unknown): PersonaDocument {
       };
     }
     const singletonEvents = stringArray(nativeStoreRecord.singletonEvents, 'singletonEvents');
+    const mirrorExcept = stringArray(nativeStoreRecord.mirrorExcept, 'mirrorExcept');
     if (nativeStoreRecord.mirrorJsonRpc !== undefined && typeof nativeStoreRecord.mirrorJsonRpc !== 'boolean') {
       throw new Error(`imposter: ${path} nativeStore.mirrorJsonRpc must be a boolean`);
     }
@@ -485,6 +486,7 @@ function parsePersonaDocument(path: string, value: unknown): PersonaDocument {
       ...(nativeStoreRecord.mirrorJsonRpc === undefined
         ? {}
         : { mirrorJsonRpc: nativeStoreRecord.mirrorJsonRpc as boolean }),
+      ...(mirrorExcept === undefined ? {} : { mirrorExcept }),
     };
   }
   return {
@@ -836,7 +838,7 @@ export function loadPersona(vendor: string, options: LoadPersonaOptions = {}): P
   if (serve && isClaimAddressableAsmVersion(model.manifest.asmVersion)) {
     for (const [method, rawEntry] of Object.entries(serve)) {
       if (method === '$server') continue;
-      requireRecord(servePath, rawEntry, `method "${method}"`);
+      const entry = requireRecord(servePath, rawEntry, `method "${method}"`);
       const event = events.get(method);
       if (!event) throw new Error(`imposter: ${servePath} serves ${method}, but that method is not in the ASM`);
       if (event.direction !== 'client-to-agent' || event.transport !== 'jsonrpc-request') {
@@ -844,8 +846,14 @@ export function loadPersona(vendor: string, options: LoadPersonaOptions = {}): P
           `imposter: ${servePath} serves ${method}, but the ASM does not declare it as a client-to-agent JSON-RPC request`,
         );
       }
-      if (!event.resultSchema) {
+      const unmodeledResult = optionalString(servePath, entry, 'unmodeledResult');
+      if (!event.resultSchema && unmodeledResult === undefined) {
         throw new Error(`imposter: ${servePath} serves ${method}, but the ASM has no result schema for it`);
+      }
+      if (event.resultSchema && unmodeledResult !== undefined) {
+        throw new Error(
+          `imposter: ${servePath} calls the result of ${method} unmodeled, but the ASM has a schema for it`,
+        );
       }
     }
   }

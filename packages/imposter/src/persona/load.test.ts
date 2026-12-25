@@ -196,10 +196,17 @@ describe('loadPersona validation', () => {
     expect(() => loadPersona('broken', { directory })).toThrow(/not declare it as a client-to-agent JSON-RPC request/);
   });
 
-  it('rejects a served request whose result is not modeled', () => {
+  it('takes a served request whose result is not modeled only with the reason, and the reason only until it is', () => {
     const directory = write({ ...validPersona, asm: { ...validPersona.asm, path: 'vendors/codex' } }, {});
-    writeFileSync(join(directory, 'serve.json'), JSON.stringify({ 'account/read': { result: {} } }));
-    expect(() => loadPersona('broken', { directory })).toThrow(/has no result schema/);
+    const serving = (method: string, entry: object) => () => {
+      writeFileSync(join(directory, 'serve.json'), JSON.stringify({ [method]: entry }));
+      return loadPersona('broken', { directory });
+    };
+    const unmodeledResult = 'the census kept no answer';
+    expect(serving('account/logout', { result: {} })).toThrow(/has no result schema/);
+    expect(serving('account/logout', { result: {}, unmodeledResult: '' })).toThrow(/unmodeledResult/);
+    expect(serving('account/logout', { result: {}, unmodeledResult })().serve).toHaveProperty('account/logout');
+    expect(serving('turn/start', { result: {}, unmodeledResult })).toThrow(/the ASM has a schema for it/);
   });
 
   it('rejects a runflow whose scenario reference is missing', () => {

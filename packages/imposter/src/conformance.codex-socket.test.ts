@@ -21,10 +21,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { AdapterEventCandidate } from '@vibefield/puppeteer-core';
+import type { AdapterEventCandidate, AgentVoiceEvent } from '@vibefield/puppeteer-core';
 import {
   connectAppServerEndpoint,
   createCodexSession,
+  createCodexVoice,
   spawnAppServer,
   type CodexSession,
 } from '@vibefield/puppeteer-adapter-codex';
@@ -123,6 +124,47 @@ describe.skipIf(process.platform === 'win32')('the codex imposter, served over a
     second.close();
 
     expect(session.sessionId).toBe(owned);
+  });
+
+  it('holds a spoken call on the thread, over a connection of its own beside the session', async () => {
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'puppeteer-codex-socket-')));
+    temporaries.add(cwd);
+    const server = spawnAppServer({ executable: codexShim() });
+    disposers.add(() => server.dispose());
+    await server.ready();
+    const endpoint = server.endpoint();
+    const owned = await createCodexSession({ cwd, transport: connectAppServerEndpoint(endpoint) });
+    session = owned;
+    const events: AdapterEventCandidate[] = [];
+    owned.events.onCandidate((envelope) => events.push(envelope));
+
+    const voice = createCodexVoice({
+      connect: () => connectAppServerEndpoint(endpoint),
+      threadId: () => owned.sessionId,
+      // Longer than a test may take: a call ends here at the word of the app-server and never at the clock.
+      closeMs: 60_000,
+      leaveMs: 60_000,
+    });
+    const heard: AgentVoiceEvent[] = [];
+    voice.service.subscribe((event) => void heard.push(event));
+    const call = { offer: 'v=0', items: [{ role: 'developer', text: 'You are the voice of this thread.' }] } as const;
+    const answered = { status: 'answered', answer: expect.stringMatching(/^v=0/) };
+
+    // No request of a call is answered with what becomes of it: the answer and the end are told.
+    await expect(voice.service.start(call)).resolves.toEqual(answered);
+    await expect(voice.service.tell('The tests passed.')).resolves.toEqual({ status: 'sent' });
+    await expect(voice.service.speak('One moment.')).resolves.toEqual({ status: 'sent' });
+    // A typed turn runs while the call stands, and ends nothing.
+    await owned.services.prompt.submit({ text: 'summarise the repo' });
+    await waitFor(() => events.some((envelope) => envelope.event.type === 'turn:completed'), 'a completed turn');
+    expect(heard).toEqual([]);
+    await voice.service.stop();
+    expect(heard).toEqual([{ type: 'ended', reason: 'asked' }]);
+
+    // The thread takes the next call, and that one ends with the run.
+    await expect(voice.service.start(call)).resolves.toEqual(answered);
+    await voice.dispose();
+    expect(heard.slice(1)).toEqual([{ type: 'ended', reason: 'lost' }]);
   });
 
   it('serves a unix socket too, and removes it on the way out, so a stale file cannot report ready', async () => {

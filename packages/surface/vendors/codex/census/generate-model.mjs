@@ -208,6 +208,7 @@ const servedResponseFiles = new Map(
     initialize: 'v1/InitializeResponse.json',
     'model/list': 'v2/ModelListResponse.json',
     'account/rateLimits/read': 'v2/GetAccountRateLimitsResponse.json',
+    'account/read': 'v2/GetAccountResponse.json',
     'thread/start': 'v2/ThreadStartResponse.json',
     'thread/resume': 'v2/ThreadResumeResponse.json',
     'thread/read': 'v2/ThreadReadResponse.json',
@@ -216,6 +217,10 @@ const servedResponseFiles = new Map(
     'thread/turns/list': 'v2/ThreadTurnsListResponse.json',
     'thread/inject_items': 'v2/ThreadInjectItemsResponse.json',
     'turn/start': 'v2/TurnStartResponse.json',
+    'thread/realtime/start': 'v2/ThreadRealtimeStartResponse.json',
+    'thread/realtime/stop': 'v2/ThreadRealtimeStopResponse.json',
+    'thread/realtime/appendText': 'v2/ThreadRealtimeAppendTextResponse.json',
+    'thread/realtime/appendSpeech': 'v2/ThreadRealtimeAppendSpeechResponse.json',
   }),
 );
 const clientResultSchemaFor = (method) => {

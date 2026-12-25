@@ -40,6 +40,11 @@ export interface ServeEntry {
   /** Ops completed before the method returns (ACP session/new and prompt). */
   before?: OpInvocation[] | '$behavior';
   result?: unknown;
+  /**
+   * Why the ASM has no result schema for this method. Nothing then holds the result to what the vendor answers, so the
+   * loader takes such a method only with the reason, and refuses the reason once the ASM has the schema.
+   */
+  unmodeledResult?: string;
   /** Ops to run AFTER the reply is written — the vendor replies, then streams. */
   then?: OpInvocation[] | '$behavior';
 }

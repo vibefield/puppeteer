@@ -86,10 +86,21 @@ describe('the portable op scenario driver', () => {
 
   it('offers the ops the current state handles', () => {
     const driver = run(['session.start', 'session.ready']);
-    // `usage.refresh` and `session.end` are handled at the root, so they are
-    // enabled everywhere — that is what makes them globals in the picture.
-    expect(driver.snapshot().enabled).toEqual(['session.end', 'turn.start', 'usage.refresh']);
+    // `session.end`, a call's two ops and `usage.refresh` are handled at the root, so they
+    // are enabled everywhere — that is what makes them globals in the picture.
+    expect(driver.snapshot().enabled).toEqual([
+      'session.end',
+      'turn.start',
+      'voice.start',
+      'voice.end',
+      'usage.refresh',
+    ]);
     expect(run(['session.start']).snapshot().enabled).toContain('session.ready');
+  });
+
+  it('lets a call begin and end beside a turn without moving it', () => {
+    const driver = run(['session.start', 'turn.start', 'voice.start', 'tool.start', 'voice.end']);
+    expect(driver.snapshot()).toMatchObject({ state: 'turn.tool', offModel: 0, heartbeats: 0 });
   });
 
   it('notifies subscribers on every op', () => {

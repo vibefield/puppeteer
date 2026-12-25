@@ -577,6 +577,8 @@ tool.start
 tool.end
 permission.ask
 turn.end
+voice.start
+voice.end
 usage.refresh
 ```
 
@@ -599,7 +601,7 @@ A served entry must correspond to an ASM event with:
 
 - `direction: client-to-agent`;
 - `transport: jsonrpc-request`;
-- a modeled `resultSchema`.
+- a modeled `resultSchema`, or `unmodeledResult` with the reason there is none yet. The loader refuses the reason once the ASM has the schema.
 
 Model notifications as notifications. Preserve native initialization gates, request ordering, session/thread binding, resume/load semantics, attach roles, and server-request routing. A viewer and a controller may be separate native roles; do not let both answer one approval.
 
