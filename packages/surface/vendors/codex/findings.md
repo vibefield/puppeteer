@@ -1573,3 +1573,6 @@ Nine answers in ten came within 4.8 s. `started` is told right before each (156)
 
 Not tried: a thread that Codex loaded from its file, a sign-in with an API key, and more `initialItems` than the limit.
 A dial was stopped before its answer that one time, and not on purpose.
+
+`voice.live.test.ts` places one call beside the TUI under `CODEX_NATIVE_TUI_LIVE=1`, with a device's offer and a sign-in
+that it is handed. It borrows neither, and skips without the offer. It has not been run on Codex yet.
