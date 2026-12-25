@@ -793,8 +793,12 @@ describe('createCodexVoice', () => {
     const refused = { status: 'rejected', reason: 'Codex refused the request (-32600)' };
     await expect(voice.tell('refused')).resolves.toEqual(refused);
     await expect(voice.speak('refused')).resolves.toEqual(refused);
-    await voice.stop();
+    // Not while Codex is letting go of it either.
+    const stopping = voice.stop();
     await expect(voice.tell('late')).resolves.toEqual(none);
+    await expect(voice.speak('late')).resolves.toEqual(none);
+    await stopping;
+    await expect(voice.tell('later')).resolves.toEqual(none);
     expect(asked('thread/realtime/appendText')).toEqual([
       { threadId: THREAD, role: 'developer', text: 'A task of yours is done.' },
       { threadId: THREAD, role: 'developer', text: 'refused' },
@@ -803,6 +807,25 @@ describe('createCodexVoice', () => {
       { threadId: THREAD, text: 'One moment.' },
       { threadId: THREAD, text: 'refused' },
     ]);
+  });
+
+  it('sends no words once the end was told, though they were asked for before it', async () => {
+    const { voice, tell, during } = codex();
+    await voice.start(call);
+    await expect(
+      during(async () => {
+        const telling = voice.tell('news');
+        tell(CLOSED, { reason: 'transport_closed' });
+        await expect(telling).resolves.toEqual({ status: 'rejected', reason: 'no call stands' });
+      }),
+    ).resolves.toEqual([`told ${CLOSED}`]);
+  });
+
+  it('opens no connection for words that no call is there for', async () => {
+    const { voice, drop, during } = codex();
+    await voice.start(call);
+    drop();
+    await expect(during(() => voice.tell('news'))).resolves.toEqual([]);
   });
 
   it('answers no request of the agent: the person does, in the terminal', async () => {

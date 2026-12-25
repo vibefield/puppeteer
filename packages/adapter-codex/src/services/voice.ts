@@ -283,9 +283,14 @@ function createThreadCalls(threadId: string, options: CodexVoiceOptions, publish
       });
     },
     async append(method: string, params: Record<string, unknown>): Promise<AgentVoiceReceipt> {
-      if (!call?.stands) return { status: 'rejected', reason: 'no call stands' };
+      // Words that reach Codex after the call become an error of the thread's own, which the terminal is told too
+      // (findings C16). So none leave once Codex was asked to let go, or once it said that the call is over.
+      const over = (): boolean => !call?.stands || releasing !== undefined;
+      const none = { status: 'rejected', reason: 'no call stands' } as const;
+      if (over()) return none;
       try {
         const client = await rail.open();
+        if (over()) return none;
         await client.request(method, { threadId, ...params });
         return { status: 'sent' };
       } catch (cause) {

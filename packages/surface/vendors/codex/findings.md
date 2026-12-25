@@ -1542,6 +1542,9 @@ Nine answers in ten came within 4.8 s. `started` is told right before each (156)
   listening. The next connection's dial was refused as above, and Codex let go of the older call 0.07 s later.
 - After a stop the device's line still speaks and hears: only the device closes it. When the device ends the session
   itself, Codex says `closed` 9 s later.
+- **Words for a thread without a call become an error of the thread's own.** `thread/realtime/appendText` is answered as
+  ever. Then Codex tells the plain `error` "conversation is not running", and the thread's status is `systemError` (1
+  of 1). The TUI is told as well (source). So nothing is appended once a stop was asked.
 - With the transport `existingCall` Codex joins a line that still stands, by the id that the device was told in its own
   `session.started`. Codex says `started` (after 0.6 s) and no `sdp` (6 of 6). It takes no prompt and no items (source).
 
