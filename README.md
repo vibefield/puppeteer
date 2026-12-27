@@ -45,8 +45,8 @@
 <!-- x-release-please-start-version -->
 
 ```sh
-pnpm add @vibefield/puppeteer-runtime@0.5.0 \
-  @vibefield/puppeteer-builtin-providers@0.5.0
+pnpm add @vibefield/puppeteer-runtime@0.5.1 \
+  @vibefield/puppeteer-builtin-providers@0.5.1
 ```
 
 <!-- x-release-please-end -->
