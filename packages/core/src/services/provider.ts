@@ -35,11 +35,14 @@ export const AgentProviderDescriptorSchema = z.strictObject({
   /** Absent means no per-run briefing fields are supported. */
   briefing: AgentBriefingCapabilitiesSchema.optional(),
   /**
-   * The adapter can hold a spoken call on a run's own thread (`AgentVoiceService`). What the installed agent or the
-   * person's sign-in allows, a run says itself: by its `services.voice`, and by the refusal of a `start`. Absent means
-   * no voice.
+   * The adapter can hold a spoken call on a run's own thread (`AgentVoiceService`), with its agent at this version or
+   * newer: a host that knows the installed one can say so before a run. What a run allows it says itself, by its
+   * `services.voice` and by the refusal of a `start`, which also knows the person's sign-in. Absent means no voice.
    */
-  voice: z.literal(true).optional(),
+  voiceSince: z
+    .string()
+    .regex(/^\d+\.\d+\.\d+$/u)
+    .optional(),
 });
 
 export type AgentProviderDescriptor = z.infer<typeof AgentProviderDescriptorSchema>;

@@ -9,10 +9,14 @@ describe('AgentProviderDescriptorSchema', () => {
     });
   });
 
-  it('says that an adapter has a voice, and that it has none by leaving it out', () => {
+  it('says since which version of its agent an adapter has a voice, and that it has none by leaving it out', () => {
     const agent = { id: 'agent', label: 'Agent' };
-    expect(AgentProviderDescriptorSchema.parse({ ...agent, voice: true })).toEqual({ ...agent, voice: true });
-    expect(AgentProviderDescriptorSchema.safeParse({ ...agent, voice: false }).success).toBe(false);
+    expect(AgentProviderDescriptorSchema.parse({ ...agent, voiceSince: '0.179.0' })).toEqual({
+      ...agent,
+      voiceSince: '0.179.0',
+    });
+    for (const voiceSince of [true, '', '179', '0.179', 'v0.179.0', '0.179.0-alpha.1'])
+      expect(AgentProviderDescriptorSchema.safeParse({ ...agent, voiceSince }).success).toBe(false);
   });
 
   it('rejects malformed ids and unknown fields at the package boundary', () => {

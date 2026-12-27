@@ -438,17 +438,17 @@ describe('createAgentRuntime', () => {
     const handles = new Map<string, { emit: (event: AgentEventEnvelope) => void }>();
     const configured = fakeProvider('company.agent-v2', handles);
     configured.descriptor.label = 'Company Agent';
-    configured.descriptor.voice = true;
+    configured.descriptor.voiceSince = '1.2.0';
     const runtime = createAgentRuntime({ host, defaultCwd: root, providers: [configured] });
 
     const firstCatalog = runtime.providers();
-    expect(firstCatalog).toEqual([{ id: 'company.agent-v2', label: 'Company Agent', voice: true }]);
+    expect(firstCatalog).toEqual([{ id: 'company.agent-v2', label: 'Company Agent', voiceSince: '1.2.0' }]);
     firstCatalog[0]!.label = 'mutated consumer copy';
-    expect(runtime.providers()).toEqual([{ id: 'company.agent-v2', label: 'Company Agent', voice: true }]);
+    expect(runtime.providers()).toEqual([{ id: 'company.agent-v2', label: 'Company Agent', voiceSince: '1.2.0' }]);
 
     const spawned = await runtime.spawn({ agent: 'company.agent-v2', cwd: root });
     if ('error' in spawned) throw new Error(spawned.error.message);
-    expect(spawned.info.provider).toEqual({ id: 'company.agent-v2', label: 'Company Agent', voice: true });
+    expect(spawned.info.provider).toEqual({ id: 'company.agent-v2', label: 'Company Agent', voiceSince: '1.2.0' });
     const info = spawned.info;
     info.provider.label = 'mutated session copy';
     expect(spawned.info.provider.label).toBe('Company Agent');
