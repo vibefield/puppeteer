@@ -129,6 +129,27 @@
     }
   ],
 
+  "voice.start": [
+    {
+      "channel": "jsonrpc",
+      "event": "thread/realtime/started",
+      "with": { "threadId": "$threadId", "version": "v3" }
+    },
+    {
+      "channel": "jsonrpc",
+      "event": "thread/realtime/sdp",
+      "with": { "threadId": "$threadId", "sdp": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n" }
+    }
+  ],
+
+  "voice.end": [
+    {
+      "channel": "jsonrpc",
+      "event": "thread/realtime/closed",
+      "with": { "threadId": "$threadId", "reason": "requested" }
+    }
+  ],
+
   "usage.refresh": [
     {
       "channel": "jsonrpc",

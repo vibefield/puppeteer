@@ -22,6 +22,13 @@
 
   "model/list": { "result": { "data": [] } },
   "account/rateLimits/read": { "result": { "rateLimits": {} } },
+  "account/read": {
+    "unmodeledResult": "The 0.177.3 census kept no GetAccountResponse; the next one binds it.",
+    "result": {
+      "account": { "type": "chatgpt", "email": "imposter@example.com", "planType": "pro" },
+      "requiresOpenaiAuth": true
+    }
+  },
 
   "thread/start": {
     "bind": {
@@ -130,5 +137,17 @@
       "turn": { "id": "$turnId", "items": [], "itemsView": "notLoaded", "status": "inProgress", "error": null }
     },
     "then": "$behavior"
-  }
+  },
+
+  "thread/realtime/start": {
+    "$comment": "Every request of a call is answered with nothing, and what becomes of it is told. The answer has no media in it: no device can use it.",
+    "unmodeledResult": "The 0.177.3 census kept no answer of thread/realtime, which are empty objects; the next one binds them.",
+    "then": [{ "op": "voice.start" }]
+  },
+  "thread/realtime/stop": {
+    "unmodeledResult": "As thread/realtime/start.",
+    "then": [{ "op": "voice.end" }]
+  },
+  "thread/realtime/appendText": { "unmodeledResult": "As thread/realtime/start." },
+  "thread/realtime/appendSpeech": { "unmodeledResult": "As thread/realtime/start." }
 }

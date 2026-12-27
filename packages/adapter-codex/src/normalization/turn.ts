@@ -6,6 +6,22 @@ export interface CodexTurnNormalization extends CategoryNormalization<TurnEvent>
   userMessageClientId?: string | null | undefined;
 }
 
+/**
+ * A user message that Codex wrote for a call: what the voice passed on, and what was said around it. One with a
+ * `source` is Codex's own note at the call's end, which nobody asked for (findings C16).
+ */
+const OF_A_CALL = /^<realtime_delegation>\s*(<source>[\s\S]*?<\/source>\s*)?<input>([\s\S]*?)<\/input>/u;
+const XML_ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+/** What was asked, as Codex's own TUI shows it: of a call, the words that were passed on. */
+function promptOf(text: string): string | undefined {
+  const ofCall = OF_A_CALL.exec(text);
+  if (!ofCall) return text;
+  const [, source, input = ''] = ofCall;
+  if (source) return undefined;
+  return input.replace(/&(amp|lt|gt|quot|apos);/gu, (_, name: string) => XML_ENTITIES[name]!).trim();
+}
+
 /** Codex turn boundaries and deferred prompt correlation -> Core turn events. */
 export class CodexTurnNormalizer {
   private pendingTurn: { turnId?: string | undefined; emitted: boolean } | undefined;
@@ -41,7 +57,7 @@ export class CodexTurnNormalizer {
       result.handled = true;
       if (method === 'item/completed') {
         result.userMessageClientId = str(item.clientId) ?? null;
-        flushStarted(itemText(item));
+        flushStarted(promptOf(itemText(item)));
       }
       return result;
     }

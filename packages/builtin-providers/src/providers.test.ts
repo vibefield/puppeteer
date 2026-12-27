@@ -209,6 +209,7 @@ vi.mock('@vibefield/puppeteer-adapter-claude', async (importOriginal) => ({
 vi.mock('@vibefield/puppeteer-adapter-codex', async (importOriginal) => ({
   CODEX_BRIEFING_CAPABILITIES: (await importOriginal<typeof import('@vibefield/puppeteer-adapter-codex')>())
     .CODEX_BRIEFING_CAPABILITIES,
+  CODEX_VOICE_SINCE: (await importOriginal<typeof import('@vibefield/puppeteer-adapter-codex')>()).CODEX_VOICE_SINCE,
   createCodexModelService: () => ({
     provider: { id: 'codex', label: 'Codex', discovery: 'prelaunch' },
     discover: vi.fn(),
@@ -518,6 +519,11 @@ describe('createBuiltinProviders launch options', () => {
       expect(provider.distribution?.provider.label).toBe(provider.descriptor.label);
       expect(provider.profiles?.provider.id).toBe(provider.descriptor.id);
     }
+  });
+
+  it('names a voice for Codex alone, the one adapter that holds a call, since the version it is held on', () => {
+    const speaking = createBuiltinProviders().filter(({ descriptor }) => descriptor.voiceSince);
+    expect(speaking.map(({ descriptor }) => [descriptor.id, descriptor.voiceSince])).toEqual([['codex', '0.179.0']]);
   });
 
   it('names the history kind of every executable provider, each owned by one provider', () => {

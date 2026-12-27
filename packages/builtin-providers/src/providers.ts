@@ -62,6 +62,7 @@ import {
 } from '@vibefield/puppeteer-adapter-claude';
 import {
   CODEX_BRIEFING_CAPABILITIES,
+  CODEX_VOICE_SINCE,
   createCodexAccountUsageService,
   createCodexDistributionService,
   createCodexExtensionService,
@@ -217,7 +218,12 @@ export interface BuiltinProviderOptions {
 
 const BUILTIN_PROVIDER_DESCRIPTORS = {
   claude: { id: 'claude', label: 'Claude', briefing: CLAUDE_BRIEFING_CAPABILITIES },
-  codex: { id: 'codex', label: 'Codex', briefing: CODEX_BRIEFING_CAPABILITIES },
+  codex: {
+    id: 'codex',
+    label: 'Codex',
+    briefing: CODEX_BRIEFING_CAPABILITIES,
+    voiceSince: `0.${CODEX_VOICE_SINCE}.0`,
+  },
   acp: { id: 'acp', label: 'ACP', briefing: ACP_BRIEFING_CAPABILITIES },
   grok: { id: 'grok', label: 'Grok', briefing: GROK_BRIEFING_CAPABILITIES },
   kimi: { id: 'kimi', label: 'Kimi' },

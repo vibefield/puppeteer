@@ -13,6 +13,7 @@ import type {
   AgentModelSwitchService,
   AgentPromptService,
   AgentTurnStopService,
+  AgentVoiceService,
 } from '../services/index.js';
 
 /**
@@ -76,6 +77,12 @@ export interface AgentAdapterBinding {
      * evidenced way to ask: the window's total stays the monitor's, and nothing here is estimated.
      */
     readonly context?: AgentContextService | undefined;
+    /**
+     * Spoken calls with the running agent, on its own thread. Absent while the agent cannot hold one: a host then
+     * offers none. It may come and go while the agent runs: it is read at each new call. The service a call was placed
+     * with stays that call's own until the call ends, whatever this names meanwhile.
+     */
+    readonly voice?: AgentVoiceService | undefined;
   };
   /**
    * Tear down observation/control. Process lifecycle stays with the host.

@@ -153,6 +153,21 @@ describe('persona boot', () => {
     );
   });
 
+  it('replays a Codex thread on resume without the call that was held on it, which Codex keeps nowhere', async () => {
+    const session = booted('codex');
+    await session.boot();
+    await session.timeline.runAll([{ op: 'voice.start' }, { op: 'voice.end' }]);
+    expect(session.emitted.map(({ event }) => event)).toEqual([
+      'thread/started',
+      'thread/realtime/started',
+      'thread/realtime/sdp',
+      'thread/realtime/closed',
+    ]);
+    const replayed: string[] = [];
+    await session.restore((method) => replayed.push(method));
+    expect(replayed).toEqual(['thread/started']);
+  });
+
   it('replays Grok durable history on resume without appending it again', async () => {
     const home = mkdtempSync(join(tmpdir(), 'puppeteer-grok-restore-'));
     temporaries.add(home);

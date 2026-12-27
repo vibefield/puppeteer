@@ -59,6 +59,17 @@
     "thread/fork",
     "thread/inject_items",
     "thread/read",
+    "thread/realtime/appendSpeech",
+    "thread/realtime/appendText",
+    "thread/realtime/closed",
+    "thread/realtime/error",
+    "thread/realtime/itemAdded",
+    "thread/realtime/sdp",
+    "thread/realtime/start",
+    "thread/realtime/started",
+    "thread/realtime/stop",
+    "thread/realtime/transcript/delta",
+    "thread/realtime/transcript/done",
     "thread/resume",
     "thread/settings/update",
     "thread/start",
@@ -68,13 +79,13 @@
     "turn/start"
   ],
   "unmapped": {
-    "count": 234,
-    "sha256": "bd8430c0a0fe05b84596ec256247735c2bfa55cfcf279e91612783b2d4e41484",
+    "count": 223,
+    "sha256": "7fca9eb9d0183f2647d0b9a2f0878988831d8d73ad5394b007944a33da64fc16",
     "policy": "Not consumed by this adapter version. They remain provider-native ground truth and require explicit review when this lock changes."
   },
   "totals": {
     "groundTruth": 293,
     "semantic": 27,
-    "observedOrControlled": 32
+    "observedOrControlled": 43
   }
 }

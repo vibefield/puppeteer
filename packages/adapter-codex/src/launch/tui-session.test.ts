@@ -22,6 +22,7 @@ const fakes = vi.hoisted(() => {
     }),
     observerDispose: vi.fn(),
     observerOnThread: vi.fn((_listener: (info: { threadId: string }) => void) => () => true),
+    observerOnThreadLeft: vi.fn((_listener: () => void) => () => true),
     observerSettingsUpdated: vi.fn(),
     observerServerGone: vi.fn(),
     /** Ends the app-server's process, as `AppServerHandle.exited` says it. */
@@ -131,6 +132,7 @@ describe('Codex TUI preparation', () => {
       events: { onCandidate: fakes.observerOnCandidate },
       attachThread: vi.fn(),
       onThread: fakes.observerOnThread,
+      onThreadLeft: fakes.observerOnThreadLeft,
       settingsUpdated: fakes.observerSettingsUpdated,
       serverGone: fakes.observerServerGone,
       dispose: fakes.observerDispose,
@@ -269,6 +271,7 @@ describe('Codex TUI preparation', () => {
         events: { onCandidate: fakes.observerOnCandidate },
         attachThread: vi.fn(),
         onThread: fakes.observerOnThread,
+        onThreadLeft: fakes.observerOnThreadLeft,
         settingsUpdated: fakes.observerSettingsUpdated,
         dispose: fakes.observerDispose,
       });
@@ -321,6 +324,87 @@ describe('Codex TUI preparation', () => {
     await expect(session.services.turnStop!.submit()).resolves.toEqual({ accepted: true });
     expect(terminalHost.automateTerminal).not.toHaveBeenCalled();
     await prepared.dispose();
+  });
+
+  describe('the voice of a run', () => {
+    const offer = { offer: 'offer', items: [] };
+
+    /** A session on an app-server that holds calls, and what each connection to it is asked, as it is asked. */
+    async function speaking(holdsCalls = true) {
+      const observer = { ...(await fakes.createObserver()), holdsCalls };
+      fakes.createObserver.mockResolvedValue(observer);
+      const asked: string[] = [];
+      let connections = 0;
+      const told: Record<string, [string, object]> = {
+        'thread/realtime/start': ['thread/realtime/sdp', { sdp: 'answer' }],
+        'thread/realtime/stop': ['thread/realtime/closed', { reason: 'requested' }],
+      };
+      fakes.connect.mockImplementation(() => {
+        const on = ++connections;
+        let hear: (message: unknown) => void = () => undefined;
+        return {
+          send({ id, method }: { id?: number; method: string }) {
+            asked.push(`${on} ${method}`);
+            if (id === undefined) return;
+            setImmediate(() => {
+              hear({ jsonrpc: '2.0', id, result: { account: { type: 'chatgpt' } } });
+              const [name, params] = told[method] ?? [];
+              if (name) hear({ jsonrpc: '2.0', method: name, params: { threadId: 'thread-1', ...params } });
+            });
+          },
+          onMessage: (handler: (message: unknown) => void) => void (hear = handler),
+          onClose: () => undefined,
+          close: () => void asked.push(`${on} closes`),
+        };
+      });
+      const prepared = await prepareCodexTuiSession({ cwd: '/work', host: host() });
+      const session = await prepared.adopt('pane');
+      return { observer, session, asked, connections: () => connections };
+    }
+
+    it('is offered while the thread can hold a call, and connects to the app-server for the first', async () => {
+      const { observer, session, connections } = await speaking(false);
+      expect(session.services.voice).toBeUndefined();
+      observer.holdsCalls = true;
+      // The observer's and the model switch's.
+      expect(connections()).toBe(2);
+      await expect(session.services.voice!.start(offer)).resolves.toEqual({ status: 'answered', answer: 'answer' });
+      expect(connections()).toBe(3);
+      expect(fakes.connect).toHaveBeenLastCalledWith({ kind: 'unix', path: '/tmp/codex.sock' });
+      await session.dispose();
+    });
+
+    it('goes on with the call it was offered for, and ends it as the terminal leaves the thread', async () => {
+      const { observer, session, asked } = await speaking();
+      const voice = session.services.voice!;
+      const heard = vi.fn();
+      voice.subscribe(heard);
+      await voice.start(offer);
+      observer.holdsCalls = false;
+      expect(session.services.voice).toBeUndefined();
+      await expect(voice.tell('news')).resolves.toEqual({ status: 'sent' });
+      fakes.observerOnThreadLeft.mock.lastCall![0]();
+      expect(heard).toHaveBeenCalledExactlyOnceWith({ type: 'ended', reason: 'lost' });
+      // Between two threads there is none to place a call on.
+      await expect(voice.start(offer)).resolves.toMatchObject({ status: 'rejected', code: 'unavailable' });
+      await voice.stop();
+      expect(asked.slice(-2)).toEqual(['3 thread/realtime/stop', '3 closes']);
+      await session.dispose();
+    });
+
+    it('ends its call with the run, before its connection and the app-server go', async () => {
+      const { session, asked } = await speaking();
+      fakes.serverDispose.mockImplementation(async () => void asked.push('the app-server ends'));
+      await session.services.voice!.start(offer);
+      const voice = session.services.voice!;
+      await session.dispose();
+      expect(asked.filter((each) => !each.startsWith('2 ')).slice(-3)).toEqual([
+        '3 thread/realtime/stop',
+        '3 closes',
+        'the app-server ends',
+      ]);
+      await expect(voice.start(offer)).resolves.toMatchObject({ status: 'rejected', code: 'unavailable' });
+    });
   });
 
   it('owns the thread before launch and adopts one existing terminal idempotently', async () => {
@@ -803,6 +887,7 @@ describe('Codex TUI preparation', () => {
       events: { onCandidate: fakes.observerOnCandidate },
       attachThread: vi.fn(),
       onThread: fakes.observerOnThread,
+      onThreadLeft: fakes.observerOnThreadLeft,
       settingsUpdated: fakes.observerSettingsUpdated,
       dispose: fakes.observerDispose,
     });
@@ -880,6 +965,7 @@ describe('Codex TUI preparation', () => {
       events: { onCandidate: fakes.observerOnCandidate },
       attachThread,
       onThread: fakes.observerOnThread,
+      onThreadLeft: fakes.observerOnThreadLeft,
       settingsUpdated: fakes.observerSettingsUpdated,
       dispose: fakes.observerDispose,
     });
@@ -921,6 +1007,7 @@ describe('Codex TUI preparation', () => {
       events: { onCandidate: fakes.observerOnCandidate },
       attachThread,
       onThread: fakes.observerOnThread,
+      onThreadLeft: fakes.observerOnThreadLeft,
       settingsUpdated: fakes.observerSettingsUpdated,
       dispose: fakes.observerDispose,
     });
@@ -963,6 +1050,7 @@ describe('Codex TUI preparation', () => {
         followThread,
         leaveThread,
         onThread: fakes.observerOnThread,
+        onThreadLeft: fakes.observerOnThreadLeft,
         settingsUpdated: fakes.observerSettingsUpdated,
         dispose: fakes.observerDispose,
       });
@@ -1502,6 +1590,7 @@ describe('Codex TUI preparation', () => {
         events: { onCandidate: fakes.observerOnCandidate },
         attachThread: vi.fn(),
         onThread: fakes.observerOnThread,
+        onThreadLeft: fakes.observerOnThreadLeft,
         settingsUpdated: fakes.observerSettingsUpdated,
         dispose: fakes.observerDispose,
       });
@@ -1548,6 +1637,7 @@ describe('Codex TUI preparation', () => {
         attachThread: vi.fn(),
         followThread: vi.fn(),
         onThread: fakes.observerOnThread,
+        onThreadLeft: fakes.observerOnThreadLeft,
         settingsUpdated: fakes.observerSettingsUpdated,
         dispose: fakes.observerDispose,
       });

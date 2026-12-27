@@ -2578,3 +2578,40 @@ describe('the words handed to an observed thread', () => {
     expect(obs.prompt).toBeDefined();
   });
 });
+
+describe('an observed thread that can hold a call', () => {
+  it.each(['puppeteer/0.178.4 (test)', 'puppeteer', null])(
+    'is none on a Codex older than the first a call was held on, or that names no version (%s)',
+    async (userAgent) => {
+      const t = controllable(0, {}, { userAgent });
+      const obs = await createCodexObserver({ transport: t.transport, threadId: 'th-1' });
+      expect(obs.holdsCalls).toBe(false);
+      await obs.dispose();
+    },
+  );
+
+  it('is the one the terminal is on, from 0.179.0, until the terminal leaves it or the connection closes', async () => {
+    const t = controllable(0, {}, { userAgent: 'puppeteer/0.179.0 (test)' });
+    const obs = await createCodexObserver({ transport: t.transport });
+    const left = vi.fn();
+    const forget = obs.onThreadLeft(left);
+    expect(obs.holdsCalls).toBe(false);
+    // What a picker chooses is its first thread: it leaves none. Neither does a sub-agent's.
+    await obs.followThread({ id: 'th-1' }, 'resume');
+    await obs.followThread({ id: 'th-child', parentThreadId: 'th-1' }, 'new');
+    await obs.followThread({ id: 'th-1' }, 'resume');
+    expect(obs.holdsCalls).toBe(true);
+    expect(left).not.toHaveBeenCalled();
+
+    const moved = obs.followThread({ id: 'th-2' }, 'new');
+    expect(left).toHaveBeenCalledOnce();
+    expect(obs.holdsCalls).toBe(false);
+    await moved;
+    expect(obs.holdsCalls).toBe(true);
+    forget();
+    await obs.followThread({ id: 'th-3' }, 'fork');
+    expect(left).toHaveBeenCalledOnce();
+    t.fireClose();
+    expect(obs.holdsCalls).toBe(false);
+  });
+});

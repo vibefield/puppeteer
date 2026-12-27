@@ -276,6 +276,15 @@ describe('createCodexModelSwitch', () => {
     expect(opened()).toBe(3);
   });
 
+  it('closes a connection that is still opening as the run ends, without waiting for Codex', async () => {
+    const { service, connections } = codex([{ initialize: 'silent' }]);
+    const listening = service.listen().catch((error: Error) => error.message);
+    const waited = new Promise((resolve) => setTimeout(() => resolve('waited'), 15));
+    await expect(Promise.race([service.dispose(), waited])).resolves.toBeUndefined();
+    expect(connections[0]!.closes()).toBe(1);
+    await expect(listening).resolves.toBe('client closed');
+  });
+
   it('asks for nothing before a thread is attached, or after the binding is disposed', async () => {
     const unattached = codex([{}], false);
     await expect(unattached.service.submit({ kind: 'model', modelId: 'gpt-5.1-codex' })).resolves.toEqual({

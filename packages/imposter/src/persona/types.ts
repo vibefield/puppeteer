@@ -34,6 +34,9 @@ export const OP_NAMES = [
   'tool.end',
   'permission.ask',
   'turn.end',
+  // A voice call that the session holds beside its turns.
+  'voice.start',
+  'voice.end',
   'usage.refresh',
 ] as const;
 
@@ -227,6 +230,8 @@ export interface NativeStoreDocument {
   singletonEvents?: string[] | undefined;
   /** Persist validated JSON-RPC notifications so a served thread can replay them on resume. */
   mirrorJsonRpc?: boolean | undefined;
+  /** The ones the vendor tells once and keeps nowhere: a client that resumes the thread hears nothing of them. */
+  mirrorExcept?: string[] | undefined;
 }
 
 /**

@@ -258,6 +258,7 @@ describe('the opt-in live tests', () => {
       'session-title.live.test.ts',
       'transport/ws-transport.live.test.ts',
       'turn-stop.live.test.ts',
+      'voice.live.test.ts',
     ]);
   });
 
