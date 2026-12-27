@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/vibefield/puppeteer/compare/v0.5.0...v0.5.1) (2026-12-27)
+
+
+### Features
+
+* **core,adapter-codex:** a host can hold a two-way voice call on a running Codex session's own thread ([#153](https://github.com/vibefield/puppeteer/issues/153)) ([0cb64e0](https://github.com/vibefield/puppeteer/commit/0cb64e00776672d97e704985a37fa4cff6ee167f))
+
 ## [0.5.0](https://github.com/vibefield/puppeteer/compare/v0.4.17...v0.5.0) (2026-12-23)
 
 
