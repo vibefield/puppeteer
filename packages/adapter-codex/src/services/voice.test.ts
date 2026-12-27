@@ -23,6 +23,21 @@ const TAKEN: Answer = { result: {} };
 
 const pause = (ms = 10): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * For a test of a time that runs out: from here on time passes only while `passes` lets it, so what a slow machine
+ * takes for its answers is not counted. The answers themselves need none.
+ */
+function clock() {
+  vi.useFakeTimers();
+  return {
+    /** What `asked` comes to within `ms`. */
+    async passes<T>(ms: number, asked?: Promise<T>): Promise<T | undefined> {
+      await vi.advanceTimersByTimeAsync(ms);
+      return asked;
+    },
+  };
+}
+
 interface Setup {
   readonly script?: Script;
   readonly account?: unknown;
@@ -165,7 +180,10 @@ const OPENING = ['initialize', 'initialized', 'thread/resume'];
 const opening = (on: number): string[] => OPENING.map((method) => `${on} ${method}`);
 
 describe('createCodexVoice', () => {
-  afterEach(() => void vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it('opts a connection of its own in at the first call, reads the sign-in, then hands over the offer', async () => {
     const { voice, requests } = codex();
@@ -317,11 +335,12 @@ describe('createCodexVoice', () => {
     });
 
     it('that was refused at once does not end the next call when its time is up', async () => {
+      const time = clock();
       const { voice, heard, signIn } = codex({ account: null, answerMs: 40 });
-      await expect(voice.start(call)).resolves.toMatchObject({ status: 'rejected', code: 'signed-out' });
+      expect(await time.passes(20, voice.start(call))).toMatchObject({ status: 'rejected', code: 'signed-out' });
       signIn({ type: 'chatgpt' });
-      await expect(voice.start(call)).resolves.toEqual(ANSWERED);
-      await pause(60);
+      expect(await time.passes(10, voice.start(call))).toEqual(ANSWERED);
+      await time.passes(60);
       expect(heard).toEqual([]);
     });
 
@@ -349,8 +368,9 @@ describe('createCodexVoice', () => {
       ],
       ['that Codex never answers', () => TAKEN],
     ])('%s is let go of before it is said to have failed', async (_, start) => {
+      const time = clock();
       const { voice, wire, heard } = codex({ script: { [START]: start }, answerMs: 40 });
-      const receipt = await voice.start(call);
+      const receipt = await time.passes(60, voice.start(call));
       expect(receipt).toMatchObject({ status: 'rejected', code: 'unavailable' });
       expect(wire.filter((each) => each.endsWith(STOP))).toHaveLength(1);
       expect(wire.at(-1)).toBe(`told ${CLOSED}`);
@@ -384,15 +404,15 @@ describe('createCodexVoice', () => {
     });
 
     it('lets no offer leave once it was stopped while the sign-in was read', async () => {
-      let read: (answer: Answer) => void = () => undefined;
+      let read: ((answer: Answer) => void) | undefined;
       const { voice, asked } = codex({
         script: { 'account/read': () => new Promise<Answer>((resolve) => void (read = resolve)) },
       });
       const starting = voice.start(call);
-      await vi.waitFor(() => expect(asked('account/read')).toHaveLength(1));
+      await vi.waitFor(() => expect(read).toBeDefined());
       await voice.stop();
       await expect(starting).resolves.toMatchObject({ status: 'rejected', code: 'unavailable' });
-      read({ result: { account: { type: 'chatgpt' } } });
+      read!({ result: { account: { type: 'chatgpt' } } });
       await pause();
       expect(asked(START)).toEqual([]);
       expect(asked(STOP)).toEqual([]);
@@ -418,18 +438,19 @@ describe('createCodexVoice', () => {
       ['the answer', ANSWER, { sdp: 'an answer to somebody else' }],
       ['the failure', ERROR, { message: 'the model is overloaded' }],
     ])("does not take %s of somebody else's for its own while it reads the sign-in", async (_, method, params) => {
-      let read: (answer: Answer) => void = () => undefined;
-      const { voice, asked, tell } = codex({
+      let read: ((answer: Answer) => void) | undefined;
+      const { voice, tell } = codex({
         script: { 'account/read': () => new Promise<Answer>((resolve) => void (read = resolve)) },
       });
       const starting = voice.start(call);
-      await vi.waitFor(() => expect(asked('account/read')).toHaveLength(1));
+      await vi.waitFor(() => expect(read).toBeDefined());
       tell(method, params);
-      read({ result: { account: { type: 'chatgpt' } } });
+      read!({ result: { account: { type: 'chatgpt' } } });
       await expect(starting).resolves.toEqual(ANSWERED);
     });
 
     it('keeps its call when Codex answers the offer and never the request', async () => {
+      const time = clock();
       const { voice } = codex({
         requestTimeoutMs: 40,
         script: {
@@ -439,9 +460,9 @@ describe('createCodexVoice', () => {
           },
         },
       });
-      await expect(voice.start(call)).resolves.toEqual(ANSWERED);
-      await pause(60);
-      await expect(voice.tell('news')).resolves.toEqual({ status: 'sent' });
+      expect(await time.passes(20, voice.start(call))).toEqual(ANSWERED);
+      await time.passes(60);
+      expect(await time.passes(20, voice.tell('news'))).toEqual({ status: 'sent' });
     });
 
     it('is refused while Codex may still answer the one before it, as it would take that answer for its own', async () => {
@@ -641,14 +662,15 @@ describe('createCodexVoice', () => {
     });
 
     it('costs the next call nothing when a dial that waited for its end was called off', async () => {
+      const time = clock();
       const { voice, heard, drop, asked } = codex({ answerMs: 40 });
-      await voice.start(call);
+      expect(await time.passes(20, voice.start(call))).toEqual(ANSWERED);
       drop();
       const calledOff = voice.start(call);
-      await voice.stop();
+      await time.passes(20, voice.stop());
       await expect(calledOff).resolves.toMatchObject({ status: 'rejected', code: 'unavailable' });
-      await expect(voice.start(call)).resolves.toEqual(ANSWERED);
-      await pause(60);
+      expect(await time.passes(20, voice.start(call))).toEqual(ANSWERED);
+      await time.passes(60);
       expect(heard).toEqual([{ type: 'ended', reason: 'lost' }]);
       expect(asked('account/read')).toHaveLength(2);
       expect(asked(START)).toHaveLength(2);
